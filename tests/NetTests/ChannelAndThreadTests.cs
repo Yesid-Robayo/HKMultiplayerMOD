@@ -23,6 +23,27 @@ public static partial class Program {
         Run("Hilo dedicado: asignaciones por tick en régimen estable", ThreadedSteadyStateAllocations);
         Run("Hilo dedicado: cierre ordenado (Dispose) bajo carga intensa", ThreadedCleanDisposeUnderLoad);
         Run("Hilo dedicado + pares: ráfaga de 200 mensajes en PeerTransport", ThreadedPeerBurst);
+        Run("Rutas: sesión, salas, combate y social van por el mismo canal ordenado", GameMessagesShareOneOrderedChannel);
+    }
+
+    /// <summary>
+    /// Lo que depende de la sesión o de la sala tiene que llegar en el orden en que se envió: con canales separados, un
+    /// EnemyControl llegaba antes que su SceneOwner y se descartaba, y las sombras se perdían al unirse (0.46.0-0.47.0).
+    /// </summary>
+    private static void GameMessagesShareOneOrderedChannel() {
+        const MessageType combatType = (MessageType) 243;
+        const MessageType socialType = (MessageType) 244;
+        const MessageType bulkType = (MessageType) 245;
+        MessageRoutes.Register(combatType, Route.SameScene, ReliableChannel.Combat);
+        MessageRoutes.Register(socialType, Route.Everyone, ReliableChannel.Social);
+        MessageRoutes.Register(bulkType, Route.Server, ReliableChannel.Bulk);
+        var session = MessageRoutes.ChannelOf((byte) MessageType.EnterScene);
+        Assert(MessageRoutes.ChannelOf((byte) MessageType.SceneOwner) == session, "SceneOwner no va con EnterScene");
+        Assert(MessageRoutes.ChannelOf((byte) MessageType.Welcome) == session, "Welcome no va con EnterScene");
+        Assert(MessageRoutes.ChannelOf((byte) MessageType.PlayerEvent) == session, "PlayerEvent no va con la sesión");
+        Assert(MessageRoutes.ChannelOf((byte) combatType) == session, "un mensaje de combate no va con la sesión");
+        Assert(MessageRoutes.ChannelOf((byte) socialType) == session, "un mensaje social no va con la sesión");
+        Assert(MessageRoutes.ChannelOf((byte) bulkType) == ReliableChannel.Bulk, "las transferencias grandes dejaron Bulk");
     }
 
     private static void ChannelsNoHeadOfLineBlocking() {

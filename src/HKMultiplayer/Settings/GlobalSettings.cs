@@ -56,7 +56,7 @@ public sealed class GlobalSettings {
     public int ReviveVolume { get; set; } = 200;
 
     /// <summary>
-    /// Si en este PC las teclas 1 a 4 y el stick derecho envían mensajes rápidos (<c>Game.Features.QuickChat</c>). Para
+    /// Si en este PC las teclas 1 a 4 y L3/R3 con el stick derecho envían mensajes rápidos (<c>Game.Features.QuickChat</c>). Para
     /// quien no los quiere (issue #24). Los mensajes de los demás se siguen viendo.
     /// </summary>
     public bool QuickMessages { get; set; } = true;

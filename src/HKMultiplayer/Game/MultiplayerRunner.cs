@@ -376,8 +376,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
         if (_announceCode && scene.Length > 0 && session.IsHost) {
             _announceCode = false;
-            Notice.Show(Lang.F("Partida abierta  ·  Código {0}\n", "Game open  ·  Code {0}\n", FormatCode(session.RoomCode)) +
-                        Lang.T("Lo tienes en Pausa › Multijugador", "It's in Pause › Multiplayer"), 12f);
+            // Sin el código: va oculto por defecto (se ve con el ojo de Pausa › Multijugador), también en directo
+            Notice.Show(Lang.T("Partida abierta\n", "Game open\n") +
+                        Lang.T("El código está en Pausa › Multijugador", "The code is in Pause › Multiplayer"), 12f);
         }
 
         // Un fallo en la sincronización de la sala no debe dejar sin enviar los paquetes de este frame (con varios
@@ -550,9 +551,10 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             OpenSteamLobby(steam, code, name, access == Settings.GlobalSettings.SteamAccessFriends);
         }
 
+        // El estado se ve en el menú y va al log: sin el código, que tiene su propio campo oculto
         SetStatus(udp != null
-            ? Lang.F("Partida abierta en el puerto {0}. Código: {1}", "Game open on port {0}. Code: {1}", port, FormatCode(code))
-            : Lang.F("Partida abierta solo por Steam. Código: {0}", "Game open on Steam only. Code: {0}", FormatCode(code)));
+            ? Lang.F("Partida abierta en el puerto {0}", "Game open on port {0}", port)
+            : Lang.T("Partida abierta solo por Steam", "Game open on Steam only"));
         return true;
     }
 
@@ -680,7 +682,8 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Session = GameSession.Join(WithTestNetwork(transport), new IPEndPoint(ip, port), code, SanitizeName(name),
             HKMultiplayerMod.Version, Log.Info, threaded: true);
         Wire(Session);
-        SetStatus(Lang.F("Conectando con {0}:{1}...", "Connecting to {0}:{1}...", ip, port));
+        // Sin la IP: el estado va al log, que el jugador adjunta a los issues
+        SetStatus(Lang.T("Conectando con el host...", "Connecting to the host..."));
         return true;
     }
 

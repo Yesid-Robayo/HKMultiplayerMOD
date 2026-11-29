@@ -160,7 +160,7 @@ public sealed class NetServer : NetPeer {
 
         if (version != NetConstants.ProtocolVersion) {
             // El cliente verá la versión del Challenge y se desconectará con el motivo
-            Listener.Log($"Cliente {from} con protocolo {version} (el nuestro es {NetConstants.ProtocolVersion})");
+            LogWarning($"Cliente {PeerLabel.Of(from)} con protocolo {version} (el nuestro es {NetConstants.ProtocolVersion})");
         }
     }
 

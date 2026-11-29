@@ -352,7 +352,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             _unreliableCount++;
             _unreliableUsed += length;
         } else if (++_droppedUnreliable == 1 || _droppedUnreliable % 500 == 0) {
-            _peer.LogWarning($"No cabe en el tick un mensaje no fiable para {EndPoint}: se descarta (van {_droppedUnreliable})");
+            _peer.LogWarning($"No cabe en el tick un mensaje no fiable para {PeerLabel.Of(EndPoint)}: se descarta (van {_droppedUnreliable})");
         }
     }
 
@@ -728,7 +728,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
                 }
             }
         } catch (PacketException e) {
-            _peer.LogWarning($"Paquete mal formado de {EndPoint}: {e.Message}");
+            _peer.LogWarning($"Paquete mal formado de {PeerLabel.Of(EndPoint)}: {e.Message}");
         }
 
         return true;
@@ -833,42 +833,35 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             return;
         }
 
+        // El búfer se devuelve a la reserva una sola vez: devolverlo dos (en un finally interno y otra vez en el catch)
+        // lo dejaba repetido en la reserva, y dos mensajes posteriores compartían memoria
+        var owned = true;
         try {
             var type = pooledBuffer[0];
             if (type == ControlMessage.LargeChunk) {
-                try {
-                    ReceiveLargeChunk(pooledBuffer, 0, length);
-                } finally {
-                    _messagePool.Return(pooledBuffer);
-                }
-
+                ReceiveLargeChunk(pooledBuffer, 0, length);
                 return;
             }
 
             if (type < ControlMessage.FirstUserType) {
-                try {
-                    _peer.DeliverControl(this, pooledBuffer, 0, length);
-                } finally {
-                    _messagePool.Return(pooledBuffer);
-                }
-
+                _peer.DeliverControl(this, pooledBuffer, 0, length);
                 return;
             }
 
             if (_peer.IsThreaded) {
                 // En modo hilo dedicado el evento toma la propiedad del búfer y el hilo principal lo devuelve al terminar
                 _peer.EnqueueUserMessage(this, pooledBuffer, length);
+                owned = false;
                 return;
             }
 
-            try {
-                _peer.DeliverUserMessage(this, pooledBuffer, 0, length);
-            } finally {
+            _peer.DeliverUserMessage(this, pooledBuffer, 0, length);
+        } catch (Exception e) {
+            ReportDeliverError(e);
+        } finally {
+            if (owned) {
                 _messagePool.Return(pooledBuffer);
             }
-        } catch (Exception e) {
-            _messagePool.Return(pooledBuffer);
-            ReportDeliverError(e);
         }
     }
 
@@ -907,7 +900,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
 
     private void ReportDeliverError(Exception e) {
         if (++_deliverErrors <= 20 || _deliverErrors % 500 == 0) {
-            _peer.LogWarning($"Fallo al procesar un mensaje de {EndPoint} (van {_deliverErrors}): {e}");
+            _peer.LogWarning($"Fallo al procesar un mensaje de {PeerLabel.Of(EndPoint)} (van {_deliverErrors}): {e}");
         }
     }
 
@@ -928,7 +921,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
         var position = reader.ReadUInt();
         var chunk = reader.Remaining;
         if (total > MaxLargeTransfer || position + (ulong) chunk > total) {
-            _peer.LogWarning($"Transferencia grande no válida de {EndPoint}");
+            _peer.LogWarning($"Transferencia grande no válida de {PeerLabel.Of(EndPoint)}");
             return;
         }
 
@@ -938,7 +931,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             // ids distintos agotaban la memoria (hasta 64 MB cada uno). Las abandonadas caducan
             PruneLargeIncoming(now);
             if (_largeIn.Count >= MaxLargeIncoming) {
-                _peer.LogWarning($"Demasiadas transferencias grandes a la vez de {EndPoint}: se ignora una más");
+                _peer.LogWarning($"Demasiadas transferencias grandes a la vez de {PeerLabel.Of(EndPoint)}: se ignora una más");
                 return;
             }
 
@@ -946,7 +939,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             _largeIn[id] = transfer;
         } else if (transfer.Data.Length != total || transfer.Kind != kind) {
             // El mismo id con otro tamaño: el trozo no cabría donde dice
-            _peer.LogWarning($"Transferencia grande incoherente de {EndPoint}: se abandona");
+            _peer.LogWarning($"Transferencia grande incoherente de {PeerLabel.Of(EndPoint)}: se abandona");
             _largeIn.Remove(id);
             return;
         }

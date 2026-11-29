@@ -78,6 +78,7 @@ public static class MessageRoutes {
 
         Register(MessageType.PlayerState, Route.SameScene, reliable: false);
         Register(MessageType.PlayerEvent, Route.SameScene, ReliableChannel.Combat);
+        // Sin registro explícito, la sesión (Welcome, PlayerJoined, EnterScene, SceneOwner...) va por Mundo
         Register(MessageType.PlayerCompanions, Route.SameScene, reliable: false);
     }
 
@@ -87,10 +88,17 @@ public static class MessageRoutes {
         Channels[(byte) type] = ReliableChannel.World;
     }
 
+    /// <summary>
+    /// Registra un tipo fiable. Todo lo que no es una transferencia grande va por el mismo canal ordenado que la sesión:
+    /// casi todo depende de quién está en qué sala y de quién manda en ella (EnterScene, SceneOwner, Welcome), y entre
+    /// canales distintos no hay orden. Con canales separados, un EnemyControl llegaba antes que su SceneOwner y se
+    /// descartaba, el host reenviaba a la sala vieja lo que el invitado mandó al entrar en otra y las sombras se perdían al
+    /// unirse. El canal pedido se conserva como categoría para cuando haya una barrera de orden entre canales.
+    /// </summary>
     public static void Register(MessageType type, Route route, ReliableChannel channel) {
         Routes[(byte) type] = route;
         Unreliable[(byte) type] = false;
-        Channels[(byte) type] = channel;
+        Channels[(byte) type] = channel == ReliableChannel.Bulk ? ReliableChannel.Bulk : ReliableChannel.World;
     }
 
     public static Route RouteOf(byte type) => Routes[type];

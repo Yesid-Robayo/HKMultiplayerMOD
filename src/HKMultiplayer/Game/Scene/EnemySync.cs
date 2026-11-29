@@ -538,7 +538,7 @@ internal sealed class EnemySync {
         public float HandoverAt;
 
         /// <summary>Avisos reenviados a este PC que llegaron cuando aún no lo movía (se atienden al tomarlo).</summary>
-        public List<(byte Fsm, string Event, float At)> PendingEvents;
+        public List<(byte Fsm, string Event, float At, ushort From)> PendingEvents;
 
         /// <summary>Golpes de otros que llegaron mientras este PC esperaba el traspaso para tomarlo.</summary>
         public List<(HitInstance Hit, ushort From, float At)> PendingHits;
@@ -4309,7 +4309,7 @@ internal sealed class EnemySync {
     }
 
     /// <summary>Los avisos reenviados que llegaron mientras este PC esperaba a tomarlo: ahora los atiende su lógica.</summary>
-    private static void ApplyPendingEvents(Enemy enemy) {
+    private void ApplyPendingEvents(Enemy enemy) {
         if (enemy.PendingEvents == null || enemy.Puppet) {
             return;
         }
@@ -4317,13 +4317,23 @@ internal sealed class EnemySync {
         var pending = enemy.PendingEvents;
         enemy.PendingEvents = null;
         var now = Time.unscaledTime;
-        foreach (var (fsmIndex, eventName, at) in pending) {
+        foreach (var (fsmIndex, eventName, at, fromId) in pending) {
             if (now - at > PendingEventSeconds || enemy.Fsms == null || fsmIndex >= enemy.Fsms.Length ||
                 enemy.Fsms[fsmIndex] == null) {
                 continue;
             }
 
             Log.Info($"{enemy.Root.name}/{enemy.Fsms[fsmIndex].FsmName}: {eventName} llegó mientras se tomaba, se atiende ahora");
+            if (eventName == RemoteDamageEvent) {
+                // Un golpe a distancia no es un evento de verdad del FSM: se aplica como al llegar (antes se mandaba el
+                // nombre interno tal cual y el golpe al cristal clavado se perdía si llegaba durante un traspaso)
+                if (_session.TryGetPlayer(fromId, out var hitter)) {
+                    ApplyRemoteDamage(enemy, enemy.Fsms[fsmIndex], hitter);
+                }
+
+                continue;
+            }
+
             enemy.Fsms[fsmIndex].SendEvent(eventName);
         }
     }
@@ -6044,7 +6054,7 @@ internal sealed class EnemySync {
     /// </summary>
     private void SendEventTo(Enemy enemy, byte fsmIndex, string eventName, ushort target, byte hops) {
         if (target == _session.LocalId) {
-            KeepPendingEvent(enemy, fsmIndex, eventName);
+            KeepPendingEvent(enemy, fsmIndex, eventName, _session.LocalId);
             return;
         }
 
@@ -6058,14 +6068,14 @@ internal sealed class EnemySync {
         _session.End();
     }
 
-    private static void KeepPendingEvent(Enemy enemy, byte fsmIndex, string eventName) {
-        enemy.PendingEvents ??= new List<(byte, string, float)>();
+    private static void KeepPendingEvent(Enemy enemy, byte fsmIndex, string eventName, ushort from) {
+        enemy.PendingEvents ??= new List<(byte, string, float, ushort)>();
         // Los viejos se quitan antes de mirar el límite: un PC que nunca lo toma llenaba la lista y después se perdían
         // los nuevos aunque sí lo tomara
         var now = Time.unscaledTime;
         enemy.PendingEvents.RemoveAll(e => now - e.At > PendingEventSeconds);
         if (enemy.PendingEvents.Count < MaxPendingEvents) {
-            enemy.PendingEvents.Add((fsmIndex, eventName, Time.unscaledTime));
+            enemy.PendingEvents.Add((fsmIndex, eventName, Time.unscaledTime, from));
         }
     }
 
@@ -6109,7 +6119,7 @@ internal sealed class EnemySync {
         }
 
         Log.Info($"{enemy.Root.name}/{fsm.Name}: {eventName} de su controlador mientras se toma, se atiende al tomarlo");
-        KeepPendingEvent(enemy, fsmIndex, eventName);
+        KeepPendingEvent(enemy, fsmIndex, eventName, _session.LocalId);
     }
 
     /// <summary>Avisos guardados como mucho para cuando se toma un enemigo, y cuánto valen.</summary>
@@ -6289,7 +6299,7 @@ internal sealed class EnemySync {
         // Si ya volvió una vez al que lo envió (cada uno cree que lo mueve el otro: el cambio aún no ha llegado a los
         // dos), se guarda aquí por si este PC lo toma, en vez de ir y venir sin que nadie lo atienda
         if (controller == _session.LocalId || controller == from.Id && hops > 0) {
-            KeepPendingEvent(enemy, fsmIndex, eventName);
+            KeepPendingEvent(enemy, fsmIndex, eventName, from.Id);
         } else if (hops < MaxEventHops && _session.CanSend) {
             Log.Info($"{enemy.Root.name}/{enemy.Fsms[fsmIndex].FsmName}: {eventName} llegó y ya no lo mueve este PC: " +
                      $"pasa al {controller}");

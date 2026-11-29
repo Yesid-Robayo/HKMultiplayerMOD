@@ -134,10 +134,29 @@ public abstract class NetPeer : IDisposable {
         Step(Now);
     }
 
+    /// <summary>Vueltas seguidas con fallo (unos 5 s a 4 ms por vuelta) antes de dar el hilo por perdido.</summary>
+    private const int MaxConsecutiveLoopFailures = 1000;
+
     private void NetworkLoop() {
+        // Un fallo en una vuelta no mata el hilo: antes, una sola excepción fuera de los try por datagrama cerraba todas
+        // las conexiones y el host seguía «abierto» sin aceptar a nadie. Solo se rinde si falla muchas vueltas seguidas
+        var consecutiveFailures = 0;
         try {
             while (!Volatile.Read(ref _stopping)) {
-                Step(Now);
+                try {
+                    Step(Now);
+                    consecutiveFailures = 0;
+                } catch (Exception e) {
+                    consecutiveFailures++;
+                    if (consecutiveFailures == 1 || consecutiveFailures % 100 == 0) {
+                        LogWarning($"Fallo en una vuelta del hilo de red (van {consecutiveFailures} seguidas): {e}");
+                    }
+
+                    if (consecutiveFailures >= MaxConsecutiveLoopFailures) {
+                        throw;
+                    }
+                }
+
                 if (Volatile.Read(ref _stopping)) {
                     break;
                 }
@@ -171,10 +190,10 @@ public abstract class NetPeer : IDisposable {
             try {
                 HandleDatagram(datagram.Buffer, datagram.Length, datagram.From, now);
             } catch (PacketException e) {
-                LogWarning($"Datagrama descartado de {datagram.From}: {e.Message}");
+                LogWarning($"Datagrama descartado de {PeerLabel.Of(datagram.From)}: {e.Message}");
             } catch (Exception e) {
                 // Uno que falla no corta los demás datagramas ni el tick de este frame
-                LogWarning($"Fallo con un datagrama de {datagram.From}: {e}");
+                LogWarning($"Fallo con un datagrama de {PeerLabel.Of(datagram.From)}: {e}");
             } finally {
                 Transport.Return(datagram.Buffer);
             }
@@ -220,7 +239,7 @@ public abstract class NetPeer : IDisposable {
                 }
             } catch (Exception e) {
                 // Un fallo con una conexión (o en quien escucha su desconexión) no deja sin tick a las demás
-                LogWarning($"Fallo en el tick de {connection.EndPoint}: {e}");
+                LogWarning($"Fallo en el tick de {PeerLabel.Of(connection.EndPoint)}: {e}");
             }
         }
     }
@@ -308,7 +327,7 @@ public abstract class NetPeer : IDisposable {
         try {
             Listener.OnConnected(connection);
         } catch (Exception e) {
-            LogWarning($"Fallo al avisar de la conexión de {connection.EndPoint}: {e}");
+            LogWarning($"Fallo al avisar de la conexión de {PeerLabel.Of(connection.EndPoint)}: {e}");
         }
     }
 
@@ -326,7 +345,7 @@ public abstract class NetPeer : IDisposable {
         try {
             Listener.OnDisconnected(connection, reason);
         } catch (Exception e) {
-            LogWarning($"Fallo al avisar de la desconexión de {connection?.EndPoint}: {e}");
+            LogWarning($"Fallo al avisar de la desconexión de {PeerLabel.Of(connection?.EndPoint)}: {e}");
         }
     }
 
@@ -414,12 +433,12 @@ public abstract class NetPeer : IDisposable {
         try {
             Listener.OnMessage(connection, _appReader);
         } catch (PacketException e) {
-            LogWarning($"Mensaje {type} mal formado de {connection.EndPoint}: {e.Message}");
+            LogWarning($"Mensaje {type} mal formado de {PeerLabel.Of(connection.EndPoint)}: {e.Message}");
         } catch (Exception e) {
             // Un fallo de quien procesa el mensaje no puede salir de aquí: cortaría el datagrama a medias y, en el canal
             // fiable, el mensaje quedaría sin entregar con su paquete ya confirmado (nunca se reenvía) y todo lo
             // siguiente de esa conexión esperaría detrás para siempre
-            LogHandlerError($"el mensaje {type} de {connection.EndPoint}", e);
+            LogHandlerError($"el mensaje {type} de {PeerLabel.Of(connection.EndPoint)}", e);
         }
     }
 
@@ -445,7 +464,7 @@ public abstract class NetPeer : IDisposable {
         try {
             Listener.OnLargeMessage(connection, kind, data);
         } catch (Exception e) {
-            LogHandlerError($"la transferencia {kind} de {connection.EndPoint}", e);
+            LogHandlerError($"la transferencia {kind} de {PeerLabel.Of(connection.EndPoint)}", e);
         }
     }
 

@@ -43,6 +43,12 @@ internal sealed class ReliableReceiver {
             return;
         }
 
+        if (length > _pool.Size) {
+            // Más grande que cualquier mensaje legítimo: solo lo manda un par manipulado. Si se entregara, en modo hilo
+            // el búfer alquilado para copiarlo se perdería
+            return;
+        }
+
         if (ahead == 0) {
             // Se da por entregado antes de entregarlo: si quien lo procesa falla, el siguiente no debe esperar a este
             // (su paquete ya se confirmó y el emisor no lo vuelve a enviar)

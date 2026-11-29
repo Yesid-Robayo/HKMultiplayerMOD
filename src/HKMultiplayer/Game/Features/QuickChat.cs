@@ -8,15 +8,16 @@ using UnityEngine;
 namespace HKMultiplayer.Game.Features;
 
 /// <summary>
-/// Mensajes rápidos y marcas para el compañero: en el teclado las teclas 1 a 4 y en el mando el stick derecho, que el juego
-/// no usa (solo para mover el mapa, y con el mapa abierto no cuentan). Antes eran el mapa rápido más una dirección, y
-/// quien abría el mapa mientras se movía los enviaba sin querer (issue #24).
+/// Mensajes rápidos y marcas para el compañero: en el teclado las teclas 1 a 4; en el mando se pulsa L3 o R3 (los sticks
+/// hacia dentro, que el juego no usa) y después se inclina el stick derecho. Antes bastaba con inclinar el stick derecho, y
+/// se enviaban sin querer al rozarlo; y antes aún eran el mapa rápido más una dirección (issue #24).
 /// <list type="bullet">
 /// <item>1 o stick arriba, «¡Aquí!»: marca el sitio donde está quien lo envía.</item>
 /// <item>2 o stick a la derecha, «¡A por él!»: marca el enemigo más cercano (la marca lo sigue mientras vive).</item>
 /// <item>3 o stick abajo, «¡Ayuda!», y 4 o stick a la izquierda, «¡Espera!»: solo el aviso.</item>
 /// </list>
-/// Una tecla que el jugador asignó a una acción del juego no envía nada.
+/// Tras L3 o R3 hay <see cref="ChooseSeconds"/> para elegir; si no, se cancela (también pulsándolo otra vez). Una tecla o un
+/// botón que el jugador asignó a una acción del juego no envía nada.
 /// Todos ven el aviso con el nombre de quien lo envía; los que están en su sala ven además la marca, una flecha del color
 /// del jugador (el de su brújula en el mapa) con el mensaje encima, que dura unos segundos.
 /// </summary>
@@ -139,6 +140,12 @@ internal sealed class QuickChat {
 
     private bool _stickArmed = true;
 
+    /// <summary>Tiempo para elegir el mensaje con el stick derecho después de pulsar L3 o R3.</summary>
+    private const float ChooseSeconds = 2f;
+
+    /// <summary>Hasta cuándo el stick derecho elige un mensaje (0: no se está eligiendo).</summary>
+    private float _chooseUntil;
+
     private void ReadInput() {
         var input = InputHandler.Instance;
         var stick = input != null ? input.inputActions.rightStick.Vector : Vector2.zero;
@@ -146,26 +153,73 @@ internal sealed class QuickChat {
             _stickArmed = true;
         }
 
+        var now = Time.unscaledTime;
         if (!Enabled || input == null || !CanSendNow(input)) {
+            _chooseUntil = 0f;
             return;
         }
 
         foreach (var (row, rowKey, pad, padKey, kind) in MessageKeys) {
             if (Input.GetKeyDown(row) && !BoundInGame(input, rowKey) || Input.GetKeyDown(pad) && !BoundInGame(input, padKey)) {
+                _chooseUntil = 0f;
                 Send(kind);
                 return;
             }
         }
 
-        // El stick derecho solo mueve el mapa: con el mapa rápido abierto no cuenta
-        if (!_stickArmed || stick.magnitude < StickPush || input.inputActions.quickMap.IsPressed) {
+        if (StickButtonPressed(input)) {
+            if (_chooseUntil > now) {
+                // Pulsarlo otra vez cancela
+                _chooseUntil = 0f;
+                Notice.Show(Lang.T("Mensaje rápido cancelado", "Quick message cancelled"), 1.5f);
+            } else {
+                _chooseUntil = now + ChooseSeconds;
+                // Si el stick ya estaba inclinado al pulsar, hay que soltarlo antes: un R3 con el stick torcido no envía
+                _stickArmed = stick.magnitude < StickRest;
+                // Sin flechas: la fuente del juego puede no tenerlas
+                Notice.Show(Lang.T("Mensaje rápido: inclina el stick derecho", "Quick message: tilt the right stick"),
+                    ChooseSeconds);
+            }
+
+            return;
+        }
+
+        // Sin L3 o R3 antes, el stick derecho no envía nada; con el mapa rápido abierto, solo mueve el mapa
+        if (_chooseUntil <= now || !_stickArmed || stick.magnitude < StickPush || input.inputActions.quickMap.IsPressed) {
             return;
         }
 
         _stickArmed = false;
+        _chooseUntil = 0f;
         Send(Mathf.Abs(stick.x) > Mathf.Abs(stick.y)
             ? stick.x > 0f ? Attack : Wait
             : stick.y > 0f ? Here : Help);
+    }
+
+    /// <summary>
+    /// Si se acaba de pulsar L3 o R3 en el mando, y el jugador no lo asignó a una acción del juego (entonces es esa acción).
+    /// </summary>
+    private static bool StickButtonPressed(InputHandler input) {
+        var device = InControl.InputManager.ActiveDevice;
+        if (device == null) {
+            return false;
+        }
+
+        return device.LeftStickButton.WasPressed && !BoundInGame(input, InControl.InputControlType.LeftStickButton) ||
+               device.RightStickButton.WasPressed && !BoundInGame(input, InControl.InputControlType.RightStickButton);
+    }
+
+    /// <summary>Si el jugador asignó ese botón del mando a alguna acción del juego.</summary>
+    private static bool BoundInGame(InputHandler input, InControl.InputControlType control) {
+        foreach (var action in input.inputActions.Actions) {
+            foreach (var binding in action.Bindings) {
+                if (binding is InControl.DeviceBindingSource device && device.Control == control) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

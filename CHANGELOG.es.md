@@ -9,6 +9,20 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.47.1
+
+- **Enemigos, sombras y cambios de sala otra vez en orden:** desde la 0.46.0, a veces un enemigo se quedaba quieto al
+  cambiar quién manda en la sala, lo que un invitado hacía al entrar en otra sala llegaba a los jugadores de la sala de
+  antes, y al unirte no veías las sombras que ya había. Todo lo de la partida vuelve a ir por una sola cola ordenada; el
+  hilo de red de la 0.46.0 se queda.
+- **La conexión aguanta mejor un error raro:** un paquete defectuoso ya no puede corromper mensajes posteriores, y un
+  fallo puntual en el hilo de red ya no deja al host abierto sin aceptar a nadie.
+- **El código de partida ya no aparece en pantalla al abrirla** (sigue en *Pausa › Multijugador*, oculto hasta que lo
+  muestras), **y ni el código ni las IP van a `ModLog.txt`**, que es lo que adjuntas en un issue.
+- **Un golpe a un cristal del Cazador de Cristal durante un cambio de dueño** ya no se pierde.
+- **Mensajes rápidos con mando: ahora L3 o R3 y después el stick derecho.** Inclinar el stick derecho sin más ya no envía
+  nada, así no salen sin querer. Tienes 2 segundos para elegir; pulsar L3 o R3 otra vez cancela. En el teclado, igual (1 a 4).
+
 ## 0.47.0
 
 - **Pausa online sin invulnerabilidad (por defecto):** *La pausa para el juego* pasa a **No** por defecto en cooperativo:

@@ -9,6 +9,21 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.47.1
+
+- **Enemies, shades and room changes back in order:** since 0.46.0, an enemy could sometimes freeze when the room's owner
+  changed, what a guest did on entering another room reached the players in the previous room, and on joining you didn't
+  see the shades that were already there. Everything in the game goes through a single ordered queue again; the network
+  thread from 0.46.0 stays.
+- **The connection copes better with a rare error:** a malformed packet can no longer corrupt later messages, and a
+  one-off failure on the network thread no longer leaves the host open but refusing everyone.
+- **The game code no longer shows on screen when you open the game** (it's still in *Pause › Multiplayer*, hidden until
+  you reveal it), **and neither the code nor any IP goes into `ModLog.txt`**, which is what you attach to an issue.
+- **A hit on a Crystal Hunter crystal during an owner change** is no longer lost.
+- **Quick messages on a controller: now L3 or R3, then the right stick.** Just tilting the right stick no longer sends
+  anything, so they don't go out by accident. You have 2 seconds to choose; pressing L3 or R3 again cancels. Keyboard is
+  unchanged (1 to 4).
+
 ## 0.47.0
 
 - **Online pause without invulnerability (default):** *Pause stops the game* now defaults to **No** in co-op: opening the
