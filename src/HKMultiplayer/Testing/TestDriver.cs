@@ -1021,6 +1021,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "goscene":
                 // goscene <sala> <puerta>: entra por esa puerta, como al cruzarla
+                HKMultiplayer.Game.Features.ForcedTravelLeftovers.Mark();
                 GameManager.instance.BeginSceneTransition(new GameManager.SceneLoadInfo {
                     SceneName = args[1],
                     EntryGateName = args[2],

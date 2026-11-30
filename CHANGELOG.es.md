@@ -31,6 +31,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **HUD perdido al cambiar de sala a mitad de una conversación:** si el juego te llevaba a otra sala mientras hablabas con
   un personaje (ir con el anfitrión, entrar juntos a un sueño o a un Panteón), se quedaba en pantalla el marco vacío del
   diálogo y el HUD no volvía. Ahora el cuadro se cierra y vuelven el HUD, la pausa y el control.
+- **Invisible y sin HUD tras ir a otra sala:** si el juego te llevaba mientras algo de la sala te tenía oculto (por ejemplo,
+  atrapado en el banco trampa de la Aldea Distante), llegabas invisible y sin HUD. Ahora vuelven los dos en cuanto tienes
+  el control.
+- **Banco trampa de la Aldea Distante:** tras forcejear, los demás te ven colgado en la telaraña de la guarida de abajo,
+  como tú, en vez de desaparecer hasta que la rompes.
 - **Xero:** al morir en el PC de un compañero, sus espadas ya no dejan un error en el registro del tuyo.
 - **Salir de la partida es más seguro:** si la red tarda en cerrarse, ya no se cierra a medias mientras aún se está usando.
 

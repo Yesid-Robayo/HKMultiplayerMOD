@@ -242,6 +242,7 @@ internal sealed class PantheonTogether {
 
         _leavingEntrance = true;
         try {
+            ForcedTravelLeftovers.Mark();
             gm.BeginSceneTransition(info);
         } finally {
             _leavingEntrance = false;
@@ -428,6 +429,7 @@ internal sealed class PantheonTogether {
         try {
             HeroController.instance.RelinquishControl();
             CoverWithWhite();
+            ForcedTravelLeftovers.Mark();
             gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
                 SceneName = sceneName,
                 EntryGateName = EntryGate,
@@ -591,6 +593,7 @@ internal sealed class PantheonTogether {
         StaticVariableList.SetValue(FirstBossVariable, door.bossSequence.GetSceneAt(0));
         hero.RelinquishControl();
         CoverWithWhite();
+        ForcedTravelLeftovers.Mark();
         gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
             SceneName = EntranceScene,
             EntryGateName = EntryGate,

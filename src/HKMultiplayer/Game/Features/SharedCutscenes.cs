@@ -392,6 +392,7 @@ internal sealed class SharedCutscenes {
                     PlayerData.instance.SetBool("atBench", false);
                 }
 
+                ForcedTravelLeftovers.Mark();
                 gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
                     SceneName = scene,
                     EntryGateName = string.Empty,

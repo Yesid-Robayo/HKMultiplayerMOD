@@ -29,6 +29,11 @@ release notes.
 - **HUD gone after changing rooms mid-conversation:** if the game took you to another room while you were talking to a
   character (going with the host, entering a dream or a Pantheon together), an empty dialogue frame stayed on screen and
   the HUD didn't come back. Now the box closes and the HUD, pause and control return.
+- **Invisible and without HUD after being taken to another room:** if the game took you away while something in the
+  room had you hidden (for example, caught in the Distant Village bench trap), you arrived invisible and without HUD. Now
+  both come back as soon as you have control.
+- **Distant Village bench trap:** after struggling, the others now see you hanging in the web of the den below, like you
+  do, instead of you vanishing until you break free.
 - **Xero:** when he dies on a partner's PC, his swords no longer leave an error in your log.
 - **Leaving a game is safer:** if the network is slow to shut down, it is no longer closed halfway while still in use.
 

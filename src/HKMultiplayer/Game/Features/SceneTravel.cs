@@ -68,6 +68,7 @@ internal sealed class SceneTravel {
             entry = DreamGateEntry;
         }
 
+        ForcedTravelLeftovers.Mark();
         gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
             SceneName = scene,
             EntryGateName = entry,

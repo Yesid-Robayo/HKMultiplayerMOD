@@ -463,6 +463,7 @@ internal sealed class DreamSync {
         hero.RelinquishControl();
         _applying = true;
         try {
+            ForcedTravelLeftovers.Mark();
             gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
                 SceneName = target,
                 EntryGateName = gate,
@@ -577,6 +578,7 @@ internal sealed class DreamSync {
             if (!LeaveDreamLikeTheGame(hero)) {
                 // Sin la salida del juego a mano: el mismo cambio de sala que el compañero
                 hero.RelinquishControl();
+                ForcedTravelLeftovers.Mark();
                 gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
                     SceneName = PlayerData.instance.GetString("dreamReturnScene") is { Length: > 0 } back ? back : target,
                     EntryGateName = gate,

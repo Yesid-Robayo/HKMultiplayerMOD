@@ -1736,6 +1736,7 @@ internal sealed class Revive {
         _travelStartedAt = Time.unscaledTime;
         _travelTarget = scene;
         _arrivalPosition = position;
+        ForcedTravelLeftovers.Mark();
         gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
             SceneName = scene,
             EntryGateName = entry,
