@@ -23,6 +23,16 @@ release notes.
   in full. Your choices (not paying, turning down the bank…) stay yours.
 - Still per player: purchases, the bank, charms, nail upgrades (also the Nailsmith's fate, so nobody loses theirs),
   essence and the Seer's and the Grubfather's rewards.
+- **Hollow Knight, second time and later:** once he has broken free before, the fight starts by walking into his arena.
+  It only started for whoever walked in: on the other PCs he stayed hanging, and for the one who walked in he vanished
+  after the roar. Now it waits until everyone is inside and starts for everyone at once, like the other bosses.
+- **Bosses no longer get easier when someone goes down:** a downed partner still counts for the extra health, so the
+  others keep dealing the same damage per hit; the idea is to revive them and keep hitting together. Before, with two
+  players and the default settings, the one left standing dealt 1.5× more.
+- **New host option, "Same extra health for the whole party" (on by default):** every player counts, wherever they are,
+  so boss and enemy health and the damage of each hit always stay the same. Turn it off to count only the partners in
+  your room, as before.
+- The settings table in the README said pause stopped the game by default; it doesn't since 0.47.0.
 - **Pause no longer keeps you safe in older worlds:** in worlds created before 0.47.0, "Pause stops the game" had stayed
   on Yes even if the host never chose it, so pausing mid-fight still kept you safe. Those worlds now use the default (No);
   if the host wants pause to stop the game, they pick it again in the settings and it is kept.

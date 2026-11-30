@@ -428,7 +428,8 @@ al momento sin poder cambiarlos.
 |---|---|---|
 | Vida de los jefes | 1× · 1,25× · 1,5× · 2× · 2,5× · 3× · 4× | 1,5× |
 | Vida de los enemigos | 1× · 1,25× · 1,5× · 2× | 1× |
-| Más vida solo con compañero en la sala | Sí · No | Sí |
+| Más vida solo con compañero en la sala (si la de abajo está en No) | Sí · No | Sí |
+| Vida extra igual para toda la partida | Sí · No | Sí |
 | Daño recibido | 0,5× · 1× · 1,5× · 2× | 1× |
 | Revivir | Sí · No | Sí |
 | Tiempo para revivir | 1 · 2 · 3 · 5 s | 2 s |
@@ -445,10 +446,13 @@ al momento sin poder cambiarlos.
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |
 | Ponerse al nivel del host (invitados, desde un banco) | Sí · No | Sí |
 | Compañeros en el mapa sin brújula | Sí · No | No |
-| La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | Sí |
+| La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
 
-La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más en pie en la sala suma lo
-mismo otra vez (1,5× es 2× con tres jugadores y 2,5× con cuatro). Los jefes que se aturden tras unos golpes (Hornet,
+La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez
+(1,5× es 2× con tres jugadores y 2,5× con cuatro). Con «Vida extra igual para toda la partida» (por defecto) cuentan todos
+los jugadores, estén donde estén: la vida y el daño de cada golpe son siempre los mismos. Si la apagas, cuentan solo los
+compañeros de tu sala. En los dos casos un compañero caído sigue contando: si tumban a uno, el jefe no se vuelve más
+fácil para los que quedan, porque la idea es levantarlo y seguir pegando juntos. Los jefes que se aturden tras unos golpes (Hornet,
 Vasija Rota, Grimm...) necesitan tantas veces más golpes como jugadores haya en la sala, así no se pasan el combate
 aturdidos cuando pegan varios a la vez.
 

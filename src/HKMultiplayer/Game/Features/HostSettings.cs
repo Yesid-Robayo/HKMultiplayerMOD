@@ -70,9 +70,9 @@ internal sealed class HostSettings {
     /// <summary>
     /// Versión del formato del mensaje: un invitado con otra la ignora (sigue con los de por defecto). La 2 añadió las
     /// barras de enemigos y "ir con un compañero" (y cambió el orden); la 3, los compañeros en el mapa; la 4, viajar
-    /// juntos en ciervo; la 5, el mapa compartido.
+    /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
-    private const byte FormatVersion = 5;
+    private const byte FormatVersion = 6;
 
     private const string FileName = "settings.json";
 
@@ -91,67 +91,75 @@ internal sealed class HostSettings {
     public static readonly HostOption PartnerInRoomOption = new(2, "onlyWithPartner", "Más vida solo con compañero en la sala", "Extra health only with a partner in the room",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption DamageTakenOption = new(3, "damageTaken", "Daño recibido", "Damage taken",
+    /// <summary>
+    /// Si la vida extra cuenta a toda la partida (Sí, por defecto) o solo a los de la sala. Con Sí, jefes y enemigos tienen
+    /// siempre la misma vida y el daño de cada golpe no cambia: da igual dónde esté cada uno, si alguien cae o si se separan.
+    /// Con No cuentan los compañeros de la sala (los caídos también) y rige "Más vida solo con compañero en la sala".
+    /// </summary>
+    public static readonly HostOption WholePartyOption = new(3, "wholeParty", "Vida extra igual para toda la partida",
+        "Same extra health for the whole party", YesNoValues, YesNo, YesNoEnglish, 0);
+
+    public static readonly HostOption DamageTakenOption = new(4, "damageTaken", "Daño recibido", "Damage taken",
         new[] { 0.5f, 1f, 1.5f, 2f }, new[] { "0,5×", "1×", "1,5×", "2×" }, new[] { "0.5×", "1×", "1.5×", "2×" }, 1);
 
     // ---- Revivir ----
-    public static readonly HostOption ReviveOption = new(4, "revive", "Revivir", "Revive", YesNoValues, YesNo, YesNoEnglish, 0);
+    public static readonly HostOption ReviveOption = new(5, "revive", "Revivir", "Revive", YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption ReviveSecondsOption = new(5, "reviveSeconds", "Tiempo para revivir", "Time to revive",
+    public static readonly HostOption ReviveSecondsOption = new(6, "reviveSeconds", "Tiempo para revivir", "Time to revive",
         new[] { 1f, 2f, 3f, 5f }, new[] { "1 s", "2 s", "3 s", "5 s" }, null, 1);
 
-    public static readonly HostOption ReviveSoulOption = new(6, "reviveSoul", "Alma para revivir", "Soul to revive",
+    public static readonly HostOption ReviveSoulOption = new(7, "reviveSoul", "Alma para revivir", "Soul to revive",
         new[] { 0f, 33f, 66f, 99f }, new[] { "0", "33", "66", "99" }, null, 1);
 
-    public static readonly HostOption ReviveMasksOption = new(7, "reviveMasks", "Máscaras al revivir", "Masks on revive",
+    public static readonly HostOption ReviveMasksOption = new(8, "reviveMasks", "Máscaras al revivir", "Masks on revive",
         new[] { 1f, 2f, 3f, 0f }, new[] { "1", "2", "3", "Todas" }, new[] { "1", "2", "3", "All" }, 0);
 
-    public static readonly HostOption ReviveInvulnerableOption = new(8, "reviveInvulnerable", "Invulnerable al revivir", "Invulnerable after revive",
+    public static readonly HostOption ReviveInvulnerableOption = new(9, "reviveInvulnerable", "Invulnerable al revivir", "Invulnerable after revive",
         new[] { 1f, 2f, 3f, 5f }, new[] { "1 s", "2 s", "3 s", "5 s" }, null, 1);
 
-    public static readonly HostOption ReviveAtBenchOption = new(9, "reviveAtBench", "Revivir en el banco del compañero", "Revive at a partner's bench",
+    public static readonly HostOption ReviveAtBenchOption = new(10, "reviveAtBench", "Revivir en el banco del compañero", "Revive at a partner's bench",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
     // ---- Pantalla ----
-    public static readonly HostOption ShowNamesOption = new(10, "showNames", "Nombres", "Names", YesNoValues, YesNo, YesNoEnglish, 0);
+    public static readonly HostOption ShowNamesOption = new(11, "showNames", "Nombres", "Names", YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption ShowPartnerHealthOption = new(11, "showPartnerHealth", "Vida del compañero", "Partner health",
+    public static readonly HostOption ShowPartnerHealthOption = new(12, "showPartnerHealth", "Vida del compañero", "Partner health",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption ShowArrowsOption = new(12, "showArrows", "Flechas hacia el compañero", "Arrows to partners",
+    public static readonly HostOption ShowArrowsOption = new(13, "showArrows", "Flechas hacia el compañero", "Arrows to partners",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>Cada compañero sale en el mapa abierto como una brújula de otro color (si los dos llevan el Wayward Compass equipado).</summary>
-    public static readonly HostOption ShowPartnerOnMapOption = new(13, "showPartnerOnMap", "Compañeros en el mapa", "Partners on the map",
+    public static readonly HostOption ShowPartnerOnMapOption = new(14, "showPartnerOnMap", "Compañeros en el mapa", "Partners on the map",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption ShowNoticesOption = new(14, "showNotices", "Avisos", "Notices", YesNoValues, YesNo, YesNoEnglish, 0);
+    public static readonly HostOption ShowNoticesOption = new(15, "showNotices", "Avisos", "Notices", YesNoValues, YesNo, YesNoEnglish, 0);
 
-    public static readonly HostOption ShowBossBarOption = new(15, "showBossBar", "Barra del jefe", "Boss bar", YesNoValues, YesNo, YesNoEnglish, 0);
+    public static readonly HostOption ShowBossBarOption = new(16, "showBossBar", "Barra del jefe", "Boss bar", YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>Barra de vida pequeña sobre los enemigos heridos (no los jefes, que tienen la suya). Desactivada por defecto.</summary>
-    public static readonly HostOption ShowEnemyBarsOption = new(16, "showEnemyBars", "Barras de enemigos", "Enemy bars", YesNoValues,
+    public static readonly HostOption ShowEnemyBarsOption = new(17, "showEnemyBars", "Barras de enemigos", "Enemy bars", YesNoValues,
         YesNo, YesNoEnglish, 1);
 
     // ---- Permisos ----
-    public static readonly HostOption GeoGiftsOption = new(17, "geoGifts", "Regalar geo", "Gift geo", YesNoValues, YesNo, YesNoEnglish, 0);
+    public static readonly HostOption GeoGiftsOption = new(18, "geoGifts", "Regalar geo", "Gift geo", YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>Si cada jugador puede ir junto a un compañero desde el panel ("Ir con ...") para desatascarse.</summary>
-    public static readonly HostOption PartnerTravelOption = new(18, "partnerTravel", "Permitir ir con un compañero", "Allow going to a partner",
+    public static readonly HostOption PartnerTravelOption = new(19, "partnerTravel", "Permitir ir con un compañero", "Allow going to a partner",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>
     /// Cómo se salta una cinemática compartida: cuando todos los que la ven votan saltarla, o en cuanto la salta
     /// cualquiera (para todos).
     /// </summary>
-    public static readonly HostOption SkipCutscenesOption = new(19, "skipCutscenes", "Saltar cinemáticas", "Skip cutscenes",
+    public static readonly HostOption SkipCutscenesOption = new(20, "skipCutscenes", "Saltar cinemáticas", "Skip cutscenes",
         new[] { 0f, 1f }, new[] { "Votación", "Cualquiera" }, new[] { "Vote", "Anyone" }, 0);
 
     /// <summary>
     /// Quien viaja se lleva a los compañeros que están cerca: en ciervo (<see cref="StagTogether"/>) y con el Portal Onírico
     /// (<see cref="DreamGateTogether"/>). Se llamaba «Viajar juntos en ciervo»; la clave sigue siendo la misma.
     /// </summary>
-    public static readonly HostOption StagTogetherOption = new(20, "stagTogether", "Viajar juntos", "Travel together",
+    public static readonly HostOption StagTogetherOption = new(21, "stagTogether", "Viajar juntos", "Travel together",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>
@@ -159,28 +167,28 @@ internal sealed class HostSettings {
     /// jugador (cada uno ve dónde estuvo él). Lo pidió un jugador (issue #8). Compartido por defecto, como antes. Al volver a
     /// compartirlo, los mapas de los conectados se juntan (ver <see cref="World.SharedProgress"/>).
     /// </summary>
-    public static readonly HostOption SharedMapOption = new(21, "sharedMap", "Mapa compartido", "Shared map",
+    public static readonly HostOption SharedMapOption = new(22, "sharedMap", "Mapa compartido", "Shared map",
         YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>
     /// Cuando caen todos, los invitados reaparecen en el banco del host en vez de cada uno en el suyo: el grupo no queda
     /// repartido por el mapa (ver <see cref="Revive"/>). Sí por defecto.
     /// </summary>
-    public static readonly HostOption RespawnWithHostOption = new(22, "respawnWithHost", "Reaparecer con el host",
+    public static readonly HostOption RespawnWithHostOption = new(23, "respawnWithHost", "Reaparecer con el host",
         "Respawn with the host", YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>
     /// Si los invitados pueden ponerse al nivel del host desde un banco (<see cref="MatchHostLevel"/>). Sí por defecto; con
     /// No, el host juega su mundo sin esa ayuda para nadie.
     /// </summary>
-    public static readonly HostOption AllowMatchHostOption = new(23, "allowMatchHost", "Ponerse al nivel del host",
+    public static readonly HostOption AllowMatchHostOption = new(24, "allowMatchHost", "Ponerse al nivel del host",
         "Match the host's level", YesNoValues, YesNo, YesNoEnglish, 0);
 
     /// <summary>
     /// Si los compañeros salen en el mapa sin llevar la Brújula Caprichosa (ver <see cref="PartnerMap"/>). No por defecto:
     /// verlos siempre era demasiado fácil, y con el amuleto se gana como en el juego.
     /// </summary>
-    public static readonly HostOption PartnerMapWithoutCompassOption = new(24, "partnerMapNoCompass",
+    public static readonly HostOption PartnerMapWithoutCompassOption = new(25, "partnerMapNoCompass",
         "Compañeros en el mapa sin brújula", "Partners on the map without compass", YesNoValues, YesNo, YesNoEnglish, 1);
 
     /// <summary>
@@ -188,12 +196,12 @@ internal sealed class HostSettings {
     /// el caballero se queda quieto con el menú abierto, pero los enemigos lo alcanzan y le hacen daño real, así que pausar
     /// en combate ya no deja a salvo ni da invulnerabilidad.
     /// </summary>
-    public static readonly HostOption PauseStopsGameOption = new(25, "pauseStopsGame", "La pausa para el juego",
+    public static readonly HostOption PauseStopsGameOption = new(26, "pauseStopsGame", "La pausa para el juego",
         "Pause stops the game", YesNoValues, YesNo, YesNoEnglish, 1);
 
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
-        BossHealthOption, EnemyHealthOption, PartnerInRoomOption, DamageTakenOption,
+        BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
         ReviveOption, ReviveSecondsOption, ReviveSoulOption, ReviveMasksOption, ReviveInvulnerableOption, ReviveAtBenchOption,
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
@@ -230,6 +238,9 @@ internal sealed class HostSettings {
     public float BossHealth => Value(BossHealthOption);
     public float EnemyHealth => Value(EnemyHealthOption);
     public bool OnlyWithPartnerInRoom => Flag(PartnerInRoomOption);
+
+    /// <summary>La vida extra cuenta a toda la partida, no solo a los de la sala.</summary>
+    public bool WholeParty => Flag(WholePartyOption);
     public float DamageTaken => Value(DamageTakenOption);
     public bool ReviveEnabled => Flag(ReviveOption);
     public float ReviveSeconds => Value(ReviveSecondsOption);

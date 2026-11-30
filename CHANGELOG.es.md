@@ -24,6 +24,16 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - Siguen siendo de cada uno las compras, el banco, los amuletos, las mejoras del aguijón (también el destino del
   Forjaguijones, para que nadie se quede sin las suyas), la esencia y las recompensas de la Vidente y del Padre de las
   larvas.
+- **Hollow Knight, de la segunda vez en adelante:** cuando ya se había soltado antes, el combate empieza al entrar en su
+  arena. Empezaba solo para quien entraba: en los demás PC seguía colgado, y a quien entraba se le desaparecía tras el
+  rugido. Ahora espera a que estén todos dentro y empieza para todos a la vez, como con los demás jefes.
+- **Los jefes ya no se vuelven más fáciles al caer alguien:** un compañero caído sigue contando para la vida extra, así
+  que los demás siguen quitando lo mismo con cada golpe; la idea es levantarlo y seguir pegando juntos. Antes, con dos
+  jugadores y los ajustes por defecto, el que quedaba en pie quitaba 1,5 veces más.
+- **Ajuste nuevo del host, «Vida extra igual para toda la partida» (activado por defecto):** cuentan todos los jugadores,
+  estén donde estén, así que la vida de jefes y enemigos y el daño de cada golpe son siempre los mismos. Si lo apagas,
+  cuentan solo los compañeros de tu sala, como antes.
+- La tabla de ajustes del README decía que la pausa paraba el juego por defecto; desde la 0.47.0 no.
 - **La pausa ya no protege en los mundos de antes:** en los mundos creados con una versión anterior a la 0.47.0, «La pausa
   para el juego» se había quedado en Sí aunque el host nunca lo eligiera, y pausar en pleno combate seguía dejando a salvo.
   Ahora esos mundos usan el valor por defecto (No); si el host prefiere que la pausa pare el juego, lo vuelve a elegir en

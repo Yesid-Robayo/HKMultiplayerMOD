@@ -424,7 +424,8 @@ away without being able to change them.
 |---|---|---|
 | Boss health | 1× · 1.25× · 1.5× · 2× · 2.5× · 3× · 4× | 1.5× |
 | Enemy health | 1× · 1.25× · 1.5× · 2× | 1× |
-| Extra health only with a partner in the room | Yes · No | Yes |
+| Extra health only with a partner in the room (if the next one is No) | Yes · No | Yes |
+| Same extra health for the whole party | Yes · No | Yes |
 | Damage taken | 0.5× · 1× · 1.5× · 2× | 1× |
 | Revive | Yes · No | Yes |
 | Time to revive | 1 · 2 · 3 · 5 s | 2 s |
@@ -441,10 +442,13 @@ away without being able to change them.
 | Respawn with the host (when everyone goes down) | Yes · No | Yes |
 | Match the host's level (guests, from a bench) | Yes · No | Yes |
 | Partners on the map without compass | Yes · No | No |
-| Pause stops the game (with No, opening the pause doesn't keep you safe in combat) | Yes · No | Yes |
+| Pause stops the game (with No, opening the pause doesn't keep you safe in combat) | Yes · No | No |
 
-The boss and enemy health is the extra health with one partner: each additional partner standing in the room adds the
-same again (1.5× is 2× with three players and 2.5× with four). Bosses that get stunned after a number of hits (Hornet,
+The boss and enemy health is the extra health with one partner: each additional partner adds the same again (1.5× is
+2× with three players and 2.5× with four). With "Same extra health for the whole party" (the default) every player counts,
+wherever they are: health and the damage of each hit always stay the same. If you turn it off, only the partners in your
+room count. Either way a downed partner still counts: if one of you goes down, the boss doesn't get easier for the
+others, because the idea is to revive them and keep hitting together. Bosses that get stunned after a number of hits (Hornet,
 Broken Vessel, Grimm...) need as many times more hits as there are players in the room, so they don't spend the fight
 stunned when several players hit them at once.
 

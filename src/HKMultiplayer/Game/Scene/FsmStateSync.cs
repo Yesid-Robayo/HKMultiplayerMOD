@@ -192,6 +192,11 @@ internal sealed class FsmStateSync {
         // rotura y rugido). En los demás PCs el dato abierta llegaba y la puerta pasaba a abierta de golpe, sin la escena.
         // Es un encuentro y no un objeto con controlador: así la empieza el PC de quien entra, sea o no el dueño de la sala
         ("Final Boss Door", "Control"),
+        // La presentación del Hollow Knight (`Room_Final_Boss_Core`) cuando ya se soltó otra vez (`unchainedHollowKnight`):
+        // sin cadenas, el combate empieza cuando un caballero entra en su zona (`Revisit` → ENTER), que su FSM solo ve con
+        // el caballero de su PC. Empezaba solo en el PC de quien entraba; si no era quien movía al jefe, allí seguía
+        // apagado y en su pantalla desaparecía tras el rugido. La primera vez (cadenas rotas) la lleva igual quien la tiene
+        ("Boss Control", "Battle Start"),
         // El cuerpo del Hollow Knight vencido (`Room_Final_Boss_Core`): el final empieza cuando un jugador lo absorbe con
         // el foco. Solo lo veía ese jugador; los demás, con el cuerpo quieto, pasaban de golpe a la cinemática del final
         ("Boss Corpse", "Corpse")
@@ -202,7 +207,7 @@ internal sealed class FsmStateSync {
     /// a qué distancia está el caballero) no son usarlos. El cuerpo del Hollow Knight mira en cada frame si el caballero
     /// se aleja; con la regla general, cada PC con el suyo lejos se habría quedado el control a cada momento.
     /// </summary>
-    private static readonly string[] ZoneOnlyEncounters = { "Final Boss Door", "Boss Corpse" };
+    private static readonly string[] ZoneOnlyEncounters = { "Final Boss Door", "Boss Corpse", "Boss Control" };
 
     /// <summary>
     /// FSM de las partes de un encuentro que solo reaccionan al caballero de su PC: el cartel de hablar y el golpe del

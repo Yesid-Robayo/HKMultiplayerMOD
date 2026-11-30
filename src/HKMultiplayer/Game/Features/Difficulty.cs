@@ -6,8 +6,17 @@ namespace HKMultiplayer.Game.Features;
 
 /// <summary>
 /// Más vida para enemigos y jefes según el host: no se les sube la vida (las fases de los jefes dependen de ella), se
-/// divide el daño que reciben en el PC que los mueve (en las marionetas los golpes no quitan vida). Con "solo con
-/// compañero en la sala", solo si otro jugador en pie está en la sala.
+/// divide el daño que reciben en el PC que los mueve (en las marionetas los golpes no quitan vida).
+/// <para>
+/// Con "Vida extra igual para toda la partida" (por defecto) cuentan todos los jugadores de la partida, estén donde estén
+/// y en el estado que estén: la vida y el daño de cada golpe no cambian a mitad de un combate. Sin ella cuentan los
+/// compañeros de la sala, y con "solo con compañero en la sala", sin nadie más en la sala no hay vida extra.
+/// </para>
+/// <para>
+/// En los dos casos un compañero caído sigue contando: está en el combate y se le va a levantar. Antes dejaba de contar y,
+/// al tumbar a uno, el jefe pasaba a tener la vida de un jugador menos (o la de uno solo con "solo con compañero en la
+/// sala"): los que quedaban le quitaban más con cada golpe.
+/// </para>
 /// </summary>
 internal static class Difficulty {
     /// <summary>Solo los jefes tienen estatua en el Salón de los Dioses (<c>unlockBossScene</c>).</summary>
@@ -70,7 +79,8 @@ internal static class Difficulty {
             return false;
         }
 
-        var players = 1 + PartnersInRoom(session);
+        // Aquí solo los que pegan de verdad: con uno caído llegan menos golpes y deben contar más
+        var players = 1 + PartnersInRoom(session, false);
         if (players <= 1) {
             return false;
         }
@@ -193,20 +203,37 @@ internal static class Difficulty {
         }
 
         var settings = HostSettings.Current;
-        var partners = PartnersInRoom(session);
-        if (settings.OnlyWithPartnerInRoom && partners == 0) {
+        var partners = settings.WholeParty ? PartnersInParty(session) : PartnersInRoom(session, true);
+        if (!settings.WholeParty && settings.OnlyWithPartnerInRoom && partners == 0) {
             return 1f;
         }
 
-        // La opción es la vida con un compañero; cada compañero más en la sala suma lo mismo otra vez (1,5× con dos
+        // La opción es la vida con un compañero; cada compañero más que cuenta suma lo mismo otra vez (1,5× con dos
         // jugadores es 2× con tres y 2,5× con cuatro). Antes era igual con 2 que con 4 y con más jugadores el combate se
         // acababa enseguida. Sin nadie más en la sala cuenta como con uno (la opción tal cual)
         var chosen = IsBoss(enemy) ? settings.BossHealth : settings.EnemyHealth;
         return 1f + (chosen - 1f) * Mathf.Max(1, partners);
     }
 
-    /// <summary>Cuántos otros jugadores en pie están en la sala del local.</summary>
-    private static int PartnersInRoom(Session.GameSession session) {
+    /// <summary>Cuántos otros jugadores hay en la partida, estén donde estén.</summary>
+    private static int PartnersInParty(Session.GameSession session) {
+        var party = PartyState.Current;
+        if (party == null) {
+            return 0;
+        }
+
+        var count = 0;
+        foreach (var member in party.Members) {
+            if (member.Id != session.LocalId && member.Player != null) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Cuántos otros jugadores están en la sala del local; con <paramref name="countDowned"/>, también los caídos.</summary>
+    private static int PartnersInRoom(Session.GameSession session, bool countDowned) {
         var party = PartyState.Current;
         var scene = session.LocalPlayer?.Scene;
         if (party == null || string.IsNullOrEmpty(scene)) {
@@ -215,7 +242,7 @@ internal static class Difficulty {
 
         var count = 0;
         foreach (var member in party.Members) {
-            if (member.Id != session.LocalId && member.Status != PlayerStatus.Downed && member.Player != null &&
+            if (member.Id != session.LocalId && (countDowned || member.Status != PlayerStatus.Downed) && member.Player != null &&
                 member.Player.Scene == scene) {
                 count++;
             }
