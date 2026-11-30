@@ -23,6 +23,10 @@ release notes.
   in full. Your choices (not paying, turning down the bank…) stay yours.
 - Still per player: purchases, the bank, charms, nail upgrades (also the Nailsmith's fate, so nobody loses theirs),
   essence and the Seer's and the Grubfather's rewards.
+- **Quirrel is where your partners see him:** when you walk into a room where a partner already found him, he stays
+  there for you while that partner is inside. At Queen's Station whoever arrived second no longer saw him. And where
+  Quirrel leaves once you get an ability (Mantis Claw in Greenpath and at the Station, Crystal Heart in Crystal Peak), he
+  leaves as soon as anyone in the party has it, the same for everyone; before, one player saw him and the other didn't.
 - **Hollow Knight, second time and later:** once he has broken free before, the fight starts by walking into his arena.
   It only started for whoever walked in: on the other PCs he stayed hanging, and for the one who walked in he vanished
   after the roar. Now it waits until everyone is inside and starts for everyone at once, like the other bosses.

@@ -21,6 +21,10 @@ namespace HKMultiplayer.Game.World;
 /// delante de este jugador): en su PC el personaje se queda hasta volver a entrar (Bretta tras rescatarla), y aquí
 /// también. Antes se iba en este PC a mitad de la conversación del otro. Un número no (Mr. Mushroom): hablar otra vez
 /// con la copia que se quedara avanzaría la misión dos veces.</item>
+/// <item>Y si este jugador llega a una sala donde sigue el compañero que cambió el sí/no estando en ella, el personaje lo
+/// lee como estaba antes del cambio (ver <see cref="PartnerRoomChange"/>): está para los dos hasta que el compañero se va.
+/// Quirrel en la Estación de la Reina apunta que se fue (`quirrelLeftStation`) al cargarse la sala: el que entraba
+/// segundo ya no lo veía mientras el otro hablaba con él.</item>
 /// <item>Una misión no avanza dos veces por la misma conversación: si los dos hablan a la vez con su copia del personaje
 /// y el otro avanza la misión mientras este jugador habla, la lógica de su personaje no cambia otra vez ese número del
 /// mundo, y lo lee con el valor que tenía al empezar la conversación (dice lo mismo que le dijo al otro). Si no, la
@@ -54,6 +58,27 @@ internal sealed class QuestNpcSync {
 
     /// <summary>Datos del mundo que cambiaron en otro PC desde que se cargó esta sala, y cuándo (el último cambio).</summary>
     private readonly Dictionary<string, float> _remoteChangedAt = new();
+
+    /// <summary>
+    /// Un sí/no del mundo que cambió un compañero estando en una sala (<see cref="Scene"/>: la suya, que se mira al segundo
+    /// de llegar el cambio; antes puede que su cambio de sala aún no haya llegado). Mientras siga en ella, los personajes
+    /// de esa sala lo leen aquí como estaba antes (<see cref="Before"/>): en su PC el juego no lo vuelve a mirar hasta
+    /// volver a cargarla. Se olvida al irse él de la sala.
+    /// </summary>
+    private sealed class PartnerRoomChange {
+        public string Field;
+        public bool Before;
+        public ushort Origin;
+        public float At;
+        public string Scene;
+        public bool Logged;
+    }
+
+    /// <summary>Lo que tarda en mirarse la sala de quien hizo el cambio (ver <see cref="PartnerRoomChange"/>).</summary>
+    private const float PartnerRoomDelay = 1f;
+
+    /// <summary>Cambios de compañeros en salas donde siguen (no se vacía al cambiar de sala este jugador).</summary>
+    private readonly List<PartnerRoomChange> _partnerRoomChanges = new();
 
     /// <summary>Cuándo empezó la conversación (o cinemática) de este jugador: su caballero perdió el control (-1: con control).</summary>
     private float _conversationStart = -1f;
@@ -107,6 +132,7 @@ internal sealed class QuestNpcSync {
         }
 
         _session = null;
+        _partnerRoomChanges.Clear();
         Clear();
     }
 
@@ -152,6 +178,10 @@ internal sealed class QuestNpcSync {
     /// valor que tenía; en los sí/no, 0 o 1; <paramref name="origin"/>: quién lo cambió).
     /// </summary>
     public void OnRemoteChange(string field, int before, bool isBool, ushort origin) {
+        if (isBool) {
+            NotePartnerRoomChange(field, before != 0, origin);
+        }
+
         if (_scene.Length == 0) {
             return;
         }
@@ -249,6 +279,7 @@ internal sealed class QuestNpcSync {
 
     /// <summary>Llamar cada frame con la sala actual (vacía fuera de una sala de juego).</summary>
     public void Update(string scene) {
+        UpdatePartnerRoomChanges();
         if (scene != _scene) {
             Clear();
             _scene = scene;
@@ -436,6 +467,103 @@ internal sealed class QuestNpcSync {
         }
 
         return false;
+    }
+
+    /// <summary>Apunta el cambio de un compañero (el primero: el valor de antes es el de cuando entró en la sala).</summary>
+    private void NotePartnerRoomChange(string field, bool before, ushort origin) {
+        if (_session == null || origin == 0 || origin == _session.LocalId) {
+            return;
+        }
+
+        foreach (var change in _partnerRoomChanges) {
+            if (change.Field == field && change.Origin == origin) {
+                return;
+            }
+        }
+
+        // Como mucho unos pocos: son de una sala y se olvidan al salir de ella
+        if (_partnerRoomChanges.Count >= 32) {
+            _partnerRoomChanges.RemoveAt(0);
+        }
+
+        _partnerRoomChanges.Add(new PartnerRoomChange {
+            Field = field, Before = before, Origin = origin, At = Time.unscaledTime
+        });
+    }
+
+    /// <summary>Cada frame: mira en qué sala estaba quien hizo cada cambio y olvida los de quien ya salió de ella.</summary>
+    private void UpdatePartnerRoomChanges() {
+        if (_partnerRoomChanges.Count == 0) {
+            return;
+        }
+
+        var now = Time.unscaledTime;
+        for (var i = _partnerRoomChanges.Count - 1; i >= 0; i--) {
+            var change = _partnerRoomChanges[i];
+            var scene = SceneOf(change.Origin);
+            if (change.Scene == null) {
+                if (now - change.At < PartnerRoomDelay) {
+                    continue;
+                }
+
+                change.Scene = scene;
+            }
+
+            if (string.IsNullOrEmpty(scene) || scene != change.Scene) {
+                _partnerRoomChanges.RemoveAt(i);
+            }
+        }
+    }
+
+    private string SceneOf(ushort playerId) {
+        if (_session == null) {
+            return null;
+        }
+
+        foreach (var player in _session.Players) {
+            if (player.Id == playerId) {
+                return player.Scene;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Si un personaje de la sala lee un sí/no que cambió un compañero que sigue en ella: lo lee como estaba antes del
+    /// cambio, como en el PC del compañero (ver <see cref="PartnerRoomChange"/>).
+    /// </summary>
+    private bool AsPartnerSawIt(string field, out bool value) {
+        value = false;
+        if (_partnerRoomChanges.Count == 0 || field == null) {
+            return false;
+        }
+
+        PartnerRoomChange found = null;
+        foreach (var change in _partnerRoomChanges) {
+            if (change.Field == field) {
+                found = change;
+                break;
+            }
+        }
+
+        if (found == null || FsmExecutionStack.ExecutingFsm?.Owner is not PlayMakerFSM owner) {
+            return false;
+        }
+
+        var scene = owner.gameObject.scene.name;
+        if ((found.Scene ?? SceneOf(found.Origin)) != scene || !IsNpc(owner)) {
+            return false;
+        }
+
+        if (!found.Logged) {
+            found.Logged = true;
+            Log.Info($"{owner.gameObject.name}/{owner.FsmName}: {field} lo cambió un compañero que sigue en esta sala; " +
+                     $"se lee como estaba ({found.Before}), como en su PC");
+        }
+
+        value = found.Before;
+        return true;
     }
 
     /// <summary>
@@ -786,8 +914,17 @@ internal sealed class QuestNpcSync {
         // Igual los sí/no: con los dos en la escena de Hornet en la fuente, el que acababa segundo leía a mitad de la
         // suya "ya encontrada" (hornetFountainEncounter, puesto por el otro), tomaba la rama de después y se quedaba sin
         // control
-        On.PlayerData.GetBool += (orig, self, name) =>
-            _active != null && _active.StaleRead(name, out var before) ? before != 0 : orig(self, name);
+        On.PlayerData.GetBool += (orig, self, name) => {
+            if (_active == null) {
+                return orig(self, name);
+            }
+
+            if (_active.StaleRead(name, out var before)) {
+                return before != 0;
+            }
+
+            return _active.AsPartnerSawIt(name, out var seen) ? seen : orig(self, name);
+        };
     }
 
     /// <summary>El componente se encendió con su objeto y lo apagó: se apunta (ver <see cref="TurnedOffAtLoad"/>).</summary>
@@ -827,6 +964,20 @@ internal sealed class QuestNpcSync {
         var value = PlayerData.instance != null && PlayerData.instance.GetBool(field);
         var whose = CharacterData.IsCharacterField(field) ? "de este jugador" : "del mundo";
         Log.Info($"{name}/{by}: el personaje se quita en esta sala por {field}={value} (dato {whose})");
+    }
+
+    /// <summary>
+    /// Si esa prueba decide si un personaje se queda en la sala o se va (uno de sus dos avisos lleva a destruirlo o
+    /// apagarlo). La usa <see cref="PartyAbilities"/> para las que miran una habilidad.
+    /// </summary>
+    internal static bool IsPresenceTest(HutongGames.PlayMaker.Actions.PlayerDataBoolTest action) {
+        var state = action.State;
+        if (state == null || action.Fsm?.Owner is not PlayMakerFSM owner) {
+            return false;
+        }
+
+        return (action.isTrue != null && LeadsToRemoval(state, action.isTrue) ||
+                action.isFalse != null && LeadsToRemoval(state, action.isFalse)) && IsNpc(owner);
     }
 
     /// <summary>Si ese aviso lleva a destruir o apagar el objeto (el estado "Destroy" de los personajes).</summary>

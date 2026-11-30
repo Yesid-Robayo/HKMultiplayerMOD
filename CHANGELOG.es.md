@@ -24,6 +24,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - Siguen siendo de cada uno las compras, el banco, los amuletos, las mejoras del aguijón (también el destino del
   Forjaguijones, para que nadie se quede sin las suyas), la esencia y las recompensas de la Vidente y del Padre de las
   larvas.
+- **Quirrel está donde lo ven tus compañeros:** cuando entras en una sala donde un compañero ya lo encontró, sigue ahí
+  para ti mientras él esté dentro. En la Estación de la Reina el que llegaba segundo ya no lo veía. Y donde Quirrel se va
+  al conseguir una habilidad (la Garra de Mantis en Sendero Verde y en la Estación, el Corazón de Cristal en el Pico de
+  Cristal), se va en cuanto alguien del grupo la tiene, igual para todos; antes uno lo veía y el otro no.
 - **Hollow Knight, de la segunda vez en adelante:** cuando ya se había soltado antes, el combate empieza al entrar en su
   arena. Empezaba solo para quien entraba: en los demás PC seguía colgado, y a quien entraba se le desaparecía tras el
   rugido. Ahora espera a que estén todos dentro y empieza para todos a la vez, como con los demás jefes.

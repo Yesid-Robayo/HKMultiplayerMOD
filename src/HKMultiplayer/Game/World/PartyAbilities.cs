@@ -15,6 +15,10 @@ namespace HKMultiplayer.Game.World;
 /// un PC y en el otro la sala estaba vacía. Ahora cada jugador avisa a los demás de las suyas y, al decidir si se carga
 /// una de esas partes (<see cref="SceneAdditiveLoadConditional"/>), basta con que alguien del grupo la tenga. Para moverse
 /// y atacar siguen siendo de cada uno.
+/// <para>Igual con los personajes de misión que se van de un sitio cuando se tiene una habilidad: Quirrel deja el santuario de
+/// Sendero Verde y la Estación de la Reina con la Garra de Mantis, y el Pico de Cristal con el Corazón de Cristal. Con
+/// un jugador que la tenía y otro que no, uno lo veía y el otro no. Ahora se va en cuanto alguien del grupo la tiene,
+/// igual para todos, como el resto de su misión (<see cref="CharacterData"/>, del mundo desde la 0.49.0).</para>
 /// </summary>
 internal sealed class PartyAbilities {
     /// <summary>Las habilidades de un jugador, como bits de <see cref="Fields"/> (jugador → todos).</summary>
@@ -99,12 +103,22 @@ internal sealed class PartyAbilities {
         _hooked = true;
         On.HutongGames.PlayMaker.Actions.PlayerDataBoolTest.OnEnter += (orig, self) => {
             var active = _active;
-            if (active?._session == null || PlayerData.instance == null || !IsRoomFsm(self.Fsm)) {
+            if (active?._session == null || PlayerData.instance == null) {
+                orig(self);
+                return;
+            }
+
+            var npc = false;
+            if (!IsRoomFsm(self.Fsm) && !(npc = IsNpcPresenceTest(self))) {
                 orig(self);
                 return;
             }
 
             var saved = active.ApplyParty(PlayerData.instance);
+            if (npc) {
+                NotePartyPresence(self, saved);
+            }
+
             try {
                 orig(self);
             } finally {
@@ -165,6 +179,24 @@ internal sealed class PartyAbilities {
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Si esa prueba es la de un personaje de misión que mira una habilidad para irse de la sala (su "¿sigo aquí?").
+    /// Primero el nombre, que es barato: esta acción se ejecuta sin parar en muchas FSM.
+    /// </summary>
+    private static bool IsNpcPresenceTest(HutongGames.PlayMaker.Actions.PlayerDataBoolTest action) =>
+        Array.IndexOf(Fields, action.boolName?.Value) >= 0 && QuestNpcSync.IsPresenceTest(action);
+
+    /// <summary>En el registro, cuando el personaje se va por la habilidad de un compañero y no por la propia.</summary>
+    private static void NotePartyPresence(HutongGames.PlayMaker.Actions.PlayerDataBoolTest action, uint own) {
+        var bit = Array.IndexOf(Fields, action.boolName.Value);
+        if (bit < 0 || (own & (1u << bit)) != 0 || FieldInfos[bit]?.GetValue(PlayerData.instance) is not true) {
+            return;
+        }
+
+        Log.Info($"{action.Fsm.GameObject.name}/{action.Fsm.Name}: {action.boolName.Value} lo tiene alguien del grupo, " +
+                 "el personaje está igual que para los demás");
     }
 
     /// <summary>Cada frame: envía las propias si cambiaron (o si entró alguien).</summary>
