@@ -26,6 +26,9 @@ release notes.
 - **Pause no longer keeps you safe in older worlds:** in worlds created before 0.47.0, "Pause stops the game" had stayed
   on Yes even if the host never chose it, so pausing mid-fight still kept you safe. Those worlds now use the default (No);
   if the host wants pause to stop the game, they pick it again in the settings and it is kept.
+- **HUD gone after changing rooms mid-conversation:** if the game took you to another room while you were talking to a
+  character (going with the host, entering a dream or a Pantheon together), an empty dialogue frame stayed on screen and
+  the HUD didn't come back. Now the box closes and the HUD, pause and control return.
 - **Xero:** when he dies on a partner's PC, his swords no longer leave an error in your log.
 - **Leaving a game is safer:** if the network is slow to shut down, it is no longer closed halfway while still in use.
 

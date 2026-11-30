@@ -92,6 +92,24 @@ internal sealed class PartnerConversations {
     private string _panelScene;
     private float _panelAt;
 
+    /// <summary>Sala en la que subió el cuadro de diálogo local que sigue arriba (null si no hay ninguno).</summary>
+    private string _boxScene;
+
+    /// <summary>Sala que se vio en el último frame y desde cuándo, para dejar que la sala nueva arranque antes de mirar.</summary>
+    private string _seenScene;
+
+    private float _seenSceneSince;
+    private float _nextBoxCheck;
+    private PlayMakerFSM[] _boxFsms;
+
+    /// <summary>FSM de los cuadros del juego (en <c>DialogueManager</c>) y el evento que baja cada uno.</summary>
+    private static readonly (string Fsm, string DownEvent)[] BoxFsms = {
+        ("Box Open", "BOX DOWN"), ("Box Open YN", "BOX DOWN YN"), ("Box Open Dream", "BOX DOWN DREAM")
+    };
+
+    /// <summary>Segundos que la sala nueva lleva cargada antes de dar por perdido un cuadro que venía de otra.</summary>
+    private const float StrandedBoxDelay = 1.5f;
+
     static PartnerConversations() {
         MessageRoutes.Register(PartnerConversationPage, Route.SameScene, ReliableChannel.Social);
         MessageRoutes.Register(ConversationHeard, Route.SameScene, ReliableChannel.Social);
@@ -119,6 +137,7 @@ internal sealed class PartnerConversations {
             orig(self, convName, sheetName);
             if (_active != null) {
                 Conversations[self] = (sheetName, convName);
+                _active._boxScene = GameManager.instance != null ? GameManager.instance.sceneName : null;
                 _active._localOpen = true;
                 _active.HidePanel();
                 _active.SendUnsent();
@@ -168,6 +187,7 @@ internal sealed class PartnerConversations {
     /// <summary>Cada frame: oculta el panel al cambiar de sala o si el compañero lleva rato sin página nueva.</summary>
     public void Update(string scene) {
         UpdateHeard(scene);
+        CloseStrandedBoxes(scene);
         if (!_panelShown) {
             return;
         }
@@ -267,6 +287,99 @@ internal sealed class PartnerConversations {
         ApplyUnapplied(from);
         Shown++;
         Log.Info($"Conversación de {from.Name}: {sheet}/{key} página {page}");
+    }
+
+    // =====================================================================================================
+    // Cuadro que quedó arriba al cambiar de sala
+    // =====================================================================================================
+
+    /// <summary>
+    /// Si el mod lleva a este jugador a otra sala a mitad de una conversación (ir con el anfitrión, entrar juntos a un sueño
+    /// o a un Panteón), el personaje con quien hablaba desaparece con su sala sin bajar el cuadro: el marco se queda
+    /// arriba vacío y el HUD fuera, porque solo vuelve cuando el cuadro baja. Un rato después de llegar, si sigue arriba
+    /// un cuadro que subió en otra sala, se cierra como lo haría el juego y se devuelven el HUD, la pausa y el control.
+    /// </summary>
+    private void CloseStrandedBoxes(string scene) {
+        var now = Time.unscaledTime;
+        if (scene != _seenScene) {
+            _seenScene = scene;
+            _seenSceneSince = now;
+        }
+
+        var gm = GameManager.instance;
+        if (now < _nextBoxCheck || gm == null || gm.IsInSceneTransition || now - _seenSceneSince < StrandedBoxDelay) {
+            return;
+        }
+
+        _nextBoxCheck = now + DialogueCheckInterval;
+        var fsms = BoxFsmsOf();
+        if (fsms == null) {
+            return;
+        }
+
+        var anyUp = false;
+        for (var i = 0; i < fsms.Length; i++) {
+            anyUp |= fsms[i] != null && fsms[i].ActiveStateName == "Box Up";
+        }
+
+        if (!anyUp) {
+            _boxScene = null;
+            return;
+        }
+
+        // Un cuadro que subió sin pasar por SetConversation se da por subido aquí
+        _boxScene ??= scene;
+        if (_boxScene == scene) {
+            return;
+        }
+
+        Log.Warn($"Cuadro de diálogo abierto en {_boxScene} seguía arriba en {scene}: se cierra y vuelve el HUD");
+        _boxScene = null;
+        foreach (var box in new List<DialogueBox>(Conversations.Keys)) {
+            if (box != null) {
+                box.HideText();
+            }
+        }
+
+        var dialogueText = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("DialogueText")?.Value;
+        var pageControl = dialogueText != null ? PlayMakerFSM.FindFsmOnGameObject(dialogueText, "Dialogue Page Control") : null;
+        if (pageControl != null) {
+            pageControl.SendEvent("CONVO CANCEL");
+        }
+
+        for (var i = 0; i < fsms.Length; i++) {
+            if (fsms[i] != null && fsms[i].ActiveStateName == "Box Up") {
+                fsms[i].SendEvent(BoxFsms[i].DownEvent);
+            }
+        }
+
+        if (PlayerData.instance != null) {
+            PlayerData.instance.disablePause = false;
+        }
+
+        var hero = HeroController.instance;
+        if (hero != null && hero.controlReqlinquished && (_session == null || !PartyState.IsDown(_session.LocalId))) {
+            hero.RegainControl();
+            hero.StartAnimationControl();
+        }
+    }
+
+    private PlayMakerFSM[] BoxFsmsOf() {
+        if (_boxFsms != null && _boxFsms[0] != null) {
+            return _boxFsms;
+        }
+
+        var dialogueManager = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("DialogueManager")?.Value;
+        if (dialogueManager == null) {
+            return null;
+        }
+
+        _boxFsms = new PlayMakerFSM[BoxFsms.Length];
+        for (var i = 0; i < BoxFsms.Length; i++) {
+            _boxFsms[i] = PlayMakerFSM.FindFsmOnGameObject(dialogueManager, BoxFsms[i].Fsm);
+        }
+
+        return _boxFsms;
     }
 
     // =====================================================================================================
