@@ -18,7 +18,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **La Flor delicada es una misión del grupo:** basta con que uno la entregue; después cada jugador habla con la doliente
   y recibe su propia recompensa.
 - **Ves lo que les cuentan a tus compañeros:** cuando un compañero de tu sala habla con un personaje, su conversación sale
-  en un recuadro abajo, página a página, sin que te quedes quieto. Así nadie se pierde la historia.
+  en un recuadro abajo, página a página, sin que te quedes quieto. Así nadie se pierde la historia. Si la viste, cuenta
+  como oída: cuando hables tú con ese personaje no te la repite y te cuenta lo siguiente. Quien no estaba la oye entera.
+  Tus elecciones (no pagar, rechazar el banco…) siguen siendo tuyas.
 - Siguen siendo de cada uno las compras, el banco, los amuletos, las mejoras del aguijón (también el destino del
   Forjaguijones, para que nadie se quede sin las suyas), la esencia y las recompensas de la Vidente y del Padre de las
   larvas.

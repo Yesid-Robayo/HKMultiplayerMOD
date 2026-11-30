@@ -20,10 +20,30 @@ namespace HKMultiplayer.Game.Features;
 /// clave existe en el juego). Al acabar la conversación se envía la página 0, que significa «fin». El panel también se
 /// oculta al cambiar de sala o si pasan unos segundos sin página nueva, por si el fin se pierde.
 /// </para>
+/// <para>
+/// Quien la vio cuenta como si la hubiera oído: lo que el juego apunta de esa conversación en quien habla (por dónde va
+/// con ese personaje: <see cref="World.CharacterData.HeardByWatchers"/>) se envía a la sala y se pone en los que vieron
+/// sus páginas, para que el personaje no se la repita. Las elecciones de cada uno y lo que comenta de algo propio de quien
+/// habla no pasan. Quien no estaba la oye entera cuando le hable.
+/// </para>
 /// </summary>
 internal sealed class PartnerConversations {
     /// <summary>Una página de conversación de un compañero (→ la sala): hoja, clave, página y total; página 0 = fin.</summary>
     public const MessageType PartnerConversationPage = (MessageType) 132;
+
+    /// <summary>Un campo de conversación que cambió en quien habla (→ la sala): campo y valor nuevo.</summary>
+    public const MessageType ConversationHeard = (MessageType) 133;
+
+    /// <summary>Cada cuánto se mira si cambió algún campo de conversación del jugador local.</summary>
+    private const float DialogueCheckInterval = 0.25f;
+
+    /// <summary>
+    /// Segundos antes de abrirse o después de cerrarse la conversación en los que un cambio cuenta como de ella: el juego
+    /// suele apuntarlo justo antes de subir el cuadro o justo al bajarlo.
+    /// </summary>
+    private const float HeardWindow = 3f;
+
+    private const int MaxDialogueValue = 1000;
 
     /// <summary>Segundos sin página nueva tras los que el panel se oculta solo.</summary>
     private const float IdleTimeout = 12f;
@@ -44,6 +64,23 @@ internal sealed class PartnerConversations {
     private static FieldInfo _pageCountField;
 
     private readonly MessageHandler _onPage;
+    private readonly MessageHandler _onHeard;
+    private static readonly Dictionary<string, FieldInfo> DialogueFieldInfos = new();
+    private readonly Dictionary<string, int> _dialogueSnapshot = new();
+    private PlayerData _snapshotOwner;
+    private float _nextDialogueCheck;
+
+    /// <summary>Cuándo se cerró la última conversación local (para los cambios que el juego apunta al bajar el cuadro).</summary>
+    private float _localClosedAt = -100f;
+
+    /// <summary>Cambios propios fuera de una conversación: se envían si se abre una enseguida.</summary>
+    private readonly List<(string Field, int Value, float At)> _unsent = new();
+
+    /// <summary>Cuándo se vio la última página de cada compañero.</summary>
+    private readonly Dictionary<ushort, float> _lastPageFrom = new();
+
+    /// <summary>Campos oídos que llegaron antes que la primera página vista de ese compañero.</summary>
+    private readonly List<(ushort From, string Field, int Value, float At)> _unapplied = new();
     private GameSession _session;
 
     /// <summary>El jugador local tiene un cuadro de diálogo propio abierto: el panel de un compañero no se muestra.</summary>
@@ -57,10 +94,12 @@ internal sealed class PartnerConversations {
 
     static PartnerConversations() {
         MessageRoutes.Register(PartnerConversationPage, Route.SameScene, ReliableChannel.Social);
+        MessageRoutes.Register(ConversationHeard, Route.SameScene, ReliableChannel.Social);
     }
 
     public PartnerConversations() {
         _onPage = OnPage;
+        _onHeard = OnHeard;
     }
 
     public int Sent { get; private set; }
@@ -70,6 +109,7 @@ internal sealed class PartnerConversations {
         _session = session;
         _active = this;
         session.On(PartnerConversationPage, _onPage);
+        session.On(ConversationHeard, _onHeard);
         if (_hooked) {
             return;
         }
@@ -81,6 +121,7 @@ internal sealed class PartnerConversations {
                 Conversations[self] = (sheetName, convName);
                 _active._localOpen = true;
                 _active.HidePanel();
+                _active.SendUnsent();
             }
         };
         On.DialogueBox.ShowPage += (orig, self, pageNum) => {
@@ -106,7 +147,13 @@ internal sealed class PartnerConversations {
 
     public void Detach() {
         _session?.On(PartnerConversationPage, null);
+        _session?.On(ConversationHeard, null);
         _session = null;
+        _snapshotOwner = null;
+        _dialogueSnapshot.Clear();
+        _unsent.Clear();
+        _unapplied.Clear();
+        _lastPageFrom.Clear();
         if (_active == this) {
             _active = null;
         }
@@ -120,6 +167,7 @@ internal sealed class PartnerConversations {
 
     /// <summary>Cada frame: oculta el panel al cambiar de sala o si el compañero lleva rato sin página nueva.</summary>
     public void Update(string scene) {
+        UpdateHeard(scene);
         if (!_panelShown) {
             return;
         }
@@ -168,6 +216,7 @@ internal sealed class PartnerConversations {
         _sentBox = null;
         _lastSentPage = 0;
         _localOpen = false;
+        _localClosedAt = Time.unscaledTime;
         var scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
         if (_session != null && _session.CanSend && !string.IsNullOrEmpty(scene)) {
             Write(scene, "", "", 0, 0);
@@ -214,8 +263,152 @@ internal sealed class PartnerConversations {
         _panelShown = true;
         _panelScene = scene;
         _panelAt = Time.unscaledTime;
+        _lastPageFrom[from.Id] = _panelAt;
+        ApplyUnapplied(from);
         Shown++;
         Log.Info($"Conversación de {from.Name}: {sheet}/{key} página {page}");
+    }
+
+    // =====================================================================================================
+    // Conversación oída por quien la vio
+    // =====================================================================================================
+
+    /// <summary>
+    /// Cada frame: los campos de conversación propios que cambian durante una conversación (o justo antes o después) se
+    /// envían a la sala; lo oído de un compañero que llegó antes que su primera página caduca a los pocos segundos.
+    /// </summary>
+    private void UpdateHeard(string scene) {
+        var playerData = PlayerData.instance;
+        if (_session == null || playerData == null) {
+            return;
+        }
+
+        var now = Time.unscaledTime;
+        _unapplied.RemoveAll(entry => now - entry.At > HeardWindow * 2f);
+        _unsent.RemoveAll(entry => now - entry.At > HeardWindow);
+        if (playerData != _snapshotOwner) {
+            // Partida recién cargada: lo que hay es la referencia, no un cambio
+            _snapshotOwner = playerData;
+            _dialogueSnapshot.Clear();
+            _unsent.Clear();
+            foreach (var name in World.CharacterData.HeardByWatchers) {
+                _dialogueSnapshot[name] = ReadDialogue(playerData, name);
+            }
+
+            return;
+        }
+
+        if (now < _nextDialogueCheck) {
+            return;
+        }
+
+        _nextDialogueCheck = now + DialogueCheckInterval;
+        foreach (var name in World.CharacterData.HeardByWatchers) {
+            var value = ReadDialogue(playerData, name);
+            if (!_dialogueSnapshot.TryGetValue(name, out var before) || before == value) {
+                _dialogueSnapshot[name] = value;
+                continue;
+            }
+
+            _dialogueSnapshot[name] = value;
+            if (_localOpen || now - _localClosedAt <= HeardWindow) {
+                SendHeard(scene, name, value);
+            } else {
+                _unsent.Add((name, value, now));
+            }
+        }
+    }
+
+    /// <summary>Al abrirse una conversación local: lo que el juego apuntó justo antes también es de ella.</summary>
+    private void SendUnsent() {
+        var scene = GameManager.instance != null ? GameManager.instance.sceneName : "";
+        foreach (var entry in _unsent) {
+            SendHeard(scene, entry.Field, entry.Value);
+        }
+
+        _unsent.Clear();
+    }
+
+    private void SendHeard(string scene, string field, int value) {
+        if (_session == null || !_session.CanSend || string.IsNullOrEmpty(scene)) {
+            return;
+        }
+
+        var writer = _session.Begin(ConversationHeard);
+        writer.WriteString(scene);
+        writer.WriteString(field);
+        writer.WriteInt(value);
+        _session.End();
+        Log.Info($"Conversación oída por la sala: {field}={value}");
+    }
+
+    private void OnHeard(SessionPlayer from, PacketReader reader) {
+        var scene = reader.ReadString(128);
+        var field = reader.ReadString(64);
+        var value = reader.ReadInt();
+        var gm = GameManager.instance;
+        if (from.IsLocal || gm == null || gm.sceneName != scene || value < 0 || value > MaxDialogueValue ||
+            !World.CharacterData.HeardByWatchers.Contains(field)) {
+            return;
+        }
+
+        // Solo quien vio sus páginas la oyó; si este campo llega antes que la primera página, espera un momento
+        var now = Time.unscaledTime;
+        if (_lastPageFrom.TryGetValue(from.Id, out var seenAt) && now - seenAt <= IdleTimeout) {
+            ApplyHeard(from, field, value);
+        } else {
+            _unapplied.Add((from.Id, field, value, now));
+        }
+    }
+
+    private void ApplyUnapplied(SessionPlayer from) {
+        for (var i = _unapplied.Count - 1; i >= 0; i--) {
+            if (_unapplied[i].From == from.Id) {
+                ApplyHeard(from, _unapplied[i].Field, _unapplied[i].Value);
+                _unapplied.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>Pone lo oído solo si adelanta (un sí, o un contador mayor): nunca hace volver atrás una conversación.</summary>
+    private void ApplyHeard(SessionPlayer from, string field, int value) {
+        var playerData = PlayerData.instance;
+        var info = FieldOf(field);
+        if (playerData == null || info == null) {
+            return;
+        }
+
+        var current = ReadDialogue(playerData, field);
+        if (value <= current) {
+            return;
+        }
+
+        if (info.FieldType == typeof(bool)) {
+            info.SetValue(playerData, value != 0);
+        } else if (info.FieldType == typeof(int)) {
+            info.SetValue(playerData, value);
+        } else {
+            return;
+        }
+
+        _dialogueSnapshot[field] = value;
+        Log.Info($"Conversación de {from.Name} oída aquí: {field} {current} → {value}");
+    }
+
+    private static int ReadDialogue(PlayerData playerData, string field) =>
+        FieldOf(field)?.GetValue(playerData) switch {
+            bool flag => flag ? 1 : 0,
+            int number => number,
+            _ => 0
+        };
+
+    private static FieldInfo FieldOf(string field) {
+        if (!DialogueFieldInfos.TryGetValue(field, out var info)) {
+            info = typeof(PlayerData).GetField(field, BindingFlags.Public | BindingFlags.Instance);
+            DialogueFieldInfos[field] = info;
+        }
+
+        return info;
     }
 
     private void HidePanel() {

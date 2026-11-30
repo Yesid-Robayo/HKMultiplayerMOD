@@ -128,6 +128,30 @@ internal static class CharacterData {
     };
 
     /// <summary>
+    /// De <see cref="DialogueFields"/>, lo que NO cuenta como oído para quien vio la conversación de un compañero
+    /// (<see cref="Features.PartnerConversations"/>): las elecciones de cada uno (no pagar al Comepiernas, rechazar el
+    /// banco, ignorar a la Vidente, huir de la Bestia, pegarle en la cola), lo que el personaje comenta de algo propio de
+    /// quien habla (un hechizo, el Ala de Sombra, la Marca del Rey, un amuleto, la sombra, el aguijón afilado, las monedas
+    /// comidas por la Divina) y los avisos de tienda o del mapa. Esas conversaciones las tiene cada uno cuando le toca.
+    /// </summary>
+    private static readonly HashSet<string> NotHeardByWatchers = new() {
+        "refusedLegEater", "bankerDeclined", "ignoredMoth", "ranAway", "bigCatHitTail", "bigCatHitTailConvo",
+        "legEaterBoughtConvo", "legEaterGoldConvo", "jijiShadeOffered", "bigCatShadeConvo", "bigCatKingsBrandConvo",
+        "shamanScreamConvo", "shamanQuakeConvo", "shamanFireball2Convo", "shamanScream2Convo", "shamanQuake2Convo",
+        "maskmakerShadowDash", "maskmakerKingsBrand", "jinnConvoKingBrand", "jinnConvoShadeCharm",
+        "emilitiaKingsBrandConvo", "dungDefenderCharmConvo", "nymmCharmConvo", "salubraConvoCombo", "salubraConvoOvercharm",
+        "slyConvoNailArt", "slyConvoNailHoned", "dreamNailConvo", "divineEatenConvos", "metSlyShop", "metRelicDealerShop",
+        "metCharmSlug", "metBanker", "metIselda", "metLegEater", "metNailsmith", "metJinn", "eggTempleVisited"
+    };
+
+    /// <summary>
+    /// Campos de conversación (sí/no y contadores) que pasan a quien vio la conversación de un compañero en su sala: el
+    /// personaje no se la repite (ver <see cref="Features.PartnerConversations"/>).
+    /// </summary>
+    public static readonly HashSet<string> HeardByWatchers =
+        new(DialogueFields.Where(name => !NotHeardByWatchers.Contains(name)));
+
+    /// <summary>
     /// Lo que el juego pone en cada PC a partir de un dato de ese jugador y que, por eso, sigue siendo de cada uno: lo
     /// calcula <c>GameManager.TimePasses</c> al cambiar de sala (godseekerSpokenAwake → nailsmithCorpseAppeared, con el
     /// Forjaguijones de cada uno; finalGrubRewardCollected → fatGrubKing, porque el padre de las larvas engordado ya no da

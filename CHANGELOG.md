@@ -18,7 +18,9 @@ release notes.
 - **The Delicate Flower is a group quest:** one player delivering it is enough; then each player talks to the mourner and
   gets their own reward.
 - **You see what your partners are told:** when a partner in your room talks to a character, the conversation shows in a
-  box at the bottom, page by page, without stopping you. Nobody misses the story.
+  box at the bottom, page by page, without stopping you. Nobody misses the story. If you saw it, it counts as heard: when
+  you talk to that character yourself, they don't repeat it and tell you what comes next. Whoever wasn't there hears it
+  in full. Your choices (not paying, turning down the bank…) stay yours.
 - Still per player: purchases, the bank, charms, nail upgrades (also the Nailsmith's fate, so nobody loses theirs),
   essence and the Seer's and the Grubfather's rewards.
 - **Pause no longer keeps you safe in older worlds:** in worlds created before 0.47.0, "Pause stops the game" had stayed
