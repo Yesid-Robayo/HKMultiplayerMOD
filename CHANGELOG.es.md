@@ -11,6 +11,17 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 
 ## 0.49.0
 
+- **Las misiones son de un solo mundo, como en el juego:** cuando alguien rescata a Bretta o a Sly, quedan rescatados
+  para todos (su casa y la tienda de Sly se abren para el grupo). Cuando Quirrel, Cloth, Tiso, Zote, Cornifer o Hornet
+  cambian de sitio o se van, lo hacen para todos. Antes cada uno tenía que repetirlo y veía el mundo distinto al de sus
+  compañeros. Lo que ya habías hecho con una versión anterior pasa al mundo al volver a unirte.
+- **La Flor delicada es una misión del grupo:** basta con que uno la entregue; después cada jugador habla con la doliente
+  y recibe su propia recompensa.
+- **Ves lo que les cuentan a tus compañeros:** cuando un compañero de tu sala habla con un personaje, su conversación sale
+  en un recuadro abajo, página a página, sin que te quedes quieto. Así nadie se pierde la historia.
+- Siguen siendo de cada uno las compras, el banco, los amuletos, las mejoras del aguijón (también el destino del
+  Forjaguijones, para que nadie se quede sin las suyas), la esencia y las recompensas de la Vidente y del Padre de las
+  larvas.
 - **La pausa ya no protege en los mundos de antes:** en los mundos creados con una versión anterior a la 0.47.0, «La pausa
   para el juego» se había quedado en Sí aunque el host nunca lo eligiera, y pausar en pleno combate seguía dejando a salvo.
   Ahora esos mundos usan el valor por defecto (No); si el host prefiere que la pausa pare el juego, lo vuelve a elegir en

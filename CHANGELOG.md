@@ -11,6 +11,16 @@ release notes.
 
 ## 0.49.0
 
+- **Quests share one world, like in the game:** when someone rescues Bretta or Sly, they are rescued for everyone (her
+  house and Sly's shop open for the whole group). When Quirrel, Cloth, Tiso, Zote, Cornifer or Hornet move or leave, they
+  do it for everyone. Before, each player had to repeat it and saw a different world from their partners. What you had
+  already done in an earlier version moves into the world when you join again.
+- **The Delicate Flower is a group quest:** one player delivering it is enough; then each player talks to the mourner and
+  gets their own reward.
+- **You see what your partners are told:** when a partner in your room talks to a character, the conversation shows in a
+  box at the bottom, page by page, without stopping you. Nobody misses the story.
+- Still per player: purchases, the bank, charms, nail upgrades (also the Nailsmith's fate, so nobody loses theirs),
+  essence and the Seer's and the Grubfather's rewards.
 - **Pause no longer keeps you safe in older worlds:** in worlds created before 0.47.0, "Pause stops the game" had stayed
   on Yes even if the host never chose it, so pausing mid-fight still kept you safe. Those worlds now use the default (No);
   if the host wants pause to stop the game, they pick it again in the settings and it is kept.

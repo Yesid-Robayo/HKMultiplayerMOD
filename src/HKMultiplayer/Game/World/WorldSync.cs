@@ -285,6 +285,12 @@ internal sealed class WorldSync {
             }
         }
 
+        // Rescates y personajes que ya se fueron para él cuando eran de cada uno (hasta la 0.48.0) pasan al mundo
+        var progress = CharacterData.MergeWorldProgressInto(gm.playerData, character);
+        if (progress > 0) {
+            Log.Info($"{progress} avances de personajes de {target.Name} pasados al mundo");
+        }
+
         var json = JObject.Parse(JsonConvert.SerializeObject(new SaveGameData(gm.playerData, gm.sceneData),
             Formatting.None, WorldStore.SaveSettings));
         var fresh = CharacterData.CreateNew(gm.playerData);

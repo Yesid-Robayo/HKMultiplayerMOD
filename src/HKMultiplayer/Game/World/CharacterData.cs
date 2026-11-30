@@ -128,43 +128,47 @@ internal static class CharacterData {
     };
 
     /// <summary>
-    /// Si el personaje sigue en su sitio para este jugador (desde la 0.30.0): se va o cambia de sitio cuando ESTE jugador
-    /// acaba su conversación, no cuando la acaba el primero. Siendo del mundo, en cuanto uno se despedía de Quirrel, Cloth o
-    /// Tiso, se iban para todos y los demás se quedaban sin esa conversación. Solo los que deciden la presencia de ese
-    /// personaje y que cada jugador puede volver a poner hablando con él; los que pone un suceso único del mundo (los
-    /// Soñadores, un jefe, la Desterración) o que deciden algo compartido siguen siendo del mundo (<c>corniferAtHome</c>,
-    /// <c>legEaterLeft</c>, <c>clothInTown</c>, <c>quirrelArchiveEncountered</c>...).
-    /// Están en <see cref="WasShared"/>: un personaje guardado antes se queda con lo del mundo (Sly no le cierra la tienda a
-    /// quien ya lo había rescatado).
+    /// Lo que el juego pone en cada PC a partir de un dato de ese jugador y que, por eso, sigue siendo de cada uno: lo
+    /// calcula <c>GameManager.TimePasses</c> al cambiar de sala (godseekerSpokenAwake → nailsmithCorpseAppeared, con el
+    /// Forjaguijones de cada uno; finalGrubRewardCollected → fatGrubKing, porque el padre de las larvas engordado ya no da
+    /// recompensas y cada uno cobra las suyas) y lo que cuenta las hazañas de cada uno en la habitación de Bretta
+    /// (<c>brettaState</c>: el Golpe Desolador y los Soñadores suman uno, y del mundo sumaban uno por cada jugador).
+    /// Están en <see cref="WasShared"/>: un personaje guardado antes se queda con lo del mundo.
     /// </summary>
     private static readonly string[] NpcPresenceFields = {
-        // Quirrel, Cloth, Tiso, Lemm fuera de su tienda, los bichos del balneario y Hornet sin combate
+        "godseekerSpokenAwake", "nailsmithCorpseAppeared", "fatGrubKing",
+        "brettaSeenBench", "brettaSeenBed", "brettaSeenBenchDiary", "brettaSeenBedDiary", "brettaState"
+    };
+
+    /// <summary>
+    /// Fueron de cada jugador de la 0.30.0 a la 0.48.0 y son del mundo desde la 0.49.0: un solo mundo, como en el juego.
+    /// Rescatar a Bretta o a Sly, que Quirrel, Cloth, Tiso, Zote, Cornifer o Hornet cambien de sitio o se vayan, y entregar
+    /// la Flor delicada pasa una vez y para todos. Antes cada uno tenía que repetirlo y veía el mundo distinto al de su
+    /// compañero (Sly en la tienda para uno y perdido en el Cruce para el otro). Lo que cuentan los personajes se ve en la
+    /// sala aunque no sea uno quien habla (<see cref="Features.PartnerConversations"/>), así que nadie se pierde la
+    /// conversación. Las recompensas siguen siendo de cada uno (la de la Flor la da Xun a cada jugador:
+    /// <c>xunRewardGiven</c>), igual que las compras y las mejoras: el Forjaguijones sigue siendo de cada uno, porque si
+    /// se fuera para todos los demás se quedarían sin sus mejoras.
+    /// <para>
+    /// Al unirse un personaje guardado con una versión anterior, lo que él ya había hecho pasa al mundo
+    /// (<see cref="MergeWorldProgressInto"/>): Sly no vuelve a perderse para quien ya lo rescató.
+    /// </para>
+    /// </summary>
+    private static readonly string[] WorldSince049 = {
+        "brettaRescued", "slyRescued", "zoteSpokenCity", "zoteLeftCity",
         "quirrelLeftStation", "quirrelLeftEggTemple", "quirrelMantisEncountered", "quirrelCityEncountered",
         "quirrelCityLeft", "quirrelMinesEncountered", "quirrelMinesLeft", "quirrelSpaReady", "quirrelSpaEncountered",
         "quirrelEpilogueCompleted", "sawWoundedQuirrel", "clothLeftTown", "clothEncounteredQueensGarden",
         "clothGhostSpoken", "tisoEncounteredTown", "tisoEncounteredBench", "tisoEncounteredLake", "marmOutsideConvo",
-        "spaBugsEncountered", "hornetAbyssEncounter", "hornetDenEncounter",
-        // Lo que el juego pone al cambiar de sala a partir de otro dato (GameManager.TimePasses, en cada PC con su
-        // PlayerData): si el de origen es de cada uno, el resultado también. zoteSpokenCity → zoteLeftCity (Zote se va de
-        // la Ciudad para quien habló con él), godseekerSpokenAwake → nailsmithCorpseAppeared,
-        // scaredFlukeHermitEncountered → scaredFlukeHermitReturned, finalGrubRewardCollected → fatGrubKing (el padre de
-        // las larvas engordaba para todos y los demás se quedaban sin sus recompensas), xunFlowerGiven → extraFlowerAppear
-        "zoteSpokenCity", "zoteLeftCity", "godseekerSpokenAwake", "nailsmithCorpseAppeared",
-        "scaredFlukeHermitEncountered", "scaredFlukeHermitReturned", "fatGrubKing", "extraFlowerAppear",
-        // Cornifer: cada uno le compra su mapa (los mapas ya son de cada uno; Iselda vende el de una zona a quien ya vio
-        // irse a su Cornifer)
+        "spaBugsEncountered", "hornetAbyssEncounter", "hornetDenEncounter", "scaredFlukeHermitEncountered",
+        "scaredFlukeHermitReturned", "xunFlowerGiven", "extraFlowerAppear",
         "corn_crossroadsEncountered", "corn_crossroadsLeft", "corn_greenpathEncountered", "corn_greenpathLeft",
         "corn_fogCanyonEncountered", "corn_fogCanyonLeft", "corn_fungalWastesEncountered", "corn_fungalWastesLeft",
         "corn_cityEncountered", "corn_cityLeft", "corn_waterwaysEncountered", "corn_waterwaysLeft",
         "corn_minesEncountered", "corn_minesLeft", "corn_cliffsEncountered", "corn_cliffsLeft",
         "corn_deepnestEncountered", "corn_deepnestLeft", "corn_deepnestMet1", "corn_deepnestMet2",
         "corn_outskirtsEncountered", "corn_outskirtsLeft", "corn_royalGardensEncountered", "corn_royalGardensLeft",
-        "corn_abyssEncountered", "corn_abyssLeft",
-        // Bretta y Sly: cada uno los rescata (su casa, su sótano y la tienda de Sly se abren a quien los rescató). Los
-        // adornos de la habitación de Bretta (brettaState) cuentan las hazañas de cada uno: el Golpe Desolador y los
-        // Soñadores suman uno, y del mundo sumaban uno por cada jugador que lo conseguía
-        "brettaRescued", "brettaSeenBench", "brettaSeenBed", "brettaSeenBenchDiary", "brettaSeenBedDiary", "brettaState",
-        "slyRescued"
+        "corn_abyssEncountered", "corn_abyssLeft"
     };
 
     /// <summary>Campos de <see cref="PlayerData"/> que son del personaje.</summary>
@@ -217,8 +221,9 @@ internal static class CharacterData {
             "equippedCharms", "fragileHealth_unbreakable", "fragileGreed_unbreakable", "fragileStrength_unbreakable",
             "royalCharmState", "gotShadeCharm", "gaveFragileHeart", "gaveFragileGreed", "gaveFragileStrength",
             "pooedFragileHeart", "pooedFragileGreed", "pooedFragileStrength",
-            // Flor delicada y llave del Menderbug: van con quien las lleva
-            "hasMenderKey", "xunFlowerBroken", "xunFlowerGiven", "xunFlowerBrokeTimes", "elderbugGaveFlower",
+            // Flor delicada y llave del Menderbug: van con quien las lleva (entregarla, xunFlowerGiven, es del mundo:
+            // ver WorldSince049)
+            "hasMenderKey", "xunFlowerBroken", "xunFlowerBrokeTimes", "elderbugGaveFlower",
             // Recompensas de larvas y coliseo
             "grubRewards", "finalGrubRewardCollected", "seenColosseumTitle", "colosseumBronzeOpened",
             "colosseumBronzeCompleted", "colosseumSilverOpened", "colosseumSilverCompleted", "colosseumGoldOpened",
@@ -383,6 +388,34 @@ internal static class CharacterData {
                     added++;
                 }
             }
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// El host pasa a su partida (el mundo) lo que el personaje que entra ya había hecho de <see cref="WorldSince049"/>
+    /// cuando era suyo: un rescate o un personaje que ya se fue no vuelve atrás. Solo suma (lo hecho por cualquiera queda
+    /// hecho); la comparación del progreso compartido lo envía después a todos. Devuelve cuántos puso.
+    /// </summary>
+    public static int MergeWorldProgressInto(PlayerData playerData, JObject character) {
+        if (character == null || playerData == null) {
+            return 0;
+        }
+
+        var added = 0;
+        foreach (var name in WorldSince049) {
+            if (character[name] is not JValue { Type: JTokenType.Boolean } value || !(bool) value) {
+                continue;
+            }
+
+            var field = typeof(PlayerData).GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (field == null || field.FieldType != typeof(bool) || (bool) field.GetValue(playerData)) {
+                continue;
+            }
+
+            field.SetValue(playerData, true);
+            added++;
         }
 
         return added;
