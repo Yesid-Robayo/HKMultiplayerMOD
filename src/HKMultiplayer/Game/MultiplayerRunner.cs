@@ -44,6 +44,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Personajes de misión: se van o cambian también aquí cuando otro avanza su misión.</summary>
     public QuestNpcSync QuestNpcs { get; } = new();
 
+    /// <summary>Puertas de llave: su apertura se ve en todos, la llave se gasta en todos y la reja de la Ciudad espera a todos.</summary>
+    public KeyDoors KeyDoors { get; } = new();
+
     public Scene.BreakableSync Breakables { get; } = new();
 
     public Scene.HazardSync Hazards { get; } = new();
@@ -255,6 +258,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         CoopSaves.Install();
         Progress.RemoteFieldChanged = (field, before, isBool, origin) => {
             QuestNpcs.OnRemoteChange(field, before, isBool, origin);
+            KeyDoors.OnRemoteChange(field, before, isBool, origin);
             HKMultiplayer.Game.World.AbsentEssence.OnRemoteChange(field, before, isBool, origin);
         };
         // Ganchos de las funciones del coop ya al cargar el mod (después, el juego ya podría haber compilado lo que los
@@ -389,6 +393,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             SceneObjects.Update(scene);
             MovingObjects.Update(scene);
             QuestNpcs.Update(scene);
+            KeyDoors.Update(scene);
             Breakables.Update(scene);
             Hazards.Update(scene);
         } catch (Exception e) {
@@ -950,6 +955,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Enemies.Detach(); }, "Enemies.Detach");
         Safely(() => { MovingObjects.Detach(); }, "MovingObjects.Detach");
         Safely(() => { QuestNpcs.Detach(); }, "QuestNpcs.Detach");
+        Safely(() => { KeyDoors.Detach(); }, "KeyDoors.Detach");
         Safely(() => { Breakables.Detach(); }, "Breakables.Detach");
         Safely(() => { Hazards.Detach(); }, "Hazards.Detach");
     }
@@ -1062,6 +1068,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Enemies.Attach(session, Players);
         MovingObjects.Attach(session, Players);
         QuestNpcs.Attach(session);
+        KeyDoors.Attach(session, Players);
         Breakables.Attach(session);
         Hazards.Attach(session);
         Features.HostSettings.Current.Attach(session);

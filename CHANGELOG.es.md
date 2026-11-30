@@ -9,6 +9,19 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.48.0
+
+- **Las puertas que se abren con una llave se ven abrir en todos:** cuando un compañero pone el Emblema de la Ciudad, usa
+  una llave simple (la puerta de Jiji, la alcantarilla de la Ciudad, la Casa del Placer, el ataúd de la Pila de Basura),
+  la Llave Elegante o la Llave del Amor, los que están en la sala ven la puerta abrirse como él. Antes solo se abría en su
+  pantalla y los demás la seguían viendo cerrada hasta salir y volver a entrar.
+- **La llave se gasta en todos:** si un compañero abre una puerta, a ti también se te gasta esa llave, como si la hubieras
+  usado. Así nadie acaba con llaves de más. Si no tenías ninguna llave simple, la próxima que consigas ya estará gastada;
+  el emblema, la Llave Elegante o la del Amor que consigas después de abrirse su puerta se gastan al momento. Un aviso te
+  dice qué pasó.
+- **La reja de la Ciudad espera a todos:** se cierra a la espalda cuando han pasado todos los que están en la sala, y a la
+  vez en todas las pantallas. Antes caía en cuanto pasaba el primero y el que se quedaba fuera no podía entrar por ahí.
+
 ## 0.47.1
 
 - **Enemigos, sombras y cambios de sala otra vez en orden:** desde la 0.46.0, a veces un enemigo se quedaba quieto al

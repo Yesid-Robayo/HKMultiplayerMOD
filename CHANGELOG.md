@@ -9,6 +9,19 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.48.0
+
+- **Doors opened with a key now open for everyone:** when a partner places the City Crest, uses a Simple Key (Jiji's door,
+  the City sewer hatch, the Pleasure House, the Junk Pit coffin), the Elegant Key or the Love Key, everyone in the room
+  sees the door open like they do. Before, it only opened on their screen and the others still saw it closed until they
+  left and came back.
+- **The key is used up for everyone:** if a partner opens a door, your key for it is used too, as if you had used it. That
+  way nobody ends up with spare keys. If you had no Simple Key, the next one you get is already used; a Crest, Elegant Key
+  or Love Key you get after its door was opened is used straight away. A notice tells you what happened.
+- **The City gate waits for everyone:** it slams shut behind you once everyone in the room has gone through, and at the
+  same time on every screen. Before, it fell as soon as the first player passed and anyone left outside couldn't get in
+  that way.
+
 ## 0.47.1
 
 - **Enemies, shades and room changes back in order:** since 0.46.0, an enemy could sometimes freeze when the room's owner

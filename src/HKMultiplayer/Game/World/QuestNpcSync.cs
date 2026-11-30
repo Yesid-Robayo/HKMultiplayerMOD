@@ -471,8 +471,9 @@ internal sealed class QuestNpcSync {
             if (fsm.Fsm == null || fsm.gameObject.scene.buildIndex < 0 ||
                 hero != null && fsm.transform.IsChildOf(hero.transform) ||
                 Scene.EnemySync.IsEnemyObject(fsm.transform) || Scene.FsmStateSync.IsSharedController(fsm.Fsm) ||
-                Scene.FsmStateSync.CopiesChain(fsm, out _, out _)) {
-                // Lo que ya va igual en todos (enemigos, controladores, palancas y lo que copia su cadena) llega de allí
+                Scene.FsmStateSync.CopiesChain(fsm, out _, out _) || KeyDoors.IsKeyDoorFsm(fsm)) {
+                // Lo que ya va igual en todos (enemigos, controladores, palancas y lo que copia su cadena) llega de allí; las
+                // puertas de llave las lleva KeyDoors
                 continue;
             }
 
