@@ -63,6 +63,10 @@ public abstract class NetPeer : IDisposable {
     private Queue<NetEvent> _inboundDrain = new();
     private Thread _thread;
     private AutoResetEvent _wake;
+    /// <summary>El hilo de red no paró a tiempo en <see cref="Dispose"/>: cierra él el transporte al salir.</summary>
+    private bool _cleanupOnThreadExit;
+    /// <summary>1 cuando ya se cerraron la señal y el transporte del hilo (lo hace solo el primero que llega).</summary>
+    private int _threadResourcesReleased;
     private bool _needsPolling;
     private bool _stopping;
     private bool _disposed;
@@ -179,6 +183,31 @@ public abstract class NetPeer : IDisposable {
             LogWarning($"Fallo inesperado en el hilo de red: {e}");
         } finally {
             CloseAllConnections();
+            if (Volatile.Read(ref _cleanupOnThreadExit)) {
+                ReleaseThreadResources();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Cierra la señal del hilo y el transporte una sola vez, lo haga quien lo haga: el hilo principal en
+    /// <see cref="Dispose"/> o el hilo de red al salir si no paró a tiempo.
+    /// </summary>
+    private void ReleaseThreadResources() {
+        if (Interlocked.Exchange(ref _threadResourcesReleased, 1) != 0) {
+            return;
+        }
+
+        try {
+            _wake?.Dispose();
+        } catch (Exception e) {
+            LogWarning($"Fallo al cerrar la señal del hilo de red: {e.Message}");
+        }
+
+        try {
+            Transport.Dispose();
+        } catch (Exception e) {
+            LogWarning($"Fallo al cerrar el transporte: {e.Message}");
         }
     }
 
@@ -553,17 +582,23 @@ public abstract class NetPeer : IDisposable {
             } catch (ObjectDisposedException) {
             }
 
-            if (Thread.CurrentThread != thread) {
-                thread.Join(2000);
+            if (Thread.CurrentThread != thread && !thread.Join(2000)) {
+                // El hilo sigue dentro de una vuelta (por ejemplo, una llamada al transporte que no vuelve). Liberar ahora el
+                // transporte y la señal lo haría fallar a medias con ellos ya cerrados: los libera él al salir
+                Volatile.Write(ref _cleanupOnThreadExit, true);
+                LogWarning("El hilo de red no se detuvo en 2 s; cerrará el transporte él mismo al terminar.");
+                if (thread.IsAlive) {
+                    Volatile.Write(ref _thread, null);
+                    DrainEvents();
+                    return;
+                }
             }
 
             Volatile.Write(ref _thread, null);
             // Igual que en modo síncrono: quien escucha se entera de los cierres hechos al parar y de los últimos avisos
             // del registro (antes de esto se descartaban y la sesión no veía su propia desconexión)
             DrainEvents();
-            _wake?.Dispose();
-            _wake = null;
-            Transport.Dispose();
+            ReleaseThreadResources();
             return;
         }
 

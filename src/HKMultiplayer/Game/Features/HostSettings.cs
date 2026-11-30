@@ -397,6 +397,12 @@ internal sealed class HostSettings {
     // Guardado (por mundo)
     // =====================================================================================================
 
+    /// <summary>Clave del formato del archivo de ajustes; sin ella es el formato 1 (hasta la 0.47.1).</summary>
+    private const string FormatKey = "format";
+
+    /// <summary>Formato 2: «La pausa para el juego» guardada es una elección del host, no el viejo valor por defecto.</summary>
+    private const int CurrentFormat = 2;
+
     private static string PathFor(string worldId) => Path.Combine(Path.Combine(WorldStore.Root, worldId), FileName);
 
     private void LoadForWorld() {
@@ -412,7 +418,15 @@ internal sealed class HostSettings {
                     }
 
                     var json = JObject.Parse(File.ReadAllText(candidate));
+                    var format = json[FormatKey] is JValue { Type: JTokenType.Integer } stored ? (int) stored : 1;
                     foreach (var option in Options) {
+                        // Hasta la 0.46.0 «La pausa para el juego» era Sí por defecto y se guardaba con todo lo demás, así
+                        // que un mundo de entonces lo tiene en Sí aunque el host nunca lo eligiera: toma el valor por
+                        // defecto de ahora (No). Lo que se cambie desde ahora se guarda con el formato nuevo y se respeta
+                        if (format < 2 && option == PauseStopsGameOption) {
+                            continue;
+                        }
+
                         if (json[option.Key] is JValue { Type: JTokenType.Float or JTokenType.Integer } value) {
                             _index[option.Index] = option.Nearest((float) value);
                         }
@@ -436,7 +450,7 @@ internal sealed class HostSettings {
             return;
         }
 
-        var json = new JObject();
+        var json = new JObject { [FormatKey] = CurrentFormat };
         foreach (var option in Options) {
             json[option.Key] = Value(option);
         }

@@ -1412,12 +1412,51 @@ internal sealed class FsmStateSync {
 
         // Todos los eventos que recibe el objeto (los suyos y las órdenes de palancas y llamadores) pasan por aquí
         On.HutongGames.PlayMaker.Fsm.ProcessEvent += (orig, self, fsmEvent, eventData) => {
+            if (DissipateUnstartedXeroSword(self, fsmEvent)) {
+                return;
+            }
+
             if (_active != null && !_active.OnEvent(self, ref fsmEvent, eventData)) {
                 return;
             }
 
             orig(self, fsmEvent, eventData);
         };
+    }
+
+    /// <summary>
+    /// Al morir Xero se emite <c>GHOST DEAD</c> a todas las FSM, y PlayMaker arranca la que aún no arrancó antes de dársela.
+    /// En el PC que no mueve a Xero sus espadas (<c>xero_nail</c>) no habían arrancado: su <c>Init</c>, que busca el punto
+    /// de vuelta, pasaba a <c>Home</c> con ese punto vacío y fallaba en <c>DistanceFlySmooth</c>. Una espada así se desvanece
+    /// directamente, como en su estado <c>Dissipate</c> (sin dibujo ni golpe), sin arrancarla.
+    /// </summary>
+    private static bool DissipateUnstartedXeroSword(Fsm fsm, FsmEvent fsmEvent) {
+        if (fsm.Started || fsmEvent == null || fsmEvent.Name != "GHOST DEAD" || fsm.Name != "xero_nail") {
+            return false;
+        }
+
+        var owner = fsm.GameObject;
+        if (owner == null) {
+            return false;
+        }
+
+        var renderer = owner.GetComponent<MeshRenderer>();
+        if (renderer != null) {
+            renderer.enabled = false;
+        }
+
+        var collider = owner.GetComponent<PolygonCollider2D>();
+        if (collider != null) {
+            collider.enabled = false;
+        }
+
+        var idle = owner.transform.Find("Idle Pt");
+        var particles = idle != null ? idle.GetComponent<ParticleSystem>() : null;
+        if (particles != null) {
+            particles.Stop();
+        }
+
+        return true;
     }
 
     /// <summary>

@@ -9,6 +9,15 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.49.0
+
+- **La pausa ya no protege en los mundos de antes:** en los mundos creados con una versión anterior a la 0.47.0, «La pausa
+  para el juego» se había quedado en Sí aunque el host nunca lo eligiera, y pausar en pleno combate seguía dejando a salvo.
+  Ahora esos mundos usan el valor por defecto (No); si el host prefiere que la pausa pare el juego, lo vuelve a elegir en
+  los ajustes y se respeta.
+- **Xero:** al morir en el PC de un compañero, sus espadas ya no dejan un error en el registro del tuyo.
+- **Salir de la partida es más seguro:** si la red tarda en cerrarse, ya no se cierra a medias mientras aún se está usando.
+
 ## 0.48.0
 
 - **Las puertas que se abren con una llave se ven abrir en todos:** cuando un compañero pone el Emblema de la Ciudad, usa

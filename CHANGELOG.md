@@ -9,6 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.49.0
+
+- **Pause no longer keeps you safe in older worlds:** in worlds created before 0.47.0, "Pause stops the game" had stayed
+  on Yes even if the host never chose it, so pausing mid-fight still kept you safe. Those worlds now use the default (No);
+  if the host wants pause to stop the game, they pick it again in the settings and it is kept.
+- **Xero:** when he dies on a partner's PC, his swords no longer leave an error in your log.
+- **Leaving a game is safer:** if the network is slow to shut down, it is no longer closed halfway while still in use.
+
 ## 0.48.0
 
 - **Doors opened with a key now open for everyone:** when a partner places the City Crest, uses a Simple Key (Jiji's door,
