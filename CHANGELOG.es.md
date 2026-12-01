@@ -51,6 +51,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Banco trampa de la Aldea Distante:** tras forcejear, los demás te ven colgado en la telaraña de la guarida de abajo,
   como tú, en vez de desaparecer hasta que la rompes.
 - **Xero:** al morir en el PC de un compañero, sus espadas ya no dejan un error en el registro del tuyo.
+- **Arenas de oleadas a medias:** si salías de una arena a mitad del combate (yendo con un compañero, recargando la
+  sala) y volvías sin descansar, una oleada podía esperar para siempre a enemigos que no salían (por ejemplo, en los
+  Jardines de la Reina). Ahora la arena empieza de cero, como al morir.
 - **Salir de la partida es más seguro:** si la red tarda en cerrarse, ya no se cierra a medias mientras aún se está usando.
 
 ## 0.48.0

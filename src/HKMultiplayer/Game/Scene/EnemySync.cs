@@ -524,6 +524,12 @@ internal sealed class EnemySync {
 
         /// <summary>Si su arena espera a todos (<see cref="ArenaWaits"/>): 0 sin mirar aún, 1 sí, -1 no.</summary>
         public sbyte ArenaWaits;
+
+        /// <summary>
+        /// Combate de arena al que cuenta su muerte (<c>battleScene</c> del juego, ya puesto en la escena aunque su
+        /// oleada siga apagada); nulo si no es de una arena.
+        /// </summary>
+        public GameObject Arena;
         public bool WasInvincible;
         public float NextWaitNotice;
 
@@ -1129,6 +1135,8 @@ internal sealed class EnemySync {
             return;
         }
 
+        SaveWonArenaDeaths();
+
         if (scene != _scene) {
             var hash = PlayerSnapshot.HashScene(scene);
             ClearPendingSpawns();
@@ -1376,6 +1384,7 @@ internal sealed class EnemySync {
         // Vida y muertes (fiable). Las muertes se apuntan en el host aunque no haya nadie más en la sala
         _healthOut.Clear();
         _killedOut.Clear();
+        ReportWonArenaKills();
         for (var i = _enemies.Count - 1; i >= 0; i--) {
             var enemy = _enemies[i];
             // Lo creado en combate que ya no está (vuelto al pool o destruido): desaparece también en los demás. Si era
@@ -1441,7 +1450,13 @@ internal sealed class EnemySync {
                 // salpicadura o por el agua de la Ciudad no sueltan geo y las de ácido, agua o hechizo dejan otro cadáver
                 _healthOut.Add((enemy.Id, HealthKind.Died, (int) enemy.KilledBy));
                 if (enemy.StaysDead && !enemy.Spawned && !enemy.Created && !RepeatsEveryVisit(_scene)) {
-                    _killedOut.Add(enemy.Id);
+                    // De una arena sin ganar: el host lo recuerda muerto solo cuando se gane (si se sale antes, la arena
+                    // empieza de cero con todos)
+                    if (InUnwonArena(enemy)) {
+                        _arenaKillsPending.Add((enemy.Id, enemy.Arena));
+                    } else {
+                        _killedOut.Add(enemy.Id);
+                    }
                 }
             } else if (enemy.Health.hp != enemy.LastHp || snapshot) {
                 enemy.LastHp = enemy.Health.hp;
@@ -1650,6 +1665,94 @@ internal sealed class EnemySync {
     /// jaula) no aparecían y la oleada 46 de Oro esperaba para siempre a uno que el host daba por muerto.
     /// </summary>
     private static bool RepeatsEveryVisit(string scene) => scene.StartsWith("Room_Colosseum_", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Si el enemigo cuenta para una arena (Battle Scene, fuera del Coliseo) cuyo combate aún no se ganó (su FSM
+    /// «Battle Control» tiene <c>Activated</c> en falso). Esa arena empieza de cero cada vez que se carga la sala, con
+    /// todos sus enemigos; en el juego de uno no se puede salir a mitad (las puertas se cierran y morir olvida a los
+    /// muertos), pero en coop sí («Ir con», recargar la sala), y al volver la oleada esperaba para siempre a un enemigo
+    /// que el host o el propio juego daban por muerto.
+    /// </summary>
+    private static bool InUnwonArena(Enemy enemy) => ArenaUnwon(enemy.Arena);
+
+    private static bool ArenaUnwon(GameObject arena) {
+        if (arena == null) {
+            return false;
+        }
+
+        var won = FSMUtility.LocateFSM(arena, "Battle Control")?.FsmVariables.FindFsmBool("Activated");
+        return won != null && !won.Value;
+    }
+
+    /// <summary>
+    /// Que el juego no guarde la muerte de un enemigo de arena mientras su combate no se gane: su
+    /// <c>PersistentBoolItem</c> la apunta al morir (<c>EnemyDeathEffects</c>) y al salir de la sala, y al volver sin
+    /// descansar el juego lo apagaba sin descontarlo de la oleada; el que entraba así se lo contaba además al dueño de
+    /// la sala como muerto. Ganado el combate sí se guarda, como siempre. Va justo después de
+    /// <c>HealthManager.Awake</c>, que pone el suyo: el último en el evento decide. Solo en coop.
+    /// </summary>
+    private static void KeepArenaRestartable(HealthManager health) {
+        var arena = BattleSceneField?.GetValue(health) as GameObject;
+        var item = arena != null ? health.GetComponent<PersistentBoolItem>() : null;
+        if (item == null) {
+            return;
+        }
+
+        item.OnGetSaveState += (ref bool dead) => {
+            if (dead && _active != null && ArenaUnwon(arena)) {
+                dead = false;
+                // Se apunta el dato, no el objeto: muchos se destruyen al morir (el Mantis Heavy de Fungus3_39)
+                var data = item.persistentBoolData;
+                if (!ArenaDeathsPending.Exists(p => p.Data.sceneName == data.sceneName && p.Data.id == data.id)) {
+                    ArenaDeathsPending.Add((new PersistentBoolData {
+                        sceneName = data.sceneName, id = data.id, activated = true, semiPersistent = data.semiPersistent
+                    }, arena));
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// Muertes de enemigos de arena que no se guardaron porque su combate aún no estaba ganado (ver
+    /// <see cref="KeepArenaRestartable"/>). El último en caer muere antes de que la arena se dé por ganada, y los que no
+    /// van en una oleada (el Mantis Heavy de Fungus3_39, el Mage de Ruins1_09) solo siguen muertos por ese dato.
+    /// </summary>
+    private static readonly List<(PersistentBoolData Data, GameObject Arena)> ArenaDeathsPending = new();
+
+    /// <summary>
+    /// Ganada la arena, se guarda la muerte de los suyos que quedó pendiente, como hace el juego. Si la sala se
+    /// descarga antes (se sale a mitad del combate), se olvidan y la arena vuelve a empezar con todos.
+    /// </summary>
+    private static void SaveWonArenaDeaths() {
+        for (var i = ArenaDeathsPending.Count - 1; i >= 0; i--) {
+            var (data, arena) = ArenaDeathsPending[i];
+            if (arena == null) {
+                ArenaDeathsPending.RemoveAt(i);
+            } else if (!ArenaUnwon(arena)) {
+                ArenaDeathsPending.RemoveAt(i);
+                SceneData.instance.SaveMyState(data);
+            }
+        }
+    }
+
+    /// <summary>Muertos de este PC en una arena aún sin ganar, que el host recordará cuando se gane.</summary>
+    private readonly List<(uint Id, GameObject Arena)> _arenaKillsPending = new();
+
+    /// <summary>
+    /// Ganada la arena, sus muertos pasan a ser de los que el host recuerda hasta el banco (y cuenta a quien llegue
+    /// tarde). Si la sala se descarga antes, se olvidan.
+    /// </summary>
+    private void ReportWonArenaKills() {
+        for (var i = _arenaKillsPending.Count - 1; i >= 0; i--) {
+            var (id, arena) = _arenaKillsPending[i];
+            if (arena == null) {
+                _arenaKillsPending.RemoveAt(i);
+            } else if (!ArenaUnwon(arena)) {
+                _arenaKillsPending.RemoveAt(i);
+                _killedOut.Add(id);
+            }
+        }
+    }
 
     private void RememberDead(string scene, List<uint> ids) {
         if (!_deadByScene.TryGetValue(scene, out var dead)) {
@@ -2080,7 +2183,8 @@ internal sealed class EnemySync {
             Damage = health.GetComponent<DamageHero>(),
             NonBouncer = health.GetComponent<NonBouncer>(),
             LastHp = health.hp,
-            StaysDead = health.GetComponent<PersistentBoolItem>() != null
+            StaysDead = health.GetComponent<PersistentBoolItem>() != null,
+            Arena = BattleSceneField?.GetValue(health) as GameObject
         };
         enemy.ScannedAt = Time.unscaledTime;
         enemy.CharmFriend = CharmFriendship.KindOf(health.gameObject);
@@ -8418,6 +8522,11 @@ internal sealed class EnemySync {
         }
 
         _hooked = true;
+        // Enemigos de arena: que su muerte no quede guardada mientras su combate no se gane (ver KeepArenaRestartable)
+        On.HealthManager.Awake += (orig, self) => {
+            orig(self);
+            KeepArenaRestartable(self);
+        };
         // Lo que lanzan las acciones Fling (el vómito de los Ogros Hongo): no lo guardan en ninguna variable, así que se
         // sigue lo que sacan del pool mientras se ejecutan. Lo que hace daño va a los demás como copia del original
         On.HutongGames.PlayMaker.Actions.FlingObjectsFromGlobalPool.OnEnter += (orig, self) => {

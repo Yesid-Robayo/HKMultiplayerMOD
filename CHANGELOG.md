@@ -49,6 +49,9 @@ release notes.
 - **Distant Village bench trap:** after struggling, the others now see you hanging in the web of the den below, like you
   do, instead of you vanishing until you break free.
 - **Xero:** when he dies on a partner's PC, his swords no longer leave an error in your log.
+- **Wave arenas left halfway:** if you left an arena mid-fight (going with a partner, reloading the room) and came
+  back without resting, a wave could wait forever for enemies that never showed up (in Queen's Gardens, for example).
+  Now the arena starts over, like after dying.
 - **Leaving a game is safer:** if the network is slow to shut down, it is no longer closed halfway while still in use.
 
 ## 0.48.0
