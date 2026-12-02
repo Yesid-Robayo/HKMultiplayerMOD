@@ -472,6 +472,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             DreamThoughts.Update(scene);
             Conversations.Update(scene);
             Features.ForcedTravelLeftovers.Update(scene, Features.PartyState.IsDown(session.LocalId));
+            Features.TramWaits.Update(scene);
             DreamGates.Update(scene);
             PartyAbilities.Update();
             Party.ReportLocal(Cutscenes.Watching ? Features.PlayerStatus.Cutscene

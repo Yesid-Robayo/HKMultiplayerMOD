@@ -9,6 +9,12 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.49.1
+
+- **The tram no longer locks anyone up:** if you used a station's call box after a teammate had already called the tram,
+  or a console inside it while they were riding or using it, your knight froze for good and you had to close the game.
+  Now you get control back right away, and the call box stops offering itself once the tram is already at the station.
+
 ## 0.49.0
 
 - **Quests share one world, like in the game:** when someone rescues Bretta or Sly, they are rescued for everyone (her

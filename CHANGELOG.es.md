@@ -9,6 +9,13 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.49.1
+
+- **El tranvía ya no deja a nadie bloqueado:** si usabas el llamador de una estación después de que un compañero hubiera
+  llamado al tranvía, o una consola de dentro mientras él viajaba o la estaba usando, tu caballero se quedaba quieto para
+  siempre y había que cerrar el juego. Ahora recuperas el control enseguida, y el llamador deja de ofrecerse cuando el
+  tranvía ya está en la estación.
+
 ## 0.49.0
 
 - **Las misiones son de un solo mundo, como en el juego:** cuando alguien rescata a Bretta o a Sly, quedan rescatados
