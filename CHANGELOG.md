@@ -14,6 +14,9 @@ release notes.
 - **The tram no longer locks anyone up:** if you used a station's call box after a teammate had already called the tram,
   or a console inside it while they were riding or using it, your knight froze for good and you had to close the game.
   Now you get control back right away, and the call box stops offering itself once the tram is already at the station.
+- **The tram comes and goes the same for everyone:** if a teammate rides away while you wait at the station, you see it
+  close its door and leave, and you can call it back. If it arrives at your station, you see it pull in. And if you're
+  inside when someone calls it from another station, you ride along.
 
 ## 0.49.0
 

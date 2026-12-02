@@ -15,6 +15,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   llamado al tranvía, o una consola de dentro mientras él viajaba o la estaba usando, tu caballero se quedaba quieto para
   siempre y había que cerrar el juego. Ahora recuperas el control enseguida, y el llamador deja de ofrecerse cuando el
   tranvía ya está en la estación.
+- **El tranvía va y viene igual para todos:** si un compañero se va en él mientras tú esperas en la estación, lo ves
+  cerrar la puerta e irse, y puedes volver a llamarlo. Si llega a la estación donde estás, lo ves llegar. Y si estás
+  dentro cuando alguien lo llama desde otra estación, viajas con él.
 
 ## 0.49.0
 

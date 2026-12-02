@@ -3242,6 +3242,36 @@ internal sealed class FsmStateSync {
     }
 
     /// <summary>
+    /// Si la FSM la lleva este PC: la controla o nadie de la sala la controla y este PC es el dueño de la sala. Las que no
+    /// son de un objeto compartido, siempre.
+    /// </summary>
+    public static bool RunsHere(PlayMakerFSM fsm) {
+        var sync = _active;
+        return sync == null || fsm == null || !sync._byFsm.TryGetValue(fsm.Fsm, out var item) || item.CopyTransitions ||
+               sync.IsController(item);
+    }
+
+    /// <summary>
+    /// Este PC toma el control de la FSM (si es de un objeto compartido) y hace con ella lo que diga <paramref name="act"/>
+    /// (un evento, un estado), como lo haría su propia lógica: los demás lo copian. Para lo que el juego no hace solo en
+    /// coop, como el tranvía de una estación que se va mientras alguien se queda en ella.
+    /// </summary>
+    public static void DriveHere(PlayMakerFSM fsm, string reason, Action act) {
+        var sync = _active;
+        if (sync != null && fsm != null && sync._byFsm.TryGetValue(fsm.Fsm, out var item)) {
+            sync.TakeControl(item, reason);
+        }
+
+        var was = _executing;
+        _executing = true;
+        try {
+            act();
+        } finally {
+            _executing = was;
+        }
+    }
+
+    /// <summary>
     /// Este PC toma el control del objeto y pone su FSM en ese estado, que se copia a los demás como cualquier otro
     /// (para saltar oleadas del Coliseo hasta su jefe final).
     /// </summary>
