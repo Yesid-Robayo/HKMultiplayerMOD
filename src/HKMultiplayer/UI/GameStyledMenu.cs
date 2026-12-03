@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using GlobalEnums;
 using HKMultiplayer.Game.Features;
+using HKMultiplayer.Util;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -294,6 +297,124 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         return button;
     }
 
+    /// <summary>Azul de Discord (#5865F2), casi opaco, para el fondo de los carteles que llevan al servidor.</summary>
+    private static readonly Color DiscordColor = new(0.345f, 0.396f, 0.949f, 0.92f);
+
+    private const string DiscordLogoResource = "HKMultiplayer.Resources.discord-symbol-white.png";
+    private static Sprite _discordLogo;
+    private static bool _discordLogoLoaded;
+
+    /// <summary>
+    /// El logo oficial de Discord (blanco, del kit de marca de Discord y sin modificar), que va dentro del DLL. Se carga una
+    /// vez. null si no se pudo: el cartel sale entonces sin él.
+    /// </summary>
+    private static Sprite DiscordLogo() {
+        if (_discordLogoLoaded) {
+            return _discordLogo;
+        }
+
+        _discordLogoLoaded = true;
+        try {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(DiscordLogoResource);
+            if (stream == null) {
+                Log.Warn("Discord: el logo no está dentro del mod; el cartel sale sin él");
+                return null;
+            }
+
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!texture.LoadImage(memory.ToArray(), true)) {
+                Log.Warn("Discord: no se pudo leer el logo; el cartel sale sin él");
+                return null;
+            }
+
+            texture.filterMode = FilterMode.Bilinear;
+            _discordLogo = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        } catch (Exception e) {
+            Log.Warn($"Discord: no se pudo cargar el logo: {e.Message}");
+        }
+
+        return _discordLogo;
+    }
+
+    /// <summary>
+    /// Cartel de Discord: una franja azul de Discord con el logo oficial blanco a la izquierda y, centrados, un botón del
+    /// menú (misma letra y adornos al elegirlo, con ratón, teclado o mando) y debajo una línea de detalle en la letra de
+    /// texto. Con <paramref name="belowPage"/> va anclado justo debajo de la página, fuera de su lista: la del menú
+    /// Multijugador ya está llena y meterlo dentro aplastaba todo lo demás.
+    /// </summary>
+    protected MenuButton AddDiscordBanner(GameObject page, string title, string detail, Action action, bool belowPage = false) {
+        const float width = 900f;
+        const float height = 136f;
+        var panel = new GameObject("DiscordBanner", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup),
+            typeof(LayoutElement));
+        panel.transform.SetParent(page.transform, false);
+        var tint = panel.GetComponent<Image>();
+        tint.color = DiscordColor;
+        tint.raycastTarget = false;
+        var layout = panel.GetComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.padding = new RectOffset(20, 20, 6, 10);
+        var element = panel.GetComponent<LayoutElement>();
+        element.preferredWidth = width;
+        element.preferredHeight = height;
+        if (belowPage) {
+            element.ignoreLayout = true;
+            var rect = (RectTransform) panel.transform;
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -4f);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        // El logo, a la izquierda de la franja y a media altura (fuera de la lista del panel, que centra el texto)
+        var logo = DiscordLogo();
+        if (logo != null) {
+            var iconObject = new GameObject("DiscordLogo", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            iconObject.transform.SetParent(panel.transform, false);
+            iconObject.GetComponent<LayoutElement>().ignoreLayout = true;
+            var iconRect = (RectTransform) iconObject.transform;
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(34f, 0f);
+            iconRect.sizeDelta = new Vector2(66f * logo.rect.width / logo.rect.height, 66f);
+            var iconImage = iconObject.GetComponent<Image>();
+            iconImage.sprite = logo;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+        }
+
+        var row = AddRow(panel, "Discord", 84, 18);
+
+        var button = AddButton(row, title, action, 42);
+        // La fila reparte el ancho según lo que pide cada uno: el botón pide el de su texto (más los adornos de selección
+        // a los lados); sin esto se quedaba sin ancho y el texto tapaba el logo
+        var label = button.GetComponentInChildren<Text>(true);
+        if (label != null) {
+            button.GetComponent<LayoutElement>().preferredWidth = label.preferredWidth + 140f;
+        }
+
+        // Detalle, en la letra de texto (la de títulos lo pone todo en versalitas y en pequeño se lee mal)
+        var detailObject = new GameObject("Detail", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+        detailObject.transform.SetParent(panel.transform, false);
+        var detailText = detailObject.GetComponent<Text>();
+        detailText.font = BodyFont;
+        detailText.fontSize = 30;
+        detailText.alignment = TextAnchor.MiddleCenter;
+        detailText.color = new Color(1f, 1f, 1f, 0.92f);
+        detailText.raycastTarget = false;
+        detailText.text = detail;
+        detailObject.GetComponent<LayoutElement>().preferredHeight = 40f;
+        return button;
+    }
+
     /// <summary>Cambia el texto de un botón ya creado.</summary>
     protected static void SetButtonText(MenuButton button, string text) {
         var label = button.GetComponentInChildren<Text>(true);
@@ -350,7 +471,7 @@ internal abstract class GameStyledMenu : MonoBehaviour {
     // =====================================================================================================
 
     private Text _reportIntro;
-    private readonly Text[] _reportSteps = new Text[5];
+    private readonly Text[] _reportSteps = new Text[4];
     private Text _reportStatus;
     private Text _reportPrivacy;
 
@@ -364,56 +485,51 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         }
 
         AddSpace(report, 14);
-        var buttons = AddRow(report, "Botones", 84, 24);
-        AddButton(buttons, Lang.T("Copiar registro", "Copy log"), () => SetReportStatus(BugReport.CopyLog()
-            ? Lang.T("¡Copiado! Ahora pégalo en GitHub (Ctrl+V).", "Copied! Now paste it on GitHub (Ctrl+V).")
-            : Lang.T("No se pudo copiar el registro: arrastra el ModLog.txt desde «Abrir carpeta del registro».",
-                "Couldn't copy the log: drag ModLog.txt from \"Open log folder\"."), true), 34, 400);
-        AddButton(buttons, Lang.T("Abrir GitHub", "Open GitHub"), () => {
-            if (!BugReport.OpenGitHub()) {
-                SetReportStatus(Lang.T("No se pudo abrir GitHub. Adjunta a mano el ModLog.txt (mira el README).",
-                    "Couldn't open GitHub. Attach ModLog.txt by hand (see the README)."), false);
-            }
-        }, 34, 360);
-        AddButton(buttons, Lang.T("Abrir carpeta del registro", "Open log folder"), () => {
+        // Desde la 0.50.0 solo Discord (ver BugReport): un cartel que abre el servidor y la carpeta con el registro limpio
+        AddDiscordBanner(report, Lang.T("Reportar en Discord", "Report on Discord"),
+            Lang.T("Abre el servidor y tu registro limpio", "Opens the server and your clean log"), () => {
+                if (!BugReport.ReportOnDiscord()) {
+                    SetReportStatus(Lang.T("No se pudo abrir Discord. La invitación está en el README.",
+                        "Couldn't open Discord. The invite link is in the README."), false);
+                }
+            });
+        AddButton(report, Lang.T("Abrir carpeta del registro", "Open log folder"), () => {
             if (!BugReport.OpenFolder()) {
                 SetReportStatus(Lang.T("No se pudo abrir la carpeta. El README dice dónde está el ModLog.txt.",
                     "Couldn't open the folder. The README says where ModLog.txt is."), false);
             }
-        }, 34, 520);
+        }, 34);
         _reportStatus = AddText(report, string.Empty, 36);
         _reportPrivacy = AddParagraph(report, 29);
         _reportPrivacy.color = new Color(1f, 1f, 1f, 0.6f);
     }
 
-    /// <summary>Prepara el informe (copia limpia, portapapeles y dirección del issue) y enseña la página.</summary>
+    /// <summary>Prepara la copia limpia del registro y enseña la página.</summary>
     protected void ShowReportPage(int page) {
         // Los textos se ponen al abrirla, en el idioma de ahora (los pasos llevan su número delante y Lang.Relabel no los
         // reconoce)
-        _reportIntro.text = Lang.T("Gracias por avisar. Con el registro se puede ver qué pasó; sin él casi nunca. Sigue estos pasos:",
-            "Thanks for letting us know. With the log we can see what happened; without it we almost never can. Follow these steps:");
+        _reportIntro.text = Lang.T("Gracias por avisar. Con el registro se puede ver qué pasó; sin él casi nunca. Repórtalo en el servidor de Discord:",
+            "Thanks for letting us know. With the log we can see what happened; without it we almost never can. Report it on the Discord server:");
         var steps = new[] {
-            Lang.T("Pulsa «Abrir GitHub»: se abre en el navegador el formulario con la versión y un resumen ya puestos (hace falta una cuenta de GitHub, que es gratis).",
-                "Press \"Open GitHub\": the form opens in your browser with the version and a summary already filled in (you need a GitHub account, which is free)."),
-            Lang.T("Rellena si eras el host o el invitado, cómo te conectaste, qué pasó y cómo repetirlo.",
-                "Fill in whether you were the host or the guest, how you connected, what happened and how to reproduce it."),
-            Lang.T("En «ModLog.txt y capturas», debajo del resumen, pega el registro (Ctrl+V): ya está copiado.",
-                "In \"ModLog.txt and screenshots\", below the summary, paste the log (Ctrl+V): it's already copied."),
-            Lang.T("Si GitHub dice que el texto es demasiado largo, pulsa «Abrir carpeta del registro» y arrastra el ModLog.txt a ese campo.",
-                "If GitHub says the text is too long, press \"Open log folder\" and drag ModLog.txt into that field."),
-            Lang.T("Añade capturas o un vídeo si ayudan y pulsa «Create».",
-                "Add screenshots or a video if they help and press \"Create\".")
+            Lang.T("Pulsa «Reportar en Discord»: se abren el servidor y la carpeta con tu registro ya limpio.",
+                "Press \"Report on Discord\": the server opens, and so does the folder with your log already cleaned."),
+            Lang.T("En #bug-reports pulsa «Report a bug»: elige Hollow Knight, tu versión y si eras el host o el invitado, y cuenta qué pasó y cómo repetirlo.",
+                "In #bug-reports press \"Report a bug\": pick Hollow Knight, your version and whether you were the host or the guest, and say what happened and how to reproduce it."),
+            Lang.T("Adjunta el ModLog.txt de la carpeta que se abrió (arrástralo al formulario).",
+                "Attach the ModLog.txt from the folder that opened (drag it into the form)."),
+            Lang.T("¿Sin cuenta de Discord? Crearla es gratis. El servidor está en inglés.",
+                "No Discord account? Creating one is free. The server is in English.")
         };
         for (var i = 0; i < _reportSteps.Length; i++) {
             _reportSteps[i].text = $"{i + 1}. {steps[i]}";
         }
 
-        _reportPrivacy.text = Lang.T("El registro va sin tu carpeta personal, tu nombre de usuario ni el del PC, direcciones IP, ID de Steam ni códigos de partida. Nada se envía solo: tú decides qué publicas en GitHub.",
-            "The log goes without your user folder, your user or PC name, IP addresses, Steam IDs or room codes. Nothing is sent on its own: you decide what you post on GitHub.");
+        _reportPrivacy.text = Lang.T("El registro va sin tu carpeta personal, tu nombre de usuario ni el del PC, direcciones IP, ID de Steam ni códigos de partida. Nada se envía solo: tú decides qué publicas en Discord.",
+            "The log goes without your user folder, your user or PC name, IP addresses, Steam IDs or room codes. Nothing is sent on its own: you decide what you post on Discord.");
         SetReportStatus(BugReport.Prepare()
-            ? Lang.T("El registro ya está copiado.", "The log is already copied.")
-            : Lang.T("No se pudo copiar el registro: arrastra el ModLog.txt desde «Abrir carpeta del registro».",
-                "Couldn't copy the log: drag ModLog.txt from \"Open log folder\"."), true);
+            ? Lang.T("Tu registro está listo en la carpeta (ModLog.txt).", "Your log is ready in the folder (ModLog.txt).")
+            : Lang.T("No se pudo preparar el registro. El README dice dónde está el ModLog.txt.",
+                "Couldn't prepare the log. The README says where ModLog.txt is."), true);
         ShowPage(page);
     }
 

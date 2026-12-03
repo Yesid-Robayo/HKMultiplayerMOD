@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.49.1-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.50.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -26,7 +26,8 @@ Knight skin (with its HUD). Hollow Knight belongs to Team Cherry.</sub>
 > **Beta.** Almost everything has been tested by playing, including long sessions over the internet and through Steam
 > with 3 players, but some parts are not fully tested (see
 > [Testing status](#testing-status)). **It may have bugs.** Back up your saves before playing and, if something goes
-> wrong, open an *issue* with a screenshot and your `ModLog.txt`.
+> wrong, report it on the [Discord server](https://discord.gg/xAa9xr9P8h) with your `ModLog.txt` (*Multiplayer › Report a problem* walks you
+> through it).
 
 One player **hosts** a coop world and their friends **join** through **Steam** (with an invite or *Join Game*, no
 port forwarding) or with the host's address and the game code: you share the world, see each other in real time and
@@ -375,7 +376,7 @@ doesn't have it yet, you can build it yourself: see [Development](#development).
   2. **By hand,** copying the files into the game folder as the package's `README.txt` explains.
 - **Native (experimental, not tested yet)**: the Linux version of the game with `HKMultiplayer-<version>-Linux.zip` and
   its `install.sh`. Like the macOS package, it has to be built on Linux (`bash tools/package-linux.sh`). If you try it,
-  please tell us in an issue whether it works.
+  please tell us on the [Discord server](https://discord.gg/xAa9xr9P8h) whether it works.
 
 ---
 
@@ -397,19 +398,19 @@ doesn't have it yet, you can build it yourself: see [Development](#development).
 
 | What happens | What to do |
 |---|---|
-| **Multiplayer** doesn't show up in the menu | Install again. Check that the game is version 1.5.12620. If it still doesn't show up, open an *issue* with your `ModLog.txt`. |
+| **Multiplayer** doesn't show up in the menu | Install again. Check that the game is version 1.5.12620. If it still doesn't show up, report it on Discord with your `ModLog.txt`. |
 | The guest can't join | You both need **the same version** of the mod. By IP: address, port and code typed right and, over the internet, UDP port 26950 open on the host's router (or Steam, which needs nothing). |
 | The connection drops | VPNs and weak Wi-Fi drop often; try a cable or Steam. Both players' `ModLog.txt` say when the connection stopped arriving and why it was closed. |
-| Lag or stutter | Close whatever uses a lot of CPU or graphics card (other games, recording, a browser playing video). If the `ModLog.txt` says "El juego estuvo parado" (the game was stopped), it was the PC; if it says "El mod tardó … ms" (the mod took … ms), it's the mod: send it in an *issue*. |
+| Lag or stutter | Close whatever uses a lot of CPU or graphics card (other games, recording, a browser playing video). If the `ModLog.txt` says "El juego estuvo parado" (the game was stopped), it was the PC; if it says "El mod tardó … ms" (the mod took … ms), it's the mod: report it on Discord. |
 | Something differs on each PC (an enemy, a door, an object) | The mod checks this by itself every few seconds and fixes it with the host's data ("Your game didn't match the host's: fixed"). If it keeps happening, send both players' `ModLog.txt`. |
 | Another mod stops working | The installer moves the other mods to `Mods\Disabled`. If you turn one back on, it needs its own dependencies (CustomKnight needs Satchel) and the Modding API version in this package. |
 | The antivirus deletes the installer | It's a false positive: the installer is open source ([`tools/installer/launcher`](tools/installer/launcher)) and each release lists its SHA256 to check the zip. |
 | Steam updated the game | The update replaces the Modding API and the game runs without mods again. Wait for the mod version for the new one; to leave it clean, *Uninstall* in the installer. |
 
-The easiest way to report a problem: **Multiplayer › Report a problem** (in the main menu or the pause menu). It opens
-the GitHub page to create an *issue* with the mod version and a summary of the log already filled in, and copies the
-full log so you only have to paste it (Ctrl+V). Before copying it removes your user folder, your user and PC names, IP
-addresses and game codes. Nothing is sent until you submit it yourself.
+Problems are reported on the **[Discord server](https://discord.gg/xAa9xr9P8h)**, in `#bug-reports` (the server is in English). The easiest
+way: **Multiplayer › Report a problem** (in the main menu or the pause menu). Its **Report on Discord** button opens the
+server and a folder with a clean copy of your log, without your user folder, your user and PC names, IP addresses or
+game codes, ready to attach to the form. Nothing is sent until you post it yourself.
 
 Your `ModLog.txt` is at `C:\Users\<your user>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (on macOS,
 `~/Library/Application Support/unity.Team Cherry.Hollow Knight/`; on Linux, `~/.config/unity3d/Team Cherry/Hollow
@@ -568,6 +569,6 @@ HKMultiplayer is free and made by a single person. If you like it and want to su
 - HKMultiplayer's code is licensed under the **[MIT License](LICENSE)**. It is provided **as is, without any
   warranty**: use it at your own risk and back up your saves. The Modding API in [`modding-api/`](modding-api) keeps its
   own MIT license.
-- **Pull requests are not accepted** (they are closed automatically). Bugs and ideas go in an *issue*; see
+- **Pull requests are not accepted** (they are closed automatically). Bugs and ideas go to the [Discord server](https://discord.gg/xAa9xr9P8h); see
   [CONTRIBUTING.md](CONTRIBUTING.md).
 - Security problems are reported privately: [SECURITY.md](SECURITY.md).

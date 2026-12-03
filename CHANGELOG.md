@@ -9,6 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.50.0
+
+- **Report problems on Discord:** *Multiplayer › Report a problem* now takes you to the
+  [Discord server](https://discord.gg/xAa9xr9P8h): the **Report on Discord** button opens the server and a folder with a
+  clean copy of your log (no user folder, names, IPs or game codes), ready to attach to the form in `#bug-reports`. The
+  server is in English.
+- **Join the Discord** from the *Multiplayer* menu: help, people to play with and a ping when a new version is out.
+
 ## 0.49.1
 
 - **The tram no longer locks anyone up:** if you used a station's call box after a teammate had already called the tram,

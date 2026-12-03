@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.49.1-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.50.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -26,7 +26,8 @@ Rick Knight (con su HUD). Hollow Knight es de Team Cherry.</sub>
 > **Versión beta.** Casi todo se ha probado jugando, también partidas largas por internet y por Steam con 3
 > jugadores, pero algunas partes no se han probado del todo (ver
 > [Estado de las pruebas](#estado-de-las-pruebas)). **Puede tener errores.** Haz una copia de tus partidas antes de
-> jugar y, si algo falla, cuéntalo en un *issue* con una captura y tu `ModLog.txt`.
+> jugar y, si algo falla, cuéntalo en el [servidor de Discord](https://discord.gg/xAa9xr9P8h) con tu `ModLog.txt` (*Multijugador › Reportar
+> un problema* te guía).
 
 Un jugador **hostea** un mundo coop y sus compañeros **se unen** por **Steam** (con una invitación o con *Unirse a la
 partida*, sin abrir puertos) o con la dirección del host y el código de la partida:
@@ -376,8 +377,8 @@ aún no lo tiene, puedes armarlo tú: mira [Desarrollo](#desarrollo).
      juego que usa Proton (en Wine, las carpetas de Linux están en la unidad `Z:`). Probado con Wine 9.0 y Wine Mono 8.1.0.
   2. **A mano,** copiando los archivos en la carpeta del juego como explica el `LEEME.txt` del paquete.
 - **Nativo (experimental, aún sin probar)**: la versión de Linux del juego con `HKMultiplayer-<versión>-Linux.zip` y su
-  `install.sh`. Igual que el de macOS, se arma en Linux (`bash tools/package-linux.sh`). Si lo pruebas, cuéntanos en un
-  issue si funciona.
+  `install.sh`. Igual que el de macOS, se arma en Linux (`bash tools/package-linux.sh`). Si lo pruebas, cuéntanos en el
+  [servidor de Discord](https://discord.gg/xAa9xr9P8h) si funciona.
 
 ---
 
@@ -401,19 +402,20 @@ aún no lo tiene, puedes armarlo tú: mira [Desarrollo](#desarrollo).
 
 | Qué pasa | Qué hacer |
 |---|---|
-| No sale **Multijugador** en el menú | Vuelve a instalar. Comprueba que el juego es la versión 1.5.12620. Si sigue sin salir, abre un *issue* con tu `ModLog.txt`. |
+| No sale **Multijugador** en el menú | Vuelve a instalar. Comprueba que el juego es la versión 1.5.12620. Si sigue sin salir, avísalo en Discord con tu `ModLog.txt`. |
 | El invitado no puede unirse | Los dos con **la misma versión** del mod. Por IP: dirección, puerto y código bien escritos y, por internet, el puerto UDP 26950 abierto en el router del host (o Steam, que no necesita nada). |
 | Se corta la conexión | Las VPN y el Wi-Fi débil cortan a menudo; prueben por cable o por Steam. El `ModLog.txt` de los dos dice cuándo dejó de llegar la conexión y por qué se cortó. |
-| Lag o tirones | Cierra lo que gaste mucha CPU o tarjeta gráfica (otros juegos, grabación, navegador con vídeo). Si el `ModLog.txt` dice «El juego estuvo parado», fue el PC; si dice «El mod tardó … ms», es del mod: mándalo en un *issue*. |
+| Lag o tirones | Cierra lo que gaste mucha CPU o tarjeta gráfica (otros juegos, grabación, navegador con vídeo). Si el `ModLog.txt` dice «El juego estuvo parado», fue el PC; si dice «El mod tardó … ms», es del mod: avísalo en Discord. |
 | Algo distinto en cada PC (un enemigo, una puerta, un objeto) | El mod lo comprueba solo cada pocos segundos y lo corrige con lo del host («Tu partida no coincidía con la del host: corregida»). Si se repite, manda el `ModLog.txt` de los dos. |
 | Otro mod deja de funcionar | El instalador aparta los demás mods a `Mods\Disabled`. Si vuelves a activar uno, necesita sus propias dependencias (CustomKnight necesita Satchel) y la versión de la Modding API de este paquete. |
 | El antivirus borra el instalador | Es un falso positivo: el instalador es de código abierto ([`tools/installer/launcher`](tools/installer/launcher)) y cada release trae su SHA256 para comprobar el zip. |
 | Steam actualizó el juego | La actualización sustituye la Modding API y el juego vuelve a ir sin mods. Espera a la versión del mod para la nueva; para dejarlo limpio, *Desinstalar* en el instalador. |
 
-Lo más fácil para avisar de un problema: **Multijugador › Reportar un problema** (en el menú principal o en la pausa).
-Abre la página de GitHub para crear un *issue* con la versión del mod y un resumen del registro ya puestos, y copia el
-registro completo para que solo tengas que pegarlo (Ctrl+V). Antes de copiarlo quita tu carpeta de usuario, tu nombre de
-usuario y el del PC, las direcciones IP y los códigos de partida. No se envía nada hasta que lo publiques tú.
+Los problemas se avisan en el **[servidor de Discord](https://discord.gg/xAa9xr9P8h)**, en `#bug-reports` (el servidor está en inglés). Lo más
+fácil: **Multijugador › Reportar un problema** (en el menú principal o en la pausa). Su botón **Reportar en Discord**
+abre el servidor y una carpeta con una copia limpia de tu registro, sin tu carpeta de usuario, tu nombre de usuario ni
+el del PC, direcciones IP ni códigos de partida, lista para adjuntarla al formulario. No se envía nada hasta que lo
+publiques tú.
 
 Tu `ModLog.txt` está en `C:\Users\<tu usuario>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (en macOS,
 `~/Library/Application Support/unity.Team Cherry.Hollow Knight/`; en Linux, `~/.config/unity3d/Team Cherry/Hollow
@@ -573,6 +575,6 @@ HKMultiplayer es gratis y lo hace una sola persona. Si te gusta y quieres apoyar
 - El código de HKMultiplayer tiene licencia **[MIT](LICENSE)**. Se entrega **tal cual, sin ninguna garantía**: úsalo
   bajo tu propia responsabilidad y haz copia de tus partidas. La Modding API de [`modding-api/`](modding-api) mantiene
   su propia licencia MIT.
-- **No se aceptan *pull requests*** (se cierran automáticamente). Los errores y las ideas, en un *issue*; ver
+- **No se aceptan *pull requests*** (se cierran automáticamente). Los errores y las ideas, en el [servidor de Discord](https://discord.gg/xAa9xr9P8h); ver
   [CONTRIBUTING.md](CONTRIBUTING.md).
 - Los problemas de seguridad se avisan en privado: [SECURITY.md](SECURITY.md).

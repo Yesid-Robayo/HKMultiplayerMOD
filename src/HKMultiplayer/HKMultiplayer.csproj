@@ -6,7 +6,7 @@
     <PropertyGroup>
         <AssemblyName>HKMultiplayer</AssemblyName>
         <RootNamespace>HKMultiplayer</RootNamespace>
-        <AssemblyVersion>0.49.1.0</AssemblyVersion>
+        <AssemblyVersion>0.50.0.0</AssemblyVersion>
         <TargetFramework>net472</TargetFramework>
         <LangVersion>latest</LangVersion>
         <Nullable>disable</Nullable>
@@ -25,6 +25,8 @@
     <ItemGroup>
         <!-- Traducciones a los idiomas del juego que no son español ni inglés (ver UI/Lang.cs) -->
         <EmbeddedResource Include="Lang\*.json" LogicalName="HKMultiplayer.Lang.%(Filename).json" />
+        <!-- Logo oficial de Discord (blanco, sin modificar) para los carteles del menú; ver THIRD_PARTY_NOTICES.txt -->
+        <EmbeddedResource Include="Resources\discord-symbol-white.png" LogicalName="HKMultiplayer.Resources.discord-symbol-white.png" />
     </ItemGroup>
 
     <ItemGroup>

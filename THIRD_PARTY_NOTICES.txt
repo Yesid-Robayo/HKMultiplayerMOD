@@ -13,6 +13,14 @@ game's Assembly-CSharp.dll and TeamCherry.Localization.dll already patched by th
 Modding API; they remain the property of Team Cherry. HKMultiplayer is not
 affiliated with Team Cherry.
 
+The Discord logo (src/HKMultiplayer/Resources/discord-symbol-white.png, from
+Discord's official brand kit, unmodified) is a trademark of Discord Inc. It is
+used only to link to the project's Discord server, following Discord's brand
+guidelines (https://discord.com/branding). HKMultiplayer is not affiliated with
+Discord.
+El logo de Discord es una marca de Discord Inc. y se usa solo para enlazar al
+servidor de Discord del proyecto, según sus normas de marca.
+
 
 Component                       Version   License   Source
 ------------------------------  --------  --------  ---------------------------------------------------

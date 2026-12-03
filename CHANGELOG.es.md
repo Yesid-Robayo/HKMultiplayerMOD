@@ -9,6 +9,14 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.50.0
+
+- **Los problemas se avisan en Discord:** *Multijugador › Reportar un problema* ahora lleva al
+  [servidor de Discord](https://discord.gg/xAa9xr9P8h): el botón **Reportar en Discord** abre el servidor y una carpeta
+  con una copia limpia de tu registro (sin carpeta de usuario, nombres, IP ni códigos de partida), lista para adjuntarla
+  al formulario de `#bug-reports`. El servidor está en inglés.
+- **Únete al Discord** desde el menú *Multijugador*: ayuda, gente con quien jugar y un aviso cuando sale una versión.
+
 ## 0.49.1
 
 - **El tranvía ya no deja a nadie bloqueado:** si usabas el llamador de una estación después de que un compañero hubiera
