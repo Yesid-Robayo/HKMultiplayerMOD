@@ -417,7 +417,9 @@ abre el servidor y una carpeta con una copia limpia de tu registro, sin tu carpe
 el del PC, direcciones IP ni códigos de partida, lista para adjuntarla al formulario. No se envía nada hasta que lo
 publiques tú.
 
-Tu `ModLog.txt` está en `C:\Users\<tu usuario>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (en macOS,
+Para avisar de un problema usa primero *Multijugador › Reportar un problema*: prepara una copia limpia de tu registro,
+lista para adjuntar. Solo si el juego no abre, tu `ModLog.txt` original está en
+`C:\Users\<tu usuario>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (en macOS,
 `~/Library/Application Support/unity.Team Cherry.Hollow Knight/`; en Linux, `~/.config/unity3d/Team Cherry/Hollow
 Knight/`). Lleva los nombres de jugador de la partida, pero no el de tu PC ni el de Windows, ni rutas de tu usuario.
 

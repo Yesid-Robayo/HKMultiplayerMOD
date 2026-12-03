@@ -18,6 +18,7 @@ release notes.
 - **Join the Discord** from the *Multiplayer* menu: help, people to play with and a ping when a new version is out.
 - **The installer has a Join the Discord button** too, next to *What's new*.
 - **Everything translated:** the texts from 0.48 and 0.49 (keys, doors, items, the party health option) now show in every language, and key and area names use the game's own official names.
+- **Cleaned-up log:** tidier and easier to share in a report.
 
 ## 0.49.1
 

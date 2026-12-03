@@ -13,5 +13,10 @@ internal static class Log {
 
     public static void Error(string message) => Modding.Logger.LogError(Line(message));
 
-    private static string Line(string message) => $"{Prefix}{System.DateTime.Now:HH:mm:ss.fff} {message}";
+    /// <summary>
+    /// La línea ya sin datos personales (carpeta de usuario, nombre del PC, IP, ID de Steam, código de partida): así el
+    /// <c>ModLog.txt</c> original también es seguro de adjuntar a mano.
+    /// </summary>
+    private static string Line(string message) =>
+        $"{Prefix}{System.DateTime.Now:HH:mm:ss.fff} {LogSummary.SanitizeLine(message)}";
 }

@@ -18,6 +18,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Únete al Discord** desde el menú *Multijugador*: ayuda, gente con quien jugar y un aviso cuando sale una versión.
 - **El instalador también tiene un botón «Únete al Discord»**, junto a *Novedades*.
 - **Todo traducido:** los textos de la 0.48 y la 0.49 (llaves, puertas, objetos, la opción de vida del grupo) ya salen en todos los idiomas, y los nombres de llaves y zonas son los oficiales del juego.
+- **Registro depurado:** más limpio y fácil de compartir en un reporte.
 
 ## 0.49.1
 

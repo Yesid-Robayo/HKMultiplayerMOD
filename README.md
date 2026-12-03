@@ -412,7 +412,9 @@ way: **Multiplayer › Report a problem** (in the main menu or the pause menu). 
 server and a folder with a clean copy of your log, without your user folder, your user and PC names, IP addresses or
 game codes, ready to attach to the form. Nothing is sent until you post it yourself.
 
-Your `ModLog.txt` is at `C:\Users\<your user>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (on macOS,
+To report a problem, use *Multiplayer › Report a problem* first: it prepares a clean copy of your log, ready to attach.
+Only if the game doesn't open, your original `ModLog.txt` is at
+`C:\Users\<your user>\AppData\LocalLow\Team Cherry\Hollow Knight\ModLog.txt` (on macOS,
 `~/Library/Application Support/unity.Team Cherry.Hollow Knight/`; on Linux, `~/.config/unity3d/Team Cherry/Hollow
 Knight/`). It contains the player names of the game, but not your PC's or Windows name, or paths with your user.
 

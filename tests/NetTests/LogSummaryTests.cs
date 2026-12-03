@@ -8,6 +8,7 @@ public static partial class Program {
     private static void RunLogSummaryTests() {
         Run("Resumen del registro: versiones y cortes de conexión aunque el registro sea largo", SummaryKeepsHeadAndCuts);
         Run("Resumen del registro: sin IP, ID de Steam ni código de partida", SanitizeRemovesIdentifiers);
+        Run("Registro del mod: cada línea sale sin datos personales", SanitizeLineKeepsLogSafe);
         Run("Registro para pegar: si no cabe, versiones y final", ClipKeepsHeadAndTail);
     }
 
@@ -68,5 +69,27 @@ public static partial class Program {
         Assert(!clean.Contains("76561198000000001"), "quedó el ID de Steam");
         Assert(!clean.Contains("ABCD-1234"), "quedó el código de partida");
         Assert(clean.Contains("127.0.0.1"), "quitó la IP local, que no identifica a nadie");
+    }
+
+    private static void SanitizeLineKeepsLogSafe() {
+        var home = System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile);
+        var message = $"Falló al guardar: Acceso denegado a la ruta '{home}\\AppData\\LocalLow\\x.json' " +
+                      "y 'C:\\Users\\<otro>\\AppData\\Roaming\\y.json'";
+        var clean = LogSummary.SanitizeLine(message);
+        Assert(!clean.Contains("<otro>"), "quedó la carpeta de otro usuario: " + clean);
+        if (home.Length > 3) {
+            Assert(!clean.Contains(home), "quedó la carpeta personal: " + clean);
+        }
+
+        Assert(clean.Contains("Acceso denegado"), "perdió el texto del error");
+
+        var ip = LogSummary.SanitizeLine("Cliente 10.1.2.3 con 76561198000000001 en ABCD-1234 y 127.0.0.1");
+        Assert(!ip.Contains("10.1.2.3") && !ip.Contains("76561198000000001") && !ip.Contains("ABCD-1234"), ip);
+        Assert(ip.Contains("127.0.0.1"), "quitó la IP local");
+
+        const string normal = "Escena Town: 3 jugadores, vida 5/9, paquete 12.5 ms (v0.50.0)";
+        Assert(LogSummary.SanitizeLine(normal) == normal, "cambió una línea normal");
+        Assert(LogSummary.SanitizeLine(clean) == clean, "limpiar dos veces cambió la línea");
+        Assert(LogSummary.SanitizeLine(null) == string.Empty, "null no da texto vacío");
     }
 }
