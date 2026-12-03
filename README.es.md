@@ -10,6 +10,7 @@
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
 ![Idiomas](https://img.shields.io/badge/idiomas-11-7ddc8f)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-apoya%20el%20proyecto-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/yesidrobayo)
+[![Discord](https://img.shields.io/badge/Discord-%C3%BAnete%20al%20servidor-5865F2?logo=discord&logoColor=white)](https://discord.gg/xAa9xr9P8h)
 
 **Español** · [English](README.md) · [Cambios por versión](CHANGELOG.es.md)
 
@@ -43,6 +44,7 @@ escrito desde cero sobre la Modding API de Hollow Knight.
 - [Tecnología](#tecnología)
 - [Desarrollo](#desarrollo)
 - [Créditos](#créditos)
+- [Comunidad](#comunidad)
 - [Apoyar el proyecto](#apoyar-el-proyecto)
 - [Licencia y contribuciones](#licencia-y-contribuciones)
 
@@ -555,6 +557,11 @@ defecto la carpeta de Steam en `~/.local/share/Steam`, y `bash tools/package-lin
 - **Uso de IA:** este mod se desarrolló con ayuda de herramientas de inteligencia artificial.
 
 ---
+
+## Comunidad
+
+Únete al **[servidor de Discord](https://discord.gg/xAa9xr9P8h)** para pedir ayuda, reportar fallos con un formulario,
+encontrar con quién jugar y recibir un aviso cuando salga una versión nueva. El servidor está en inglés.
 
 ## Apoyar el proyecto
 

@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Preguntas y ayuda en Discord / Questions and help on Discord
+    url: https://discord.gg/xAa9xr9P8h
+    about: Para dudas, buscar con quién jugar o hablar del mod. Los fallos pueden ir aquí o en Discord. / For questions, finding someone to play with or chatting about the mod. Bugs can go here or on Discord.
   - name: Problema de seguridad / Security problem
     url: https://github.com/Yesid-Robayo/HKMultiplayerMOD/security/advisories/new
     about: Avísalo en privado, no en un issue público. / Report it privately, not in a public issue.

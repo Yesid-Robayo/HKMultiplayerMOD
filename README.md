@@ -10,6 +10,7 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
 ![Languages](https://img.shields.io/badge/languages-11-7ddc8f)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20project-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/yesidrobayo)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/xAa9xr9P8h)
 
 **English** · [Español](README.es.md) · [Changelog](CHANGELOG.md)
 
@@ -43,6 +44,7 @@ API.
 - [Technology](#technology)
 - [Development](#development)
 - [Credits](#credits)
+- [Community](#community)
 - [Support the project](#support-the-project)
 - [License and contributions](#license-and-contributions)
 
@@ -550,6 +552,11 @@ game.
 - **AI disclosure:** this mod was developed with the help of AI tools.
 
 ---
+
+## Community
+
+Join the **[Discord server](https://discord.gg/xAa9xr9P8h)** to ask for help, report bugs with a form, find someone to
+play with and get a ping when a new version is out.
 
 ## Support the project
 
