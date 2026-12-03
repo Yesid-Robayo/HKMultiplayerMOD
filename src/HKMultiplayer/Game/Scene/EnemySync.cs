@@ -428,6 +428,9 @@ internal sealed class EnemySync {
         public ushort PreviousController;
         public float LastSwitch;
 
+        /// <summary>Número de asignación (ver <see cref="OwnershipEpoch"/>): decide qué traspaso vale en cada cambio.</summary>
+        public OwnershipEpoch Ownership;
+
         /// <summary>
         /// Su lógica principal con estados de reposo entre ataques (ver <see cref="CalmFsmOf"/>): -2 sin buscar, -1 ninguna.
         /// </summary>
@@ -542,6 +545,11 @@ internal sealed class EnemySync {
         public ushort HandoverFrom;
 
         public float HandoverAt;
+
+        /// <summary>Número de asignación en la que el remitente movía el enemigo (si lo sabía), según su traspaso.</summary>
+        public uint HandoverEpoch;
+
+        public bool HandoverEpochKnown;
 
         /// <summary>Avisos reenviados a este PC que llegaron cuando aún no lo movía (se atienden al tomarlo).</summary>
         public List<(byte Fsm, string Event, float At, ushort From)> PendingEvents;
@@ -892,7 +900,7 @@ internal sealed class EnemySync {
     /// jaula llega a ese estado, y el aviso del dueño de la sala puede llegar antes. Perderlo dejaba el enemigo como
     /// marioneta en los dos PCs (quieto e imposible de matar: la oleada no acababa).
     /// </summary>
-    private readonly Dictionary<uint, ushort> _pendingControl = new();
+    private readonly Dictionary<uint, (ushort Controller, uint Epoch)> _pendingControl = new();
     private readonly List<(uint Id, HealthKind Kind, int Hp)> _healthOut = new();
     private readonly List<uint> _killedOut = new();
 
@@ -930,7 +938,7 @@ internal sealed class EnemySync {
 
     /// <summary>Cada cuánto se repasan todos los objetos de la arena aunque no hayan cambiado (2 s).</summary>
     private const uint LinkedRefreshTicks = 120;
-    private readonly List<(uint Id, ushort Controller)> _controlOut = new();
+    private readonly List<(uint Id, ushort Controller, uint Epoch)> _controlOut = new();
     private float _nextAssign;
     private float _nextClimberCheck;
     private float _nextActivatorCheck;
@@ -1265,8 +1273,9 @@ internal sealed class EnemySync {
                     enemy.NextOrphanAssign = now + 0.5f;
                     var next = PickController(enemy, ControllerOf(enemy, owner), enemy.OrphanHolders, now);
                     if (next != 0) {
-                        SendOrphan(enemy, next);
+                        // Primero se aplica: el número de asignación nuevo sale de ahí
                         ApplyControl(enemy, next);
+                        SendOrphan(enemy, next, enemy.Ownership.Current);
                     }
                 }
 
@@ -1320,6 +1329,14 @@ internal sealed class EnemySync {
         if (puppet && enemy.HandoverFrom != enemy.PreviousController && InScene(enemy.HandoverFrom)) {
             Log.Info($"{enemy.Root.name}: traspaso de {enemy.HandoverFrom}, pero lo movía {enemy.PreviousController}: " +
                      "se descarta");
+            return false;
+        }
+
+        // El mismo remitente puede aparecer dos veces como anterior (A→B→A→D en menos de 5 s): solo vale el traspaso de
+        // la asignación inmediatamente anterior a la de este PC
+        if (!enemy.Ownership.AcceptsHandover(enemy.HandoverEpochKnown, enemy.HandoverEpoch)) {
+            Log.Info($"{enemy.Root.name}: traspaso de la asignación {enemy.HandoverEpoch}, pero la anterior era la " +
+                     $"{enemy.Ownership.Previous}: se descarta");
             return false;
         }
 
@@ -2215,9 +2232,9 @@ internal sealed class EnemySync {
             ApplyHealth(enemy, pending.Kind, pending.Hp);
         }
 
-        if (_pendingControl.TryGetValue(id, out var controller)) {
+        if (_pendingControl.TryGetValue(id, out var pendingControl)) {
             _pendingControl.Remove(id);
-            ApplyControl(enemy, controller);
+            ApplyControl(enemy, pendingControl.Controller, pendingControl.Epoch, false);
         }
 
         return enemy;
@@ -3407,8 +3424,9 @@ internal sealed class EnemySync {
 
             var next = PickController(enemy, current, null, now);
             if (next != 0) {
-                _controlOut.Add((enemy.Id, next));
+                // Primero se aplica: el número de asignación nuevo sale de ahí
                 ApplyControl(enemy, next);
+                _controlOut.Add((enemy.Id, next, enemy.Ownership.Current));
             }
         }
 
@@ -3418,8 +3436,8 @@ internal sealed class EnemySync {
         foreach (var child in _childScratch) {
             var leader = ControllerOf(child.Parent, roomOwner);
             if (leader != ControllerOf(child, roomOwner)) {
-                _controlOut.Add((child.Id, leader));
                 ApplyControl(child, leader);
+                _controlOut.Add((child.Id, leader, child.Ownership.Current));
             }
         }
 
@@ -3994,7 +4012,12 @@ internal sealed class EnemySync {
                 continue;
             }
 
-            _controlOut.Add((enemy.Id, ControllerOf(enemy, roomOwner)));
+            // Sin número no hay ningún cambio que repetir: nadie lo movió aparte del dueño
+            if (!enemy.Ownership.Known) {
+                continue;
+            }
+
+            _controlOut.Add((enemy.Id, ControllerOf(enemy, roomOwner), enemy.Ownership.Current));
         }
 
         SendControlOut();
@@ -4009,6 +4032,7 @@ internal sealed class EnemySync {
             for (var i = start; i < start + count; i++) {
                 writer.WriteUInt(_controlOut[i].Id);
                 writer.WriteUShort(_controlOut[i].Controller);
+                writer.WriteUInt(_controlOut[i].Epoch);
             }
 
             _session.End();
@@ -4047,15 +4071,17 @@ internal sealed class EnemySync {
 
         enemy.OrphanHolders ??= new HashSet<ushort>();
         enemy.OrphanHolders.Add(_session.LocalId);
-        SendOrphan(enemy, 0);
+        SendOrphan(enemy, 0, 0);
         StartOrphan(enemy);
     }
 
-    private void SendOrphan(Enemy enemy, ushort controller) {
+    /// <summary>El número de asignación solo importa con controlador (el aviso de que lo tiene va con 0).</summary>
+    private void SendOrphan(Enemy enemy, ushort controller, uint epoch) {
         var writer = _session.Begin(EnemyOrphan);
         writer.WriteUShort(_sceneHash);
         writer.WriteUInt(enemy.Id);
         writer.WriteUShort(controller);
+        writer.WriteUInt(epoch);
         _session.End();
     }
 
@@ -4063,14 +4089,16 @@ internal sealed class EnemySync {
         var sceneHash = reader.ReadUShort();
         var id = reader.ReadUInt();
         var controller = reader.ReadUShort();
+        var epoch = reader.ReadUInt();
         if (sceneHash != _sceneHash || !_byId.TryGetValue(id, out var enemy)) {
             return;
         }
 
         if (controller != 0) {
-            // Solo lo decide el que lo reparte
+            // Solo lo decide el que lo reparte. El número sigue la cuenta del dueño de la sala: quien reparte lo continúa
+            // desde el más alto que conoce, no empieza de cero
             if (enemy.OrphanHolders != null && from.Id == OrphanAssigner(enemy)) {
-                ApplyControl(enemy, controller);
+                ApplyControl(enemy, controller, epoch, false);
             }
 
             return;
@@ -4116,23 +4144,31 @@ internal sealed class EnemySync {
     private void OnControl(SessionPlayer from, PacketReader reader) {
         var sceneHash = reader.ReadUShort();
         var count = reader.ReadByte();
+        // Cada entrada: id (4), controlador (2) y número de asignación (4)
+        if (reader.Remaining < count * 10) {
+            return;
+        }
+
         for (var i = 0; i < count; i++) {
             var id = reader.ReadUInt();
             var controller = reader.ReadUShort();
+            var epoch = reader.ReadUInt();
             // Solo lo decide el dueño de la sala
             if (sceneHash != _sceneHash || from.Id != _session.OwnerOf(_scene)) {
                 continue;
             }
 
             if (!_byId.TryGetValue(id, out var enemy)) {
-                // Aún no creado aquí: se aplica al crearse
-                if (_pendingControl.Count < 256) {
-                    _pendingControl[id] = controller;
+                // Aún no creado aquí: se aplica al crearse (si ya había uno pendiente, vale el más nuevo)
+                var hasPending = _pendingControl.TryGetValue(id, out var pending);
+                if ((hasPending && OwnershipEpoch.Compare(epoch, pending.Epoch) >= 0) ||
+                    (!hasPending && _pendingControl.Count < 256)) {
+                    _pendingControl[id] = (controller, epoch);
                 }
             } else if (!enemy.Spawned || enemy.Health != null) {
                 // Los creados en combate con vida también: el dueño los pasa a otro si quien los creó cae o pausa. Antes
                 // se ignoraba aquí y el dueño ya los daba por movidos por este PC: quedaban como marionetas en los dos
-                ApplyControl(enemy, controller);
+                ApplyControl(enemy, controller, epoch, false);
             }
         }
     }
@@ -4141,7 +4177,23 @@ internal sealed class EnemySync {
     /// Cambia quién mueve el enemigo. Si lo movía este PC, envía al nuevo cómo iba (estado y números de cada FSM) y pasa
     /// a ser marioneta; el nuevo lo sigue desde ahí en cuanto lo recibe.
     /// </summary>
-    private void ApplyControl(Enemy enemy, ushort controller) {
+    private void ApplyControl(Enemy enemy, ushort controller) => ApplyControl(enemy, controller, 0, true);
+
+    /// <summary>
+    /// Con <paramref name="decide"/>, este PC es quien reparte y estrena el número de asignación; si no, llega con
+    /// <paramref name="epoch"/> de quien reparte y uno más viejo que el conocido se ignora.
+    /// </summary>
+    private void ApplyControl(Enemy enemy, ushort controller, uint epoch, bool decide) {
+        var verdict = EpochVerdict.Newer;
+        if (!decide) {
+            verdict = enemy.Ownership.Observe(epoch);
+            if (verdict == EpochVerdict.Stale) {
+                Log.Info($"{enemy.Root?.name}: reparto con número {epoch}, pero ya se conocía el {enemy.Ownership.Current}: " +
+                         "se ignora");
+                return;
+            }
+        }
+
         // Un traspaso guardado que no es para este PC se tira también si el control no cambia según este PC (el que lo
         // envió ya se fue y aquí ya se daba por movido por el dueño): con 3 o más jugadores, uno viejo se usaba minutos
         // después en otro cambio
@@ -4152,7 +4204,16 @@ internal sealed class EnemySync {
 
         var previous = ControllerOf(enemy, _session.OwnerOf(_scene));
         if (previous == controller) {
+            // Número nuevo sin cambio de controlador según este PC: no se sabe cuál fue la asignación anterior
+            if (verdict == EpochVerdict.Newer) {
+                enemy.Ownership.ForgetPrevious();
+            }
+
             return;
+        }
+
+        if (decide) {
+            enemy.Ownership.Advance();
         }
 
         enemy.Controller = controller;
@@ -4164,7 +4225,8 @@ internal sealed class EnemySync {
             enemy.HandoverReady = false;
         }
         if (previous == _session.LocalId && !enemy.Puppet && enemy.Health != null && !enemy.Health.isDead) {
-            SendHandover(enemy);
+            // El traspaso lleva el número de la asignación en la que este PC lo movía: la anterior a la que acaba de empezar
+            SendHandover(enemy, enemy.Ownership.PreviousKnown, enemy.Ownership.Previous);
             SetPuppet(enemy, true);
         }
     }
@@ -4181,13 +4243,13 @@ internal sealed class EnemySync {
 
         foreach (var enemy in _enemies) {
             if (!enemy.Puppet && !enemy.Spawned && enemy.Root != null && enemy.Health != null && !enemy.Health.isDead) {
-                SendHandover(enemy);
+                SendHandover(enemy, enemy.Ownership.Known, enemy.Ownership.Current);
             }
         }
     }
 
     /// <summary>Cómo va el enemigo (estado y números de cada FSM) para el PC que pasa a moverlo; un mensaje por FSM.</summary>
-    private void SendHandover(Enemy enemy) {
+    private void SendHandover(Enemy enemy, bool epochKnown, uint epoch) {
         if (!_session.CanSend || enemy.Fsms == null) {
             return;
         }
@@ -4202,6 +4264,8 @@ internal sealed class EnemySync {
             writer.WriteUInt(enemy.Id);
             writer.WriteByte((byte) i);
             writer.WriteByte((byte) fsmCount);
+            writer.WriteBool(epochKnown);
+            writer.WriteUInt(epoch);
             var stateIndex = fsm != null && fsm.Fsm.ActiveState != null ? Array.IndexOf(fsm.Fsm.States, fsm.Fsm.ActiveState) : -1;
             writer.WriteUShort(stateIndex < 0 ? ushort.MaxValue : (ushort) stateIndex);
             writer.WriteFloat(fsm != null ? WaitedInState(fsm.Fsm.ActiveState) : 0f);
@@ -4331,6 +4395,8 @@ internal sealed class EnemySync {
         var id = reader.ReadUInt();
         var index = reader.ReadByte();
         var count = reader.ReadByte();
+        var epochKnown = reader.ReadBool();
+        var epoch = reader.ReadUInt();
         var state = reader.ReadUShort();
         var waited = reader.ReadFloat();
         var ints = new int[reader.ReadByte()];
@@ -4395,10 +4461,13 @@ internal sealed class EnemySync {
 
         // Uno nuevo (su primer mensaje u otro remitente) empieza de cero: si no, se mezclaba con lo que quedaba del
         // anterior y valía como completo antes de llegar entero
-        if (enemy.Handover == null || enemy.Handover.Length != count || index == 0 || from.Id != enemy.HandoverFrom) {
+        if (enemy.Handover == null || enemy.Handover.Length != count || index == 0 || from.Id != enemy.HandoverFrom ||
+            epochKnown != enemy.HandoverEpochKnown || epoch != enemy.HandoverEpoch) {
             enemy.Handover = new HandoverFsm[count];
             enemy.HandoverReady = false;
             enemy.HandoverFrom = from.Id;
+            enemy.HandoverEpochKnown = epochKnown;
+            enemy.HandoverEpoch = epoch;
             enemy.HandoverAt = Time.unscaledTime;
         }
 
