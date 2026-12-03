@@ -220,11 +220,13 @@ internal sealed class KeyDoors {
         var keys = pd.GetInt("simpleKeys");
         pd.SetInt("simpleKeys", keys - 1);
         Log.Info($"Llave simple: {who} gastó una; aquí {keys} → {keys - 1}");
+        // El nombre de la llave, el oficial del juego en el idioma del jugador
+        var key = Lang.GameText("UI", "INV_NAME_SIMPLEKEY", "Llave simple", "Simple Key");
         Notice.Show(keys > 0
-            ? Lang.F("{0} abrió una puerta con una llave simple: se gasta también una de las tuyas",
-                "{0} opened a door with a Simple Key: one of yours is used too", who)
-            : Lang.F("{0} abrió una puerta con una llave simple: la próxima que consigas ya estará gastada",
-                "{0} opened a door with a Simple Key: the next one you get will already be used", who), 6f);
+            ? Lang.F("{0} abrió una puerta con: {1}. Se gasta también una de las tuyas",
+                "{0} opened a door with: {1}. One of yours is used too", who, key)
+            : Lang.F("{0} abrió una puerta con: {1}. La próxima que consigas ya estará gastada",
+                "{0} opened a door with: {1}. The next one you get will already be used", who, key), 6f);
     }
 
     /// <summary>
@@ -240,22 +242,27 @@ internal sealed class KeyDoors {
 
         if (pd.GetBool("openedCityGate") && pd.GetBool("hasCityKey")) {
             pd.SetBool("hasCityKey", false);
-            Spent(notify, Lang.T("La reja de la Ciudad ya está abierta: tu Emblema de la Ciudad se usó con ella",
-                "The City gate is already open: your City Crest was used on it"), "hasCityKey");
+            Spent(notify, DoorAlreadyOpen("CITY", "INV_NAME_CITYKEY", "Emblema de la Ciudad", "City Crest"), "hasCityKey");
         }
 
         if (pd.GetBool("openedLoveDoor") && pd.GetBool("hasLoveKey")) {
             pd.SetBool("hasLoveKey", false);
-            Spent(notify, Lang.T("La Torre del Amor ya está abierta: tu Llave del Amor se usó con ella",
-                "The Tower of Love is already open: your Love Key was used on it"), "hasLoveKey");
+            Spent(notify, DoorAlreadyOpen("LOVE_TOWER", "INV_NAME_LOVEKEY", "Llave del Amor", "Love Key"), "hasLoveKey");
         }
 
         if (pd.GetBool("openedMageDoor_v2") && pd.GetBool("hasWhiteKey") && !pd.GetBool("usedWhiteKey")) {
             pd.SetBool("usedWhiteKey", true);
-            Spent(notify, Lang.T("La puerta del Santuario de Almas ya está abierta: tu Llave Elegante se usó con ella",
-                "The Soul Sanctum door is already open: your Elegant Key was used on it"), "usedWhiteKey");
+            Spent(notify, DoorAlreadyOpen("SOUL_SOCIETY", "INV_NAME_WHITEKEY", "Llave Elegante", "Elegant Key"), "usedWhiteKey");
         }
     }
+
+    /// <summary>
+    /// «Zona: la puerta ya está abierta y se usó tu llave», con los nombres oficiales del juego en el idioma del jugador
+    /// (zona de «Map Zones» y llave de «UI»), para no traducir a mano los nombres de Hollow Knight.
+    /// </summary>
+    private static string DoorAlreadyOpen(string zone, string keyName, string spanishKey, string englishKey) =>
+        Lang.F("{0}: la puerta ya está abierta y se usó con ella tu {1}", "{0}: the door is already open, so your {1} was used on it",
+            HKMultiplayer.UI.MultiplayerMenu.AreaName(zone), Lang.GameText("UI", keyName, spanishKey, englishKey));
 
     private static void Spent(bool notify, string text, string field) {
         Log.Info($"Llave única ya gastada en el mundo: {field}");

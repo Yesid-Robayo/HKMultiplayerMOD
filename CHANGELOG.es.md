@@ -17,6 +17,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   al formulario de `#bug-reports`. El servidor está en inglés.
 - **Únete al Discord** desde el menú *Multijugador*: ayuda, gente con quien jugar y un aviso cuando sale una versión.
 - **El instalador también tiene un botón «Únete al Discord»**, junto a *Novedades*.
+- **Todo traducido:** los textos de la 0.48 y la 0.49 (llaves, puertas, objetos, la opción de vida del grupo) ya salen en todos los idiomas, y los nombres de llaves y zonas son los oficiales del juego.
 
 ## 0.49.1
 

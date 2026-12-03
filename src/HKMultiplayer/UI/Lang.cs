@@ -150,6 +150,25 @@ internal static class Lang {
         }
     }
 
+    /// <summary>
+    /// Un nombre del propio juego (objeto, zona...) en el idioma del jugador, con la traducción oficial: así no hay que
+    /// traducir a mano los nombres de Hollow Knight. Si el juego no tiene esa clave, el respaldo en español o inglés.
+    /// </summary>
+    public static string GameText(string sheet, string key, string spanish, string english) {
+        try {
+            if (TeamCherry.Localization.Language.Has(key, sheet)) {
+                var text = TeamCherry.Localization.Language.Get(key, sheet);
+                if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith("#!#")) {
+                    return text.Trim();
+                }
+            }
+        } catch (Exception) {
+            // Sin localización del juego (aún cargando): el respaldo
+        }
+
+        return T(spanish, english);
+    }
+
     /// <summary>Etiquetas de un selector (Sí/No...), traducidas una a una desde las inglesas.</summary>
     public static string[] Labels(string[] spanish, string[] english) {
         var language = Current;
