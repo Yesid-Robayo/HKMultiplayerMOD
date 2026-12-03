@@ -136,7 +136,27 @@ internal sealed class SetupForm : Form, IOutput {
         Controls.Add(_log);
 
         Controls.Add(NewLabel(L("Tus partidas normales no se tocan. Al desinstalar, el juego queda como estaba.",
-            "Your normal saves are not touched. Uninstalling puts the game back as it was."), 24, 514, 520, 36, _fontText, Dim));
+            "Your normal saves are not touched. Uninstalling puts the game back as it was."), 24, 514, 332, 40, _fontText, Dim));
+        // El servidor de Discord del proyecto (ayuda, reportes de fallos, con quién jugar): el azul de Discord y su logo
+        var discord = NewButton(L("Únete al Discord", "Join the Discord"), 366, 510, 180, false);
+        discord.Height = 34;
+        discord.Font = _fontBold;
+        discord.BackColor = DiscordBlue;
+        discord.ForeColor = Color.White;
+        discord.FlatAppearance.BorderColor = DiscordBlue;
+        discord.FlatAppearance.MouseOverBackColor = DiscordBlueHover;
+        discord.FlatAppearance.MouseDownBackColor = DiscordBlueHover;
+        var logo = LoadDiscordLogo(18);
+        if (logo != null) {
+            discord.Image = logo;
+            discord.ImageAlign = ContentAlignment.MiddleLeft;
+            discord.TextAlign = ContentAlignment.MiddleRight;
+            discord.TextImageRelation = TextImageRelation.ImageBeforeText;
+            discord.Padding = new Padding(10, 0, 8, 0);
+        }
+
+        Controls.Add(discord);
+        discord.Click += (_, _) => Open(DiscordInvite);
         var notes = NewButton(L("Novedades", "What's new"), 556, 510, 140, false);
         notes.Height = 34;
         notes.Font = _fontBold;
@@ -150,6 +170,36 @@ internal sealed class SetupForm : Form, IOutput {
         _readme.Click += (_, _) => OpenReadme();
         notes.Click += async (_, _) => await ShowNotes();
         Shown += (_, _) => OnFirstShown();
+    }
+
+    /// <summary>Invitación permanente al servidor de Discord del proyecto (en inglés).</summary>
+    private const string DiscordInvite = "https://discord.gg/xAa9xr9P8h";
+
+    private static readonly Color DiscordBlue = ColorTranslator.FromHtml("#5865F2");
+    private static readonly Color DiscordBlueHover = ColorTranslator.FromHtml("#4752C4");
+
+    /// <summary>El logo oficial de Discord (blanco, sin modificar), a la altura pedida. null si no se pudo cargar.</summary>
+    private static Image LoadDiscordLogo(int height) {
+        try {
+            using var stream = typeof(SetupForm).Assembly.GetManifestResourceStream("HKMultiplayer.Setup.discord-symbol-white.png");
+            if (stream == null) {
+                return null;
+            }
+
+            using var original = Image.FromStream(stream);
+            var width = (int) Math.Round(height * (double) original.Width / original.Height);
+            var scaled = new Bitmap(width, height);
+            using (var graphics = Graphics.FromImage(scaled)) {
+                graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                graphics.DrawImage(original, 0, 0, width, height);
+            }
+
+            return scaled;
+        } catch {
+            return null;
+        }
     }
 
     private static Label NewLabel(string text, int x, int y, int width, int height, Font font, Color color) => new() {

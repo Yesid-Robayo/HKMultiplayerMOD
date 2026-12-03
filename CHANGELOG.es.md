@@ -16,6 +16,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   con una copia limpia de tu registro (sin carpeta de usuario, nombres, IP ni códigos de partida), lista para adjuntarla
   al formulario de `#bug-reports`. El servidor está en inglés.
 - **Únete al Discord** desde el menú *Multijugador*: ayuda, gente con quien jugar y un aviso cuando sale una versión.
+- **El instalador también tiene un botón «Únete al Discord»**, junto a *Novedades*.
 
 ## 0.49.1
 

@@ -42,5 +42,7 @@
         <Reference Include="System.Windows.Forms" />
         <Reference Include="System.Web.Extensions" />
         <EmbeddedResource Include="setup.ico" LogicalName="HKMultiplayer.Setup.setup.ico" />
+        <!-- Logo oficial de Discord (blanco, sin modificar): el mismo archivo que usa el mod; ver THIRD_PARTY_NOTICES.txt -->
+        <EmbeddedResource Include="..\..\..\src\HKMultiplayer\Resources\discord-symbol-white.png" LogicalName="HKMultiplayer.Setup.discord-symbol-white.png" />
     </ItemGroup>
 </Project>

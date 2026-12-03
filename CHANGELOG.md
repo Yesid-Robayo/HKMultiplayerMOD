@@ -16,6 +16,7 @@ release notes.
   clean copy of your log (no user folder, names, IPs or game codes), ready to attach to the form in `#bug-reports`. The
   server is in English.
 - **Join the Discord** from the *Multiplayer* menu: help, people to play with and a ping when a new version is out.
+- **The installer has a Join the Discord button** too, next to *What's new*.
 
 ## 0.49.1
 
