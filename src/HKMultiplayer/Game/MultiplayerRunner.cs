@@ -35,6 +35,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
     public SharedProgress Progress { get; } = new();
 
+    /// <summary>Detección de desincronía: solo diagnóstico en el registro (ver <see cref="DesyncCheck"/>).</summary>
+    public DesyncCheck Desync { get; } = new();
+
     public Scene.SceneObjectSync SceneObjects { get; } = new();
 
     public Scene.EnemySync Enemies { get; } = new();
@@ -397,6 +400,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             KeyDoors.Update(scene);
             Breakables.Update(scene);
             Hazards.Update(scene);
+            Desync.Update(scene);
         } catch (Exception e) {
             Log.Error($"Error en la sala: {e}");
         }
@@ -956,6 +960,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Players.Detach(); }, "Players.Detach");
         Safely(() => { World.Detach(); }, "World.Detach");
         Safely(() => { Progress.Detach(); }, "Progress.Detach");
+        Safely(() => { Desync.Detach(); }, "Desync.Detach");
         Safely(() => { SceneObjects.Detach(); }, "SceneObjects.Detach");
         Safely(() => { Enemies.Detach(); }, "Enemies.Detach");
         Safely(() => { MovingObjects.Detach(); }, "MovingObjects.Detach");
@@ -1069,6 +1074,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Players.Attach(session);
         World.Attach(session);
         Progress.Attach(session);
+        Desync.Attach(session);
         SceneObjects.Attach(session);
         Enemies.Attach(session, Players);
         MovingObjects.Attach(session, Players);

@@ -480,6 +480,47 @@ internal sealed partial class SharedProgress {
         }
     }
 
+    /// <summary>Claves de los datos compartidos para el resumen de desincronía (se arman una vez).</summary>
+    private static string[] _digestBoolKeys;
+
+    private static string[] _digestIntKeys;
+
+    /// <summary>
+    /// Añade al resumen de desincronía (<see cref="DesyncCheck"/>) los sí/no y los números compartidos de la partida.
+    /// Devuelve false si el progreso compartido aún no está listo (partida cargando, cambios por aplicar): ese resumen no
+    /// vale.
+    /// </summary>
+    public bool CollectDigest(List<DigestEntry> into) {
+        var playerData = PlayerData.instance;
+        if (!_active || playerData == null || playerData != _snapshotOwner || _pending.Count > 0) {
+            return false;
+        }
+
+        if (_digestBoolKeys == null) {
+            _digestBoolKeys = new string[BoolFields.Length];
+            for (var i = 0; i < BoolFields.Length; i++) {
+                _digestBoolKeys[i] = "pd:" + BoolFields[i].Name;
+            }
+
+            _digestIntKeys = new string[IntFields.Length];
+            for (var i = 0; i < IntFields.Length; i++) {
+                _digestIntKeys[i] = "pd:" + IntFields[i].Name;
+            }
+        }
+
+        // Lo que este PC cambió y aún no envió no cuenta: sale ya
+        Diff(playerData);
+        for (var i = 0; i < BoolGetters.Length; i++) {
+            into.Add(new DigestEntry(_digestBoolKeys[i], BoolGetters[i](playerData) ? 1 : 0));
+        }
+
+        for (var i = 0; i < IntGetters.Length; i++) {
+            into.Add(new DigestEntry(_digestIntKeys[i], IntGetters[i](playerData)));
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Cambia un dato compartido solo en este PC, sin enviarlo (como un aviso perdido), para ver que el resumen lo
     /// encuentra y lo corrige. Devuelve si existía.

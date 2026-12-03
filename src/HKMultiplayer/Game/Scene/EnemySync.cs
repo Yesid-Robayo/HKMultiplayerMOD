@@ -2130,6 +2130,22 @@ internal sealed class EnemySync {
         return null;
     }
 
+    /// <summary>
+    /// Añade al resumen de desincronía (<see cref="World.DesyncCheck"/>) los enemigos vivos de la sala por su número estable.
+    /// Solo cuentan los de la sala (no los creados en la partida) y los que no están muriendo: un muerto y uno que no está
+    /// dan lo mismo, así que la diferencia es siempre «vivo aquí y no allí».
+    /// </summary>
+    public void CollectDigest(List<DigestEntry> into) {
+        foreach (var enemy in _enemies) {
+            if (enemy.Spawned || enemy.Created || enemy.Root == null || enemy.Health == null || enemy.Health.isDead ||
+                enemy.ReportedDead || enemy.Dying || enemy.DiedAt >= 0f) {
+                continue;
+            }
+
+            into.Add(new DigestEntry("en:" + enemy.Id.ToString("x8"), 1));
+        }
+    }
+
     internal static uint SyncIdOf(HealthManager health) =>
         health != null && _active != null && _active._byHealth.TryGetValue(health, out var enemy) ? enemy.Id : 0u;
 

@@ -9,6 +9,15 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.51.0 (not released yet)
+
+*Ships with the next published version, together with the next fix; until then, the latest available version is 0.50.0.*
+
+- **Out-of-sync detection:** while you play, every PC now quietly checks that the room looks the same for everyone
+  (which enemies are alive, levers, walls, chests and the story progress). If something differs for a few seconds, the
+  host writes which item it is in the log, so a problem can be tracked down from a report. It only writes to the log: it
+  doesn't change your game or add anything on screen.
+
 ## 0.50.0
 
 - **Report problems on Discord:** *Multiplayer › Report a problem* now takes you to the

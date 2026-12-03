@@ -1165,6 +1165,14 @@ internal sealed class TestDriver : MonoBehaviour {
                 // desync <campo> <valor>: cambia un dato compartido solo aquí, sin enviarlo
                 Log.Info($"{Tag}desync {args[1]}={args[2]}: {(runner.Progress.TestDesync(args[1], int.Parse(args[2])) ? "cambiado" : "no existe")}");
                 break;
+            case "syncdigest":
+                // syncdigest: fuerza la comparación del resumen de la sala con el otro PC y registra el resultado
+                Log.Info($"{Tag}syncdigest: {runner.Desync.TestCompare()}");
+                break;
+            case "syncbreak":
+                // syncbreak <clave> <valor> | clear: estropea una entrada solo en el resumen de este PC
+                Log.Info($"{Tag}syncbreak: {runner.Desync.TestBreak(args[1], args.Length > 2 ? args[2] : "0")}");
+                break;
             case "silentkill":
                 // silentkill <nombre>: mata a un enemigo solo en este PC, sin avisar
                 Log.Info($"{Tag}silentkill {string.Join(" ", args.Skip(1))}: {runner.Enemies.TestSilentKill(string.Join(" ", args.Skip(1)))}");

@@ -9,6 +9,15 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.51.0 (sin publicar todavía)
+
+*Sale en la próxima versión publicada, junto con el siguiente arreglo; hasta entonces, la última disponible es la 0.50.0.*
+
+- **Detección de desincronía:** mientras juegan, cada PC comprueba en silencio que la sala se vea igual para todos
+  (qué enemigos siguen vivos, palancas, muros, cofres y el progreso de la historia). Si algo difiere durante unos
+  segundos, el anfitrión apunta en el registro qué elemento es, para poder rastrear un problema a partir de un reporte.
+  Solo escribe en el registro: no cambia tu partida ni muestra nada en pantalla.
+
 ## 0.50.0
 
 - **Los problemas se avisan en Discord:** *Multijugador › Reportar un problema* ahora lleva al
