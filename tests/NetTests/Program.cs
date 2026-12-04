@@ -39,6 +39,7 @@ public static partial class Program {
         Run("Datos grandes: 13 MB íntegros con 5% de pérdida", LargeTransfer);
         Run("Datos grandes de baja prioridad: a su ritmo y sin retrasar los mensajes", LowPriorityLargeTransfer);
         Run("Paquetes repetidos (reenvío malicioso): se ignoran", ReplayIgnored);
+        Run("Sesión anterior: sus datagramas retrasados no entran en la sesión nueva del mismo par", StaleSessionIgnored);
         Run("Desconexión avisada", DisconnectNotified);
         Run("Memoria creada por paquete en régimen estable", SteadyStateAllocations);
         Run("Memoria del cifrado por paquete", CipherAllocations);
@@ -337,6 +338,51 @@ public static partial class Program {
 
         pair.Pump(() => false, 0.3);
         Assert(pair.ServerListener.Reliable.Count == 1, $"el mensaje se entregó {pair.ServerListener.Reliable.Count} veces");
+    }
+
+    /// <summary>
+    /// El mismo par cierra y vuelve a conectar desde el mismo puerto: los datagramas de la sesión vieja (saludo, Challenge
+    /// y datos, en los dos sentidos) llegan tarde y no deben entregar nada ni tumbar la sesión nueva.
+    /// </summary>
+    private static void StaleSessionIgnored() {
+        var pair = new Pair();
+        pair.Network.Capture = true;
+        pair.ConnectOrFail();
+        var writer = pair.Client.Connection.BeginReliable();
+        writer.WriteByte(20);
+        writer.WriteUInt(42);
+        pair.Client.Connection.EndMessage();
+        writer = pair.ServerListener.Connected[0].BeginReliable();
+        writer.WriteByte(20);
+        writer.WriteUInt(7);
+        pair.ServerListener.Connected[0].EndMessage();
+        pair.Pump(() => pair.ServerListener.Reliable.Count == 1 && pair.ClientListener.Reliable.Count == 1, 2);
+        Assert(pair.ServerListener.Reliable.Count == 1 && pair.ClientListener.Reliable.Count == 1, "la sesión vieja no entregó");
+        pair.Network.Capture = false;
+        var old = pair.Network.Captured.ToList();
+        pair.Client.Connection.Disconnect();
+        Assert(pair.Pump(() => pair.ServerListener.Disconnects.Count == 1, 3), "el servidor no se enteró");
+
+        // Sesión nueva del mismo par; sus mensajes usan los mismos ids y secuencias que los de la vieja
+        pair.Connect();
+        Assert(pair.Pump(() => pair.Client.IsConnected && pair.ServerListener.Connected.Count == 2, 10), "no reconectó");
+        foreach (var (data, to) in old) {
+            var from = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, to == 1000 ? 2000 : 1000);
+            pair.Network.Inject(data, to, from);
+        }
+
+        pair.Pump(() => false, 0.5);
+        Assert(pair.ServerListener.Reliable.Count == 1, $"el servidor entregó {pair.ServerListener.Reliable.Count} de la sesión vieja");
+        Assert(pair.ClientListener.Reliable.Count == 1, $"el cliente entregó {pair.ClientListener.Reliable.Count} de la sesión vieja");
+        Assert(pair.Client.IsConnected, "la sesión nueva se cayó");
+
+        // Y la sesión nueva sigue funcionando
+        writer = pair.Client.Connection.BeginReliable();
+        writer.WriteByte(20);
+        writer.WriteUInt(43);
+        pair.Client.Connection.EndMessage();
+        Assert(pair.Pump(() => pair.ServerListener.Reliable.Count == 2, 3), "la sesión nueva no entrega");
+        Assert(pair.ServerListener.Reliable[1] == 43, "mensaje distinto al esperado");
     }
 
     private static void DisconnectNotified() {
