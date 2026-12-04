@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace HKMultiplayer.Game.Features;
 
 /// <summary>
-/// Chat de texto durante la partida. La T abre un campo abajo a la izquierda; Enter envía y Esc cancela. Mientras se
+/// Chat de texto durante la partida. Enter (o la T) abre un campo abajo a la izquierda; Enter envía y Esc cancela. Mientras se
 /// escribe, ni el caballero ni la pausa leen las teclas (si no, escribir movía al caballero o abría el menú). Los
 /// mensajes salen encima del campo con el nombre en el color del jugador y se desvanecen al rato; con el campo abierto
 /// se ven los últimos aunque ya se hubieran ido.
@@ -107,7 +107,10 @@ internal sealed class PartyChat {
             } else if (Time.frameCount > _openedFrame && !_input.isFocused) {
                 _input.ActivateInputField();
             }
-        } else if (Input.GetKeyDown(OpenKey) && CanType()) {
+        } else if ((Input.GetKeyDown(OpenKey) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) &&
+                   CanType()) {
+            // Enter, como en la mayoría de juegos; la T de antes sigue. El juego no usa Enter jugando, y el chat solo se
+            // abre fuera de los menús (donde Enter acepta). El Enter que lo abre no lo envía: se lee en el frame siguiente
             Open();
         }
 

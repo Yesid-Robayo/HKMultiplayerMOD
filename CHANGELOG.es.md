@@ -17,6 +17,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   de la capa*, para que los caballeros no se confundan en combate. Hay 15 colores, cada uno con cinco tonos, de muy
   oscuro a muy claro; en el menú cada opción se ve en su color. Lo ven todos, también tú, y la máscara queda como en el
   juego. Con una skin puesta se ve la skin. El README tiene una guía corta del color de la capa y las skins.
+- **El chat se abre con Enter**, como en la mayoría de juegos (la T sigue sirviendo).
 - **Aviso si alguien entra como personaje nuevo:** si un jugador entra en un mundo que ya tiene personajes guardados y
   empieza de cero (casi siempre porque cambió de PC, reinstaló el juego o borró su carpeta de datos), el host ve un
   aviso. Su personaje anterior sigue guardado en el mundo.

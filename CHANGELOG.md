@@ -17,6 +17,7 @@ release notes.
   knights don't get mixed up in a fight. There are 15 colors, each with five shades from very dark to very light; in the
   menu every option is shown in its own color. Everyone sees it, you included, and the mask stays as in the game. If you
   wear a skin, the skin is shown. The README has a short guide to the cloak color and skins.
+- **Chat opens with Enter**, like in most games (T still works).
 - **Warning when someone joins as a new character:** if a player joins a world that already has saved characters and
   starts from scratch (usually because they changed PC, reinstalled the game or deleted its data folder), the host sees a
   notice. Their old character is still saved in the world.
