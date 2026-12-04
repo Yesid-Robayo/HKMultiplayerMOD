@@ -287,28 +287,27 @@ internal sealed class SessionMenu : GameStyledMenu {
     }
 
     private void BuildPages() {
-        var main = NewPage(MainPage, left: true);
+        var main = NewPage(MainPage, menu: true);
         _header = AddText(main, string.Empty, HeadingSize, title: true);
-        // El código y la IP, cada uno con sus botones en una fila; ancho fijo del texto: a la vista y tapado no miden lo
-        // mismo, y los botones no deben moverse al pulsar
-        var codeRow = AddLeftRow(main, "Code");
-        _code = AddText(codeRow, string.Empty, InfoSize);
-        _code.GetComponent<LayoutElement>().preferredWidth = 620;
+        // El código y la IP, cada uno en su línea y a todo el ancho, y debajo sus botones en una fila. Con el texto y los
+        // botones en la misma fila, el texto tenía un ancho fijo y al mostrar el código o la IP no cabía y no se veía
+        _code = AddText(main, string.Empty, InfoSize);
+        _address = AddText(main, string.Empty, InfoSize);
+        var codeRow = AddMenuRow(main, "Code");
         _showCode = AddButton(codeRow, Lang.T("Mostrar código", "Show code"), ToggleCode);
         AddButton(codeRow, Lang.T("Copiar código", "Copy code"), CopyCode);
-        var addressRow = AddLeftRow(main, "Address");
-        _address = AddText(addressRow, string.Empty, InfoSize);
-        _address.GetComponent<LayoutElement>().preferredWidth = 620;
-        _showAddress = AddButton(addressRow, Lang.T("Mostrar mi IP", "Show my IP"), ToggleAddress);
+        _showAddress = AddButton(codeRow, Lang.T("Mostrar mi IP", "Show my IP"), ToggleAddress);
         // Con Steam: invitar a amigos a la sala de la partida (los invitados también pueden)
         _invite = AddButton(main, Lang.T("Invitar amigos de Steam", "Invite Steam friends"),
             () => Steam.SteamLink.Platform?.OpenInviteDialog());
         AddSection(main);
         AddText(main, Lang.T("Jugadores", "Players"), HeadingSize, title: true);
-        _players = AddParagraph(main, InfoSize);
+        // La lista de jugadores, a la izquierda dentro de su columna: centradas, unas líneas más largas que otras no se
+        // veían alineadas
+        _players = AddParagraph(AddList(main, "Players"), InfoSize, natural: true);
         AddSection(main);
         // Tres botones en una fila; cada uno mide su texto y el aire entre ellos es el de las filas
-        var pages = AddLeftRow(main, "Pages");
+        var pages = AddMenuRow(main, "Pages");
         AddButton(pages, Lang.T("Compañeros", "Partners"), () => ShowPage(PartnersPage));
         AddButton(pages, Lang.T("Tu caballero", "Your knight"), () => ShowPage(SkinPage));
         AddButton(pages, Lang.T("Ajustes de la partida", "Game settings"), () => ShowPage(SettingsPage));
@@ -316,9 +315,9 @@ internal sealed class SessionMenu : GameStyledMenu {
         AddButton(main, Lang.T("Reportar un problema", "Report a problem"), () => ShowReportPage(ReportPage));
         _leave = AddButton(main, Lang.T("Cerrar partida", "Close game"), () => ShowPage(LeavePage));
 
-        BuildReportPage(ReportPage, left: true);
+        BuildReportPage(ReportPage, menu: true);
 
-        var leave = NewPage(LeavePage, left: true);
+        var leave = NewPage(LeavePage, menu: true);
         _leaveQuestion = AddText(leave, string.Empty, HeadingSize, title: true);
         _leaveDetail = AddParagraph(leave, InfoSize);
         AddSection(leave);
@@ -337,32 +336,34 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// revivir y los mensajes rápidos. Antes eran filas con flechas y una página aparte para la capa, todo apretado.
     /// </summary>
     private void BuildSkinPage() {
-        var page = NewPage(SkinPage, left: true);
-        // Lo que ven los demás: color de la capa, su tono y la skin
-        _cloakColorButton = AddButton(page, string.Empty, () => ChangeCloak(c => c.Name = NextColor(c.Name)));
-        _cloakShadeButton = AddButton(page, string.Empty, () => ChangeCloak(c => c.Shade =
+        var page = NewPage(SkinPage, menu: true);
+        // Lo que ven los demás: color de la capa, su tono y la skin (una lista: a la izquierda dentro de su columna)
+        var look = AddList(page, "Look");
+        _cloakColorButton = AddButton(look, string.Empty, () => ChangeCloak(c => c.Name = NextColor(c.Name)));
+        _cloakShadeButton = AddButton(look, string.Empty, () => ChangeCloak(c => c.Shade =
             c.Shade >= CloakColors.MaxShade ? CloakColors.MinShade : c.Shade + 1));
-        _skinButton = AddButton(page, string.Empty, () => {
+        _skinButton = AddButton(look, string.Empty, () => {
             var index = Array.IndexOf(_skinChoices, Skins.LocalSkinName);
             var next = (Math.Max(index, 0) + 1) % _skinChoices.Length;
             Skins.SelectLocalSkin(next == 0 ? string.Empty : _skinChoices[next]);
             Refresh();
         });
-        _showSkinsButton = AddButton(page, string.Empty, () => {
+        _showSkinsButton = AddButton(look, string.Empty, () => {
             Skins.SetShowOthers(!Skins.ShowOthers);
             Refresh();
         });
-        AddButton(page, Lang.T("Abrir la carpeta de skins", "Open skins folder"), Skins.OpenFolder);
-        _skinStatus = AddParagraph(page, InfoSize);
+        AddButton(look, Lang.T("Abrir la carpeta de skins", "Open skins folder"), Skins.OpenFolder);
+        _skinStatus = AddParagraph(look, InfoSize, natural: true);
         _skinStatus.color = new Color(1f, 1f, 1f, 0.7f);
         // Sonido y mensajes, aparte
         AddSection(page);
-        _reviveVolumeButton = AddButton(page, string.Empty, () => {
+        var sound = AddList(page, "Sound");
+        _reviveVolumeButton = AddButton(sound, string.Empty, () => {
             var count = ReviveAudio.VolumeLabels().Length;
             ReviveAudio.SetVolume((ReviveAudio.VolumeIndex() + 1) % count);
             Refresh();
         });
-        _quickMessagesButton = AddButton(page, string.Empty, () => {
+        _quickMessagesButton = AddButton(sound, string.Empty, () => {
             QuickChat.SetEnabled(!QuickChat.Enabled);
             Refresh();
         });
@@ -472,20 +473,22 @@ internal sealed class SessionMenu : GameStyledMenu {
             Log.Warn($"Ajustes de la partida sin grupo en el menú: {string.Join(", ", extra.Select(o => o.Key))}");
         }
 
-        var page = NewPage(SettingsPage, left: true);
+        var page = NewPage(SettingsPage, menu: true);
         _settingsNotes.Add(AddParagraph(page, InfoSize));
         AddSection(page);
+        var groups = AddList(page, "Groups");
         foreach (var group in SettingsGroups) {
             var target = group.Page;
-            AddButton(page, group.Title(), () => ShowPage(target));
+            AddButton(groups, group.Title(), () => ShowPage(target));
 
-            var groupPage = NewPage(group.Page, left: true);
+            var groupPage = NewPage(group.Page, menu: true);
             _settingsNotes.Add(AddParagraph(groupPage, InfoSize));
             AddSection(groupPage);
             var options = group.Page == MatchGroupPage ? group.Options.Concat(extra) : group.Options;
+            var list = AddList(groupPage, "Options");
             foreach (var option in options) {
                 var chosen = option;
-                _settingButtons[option] = AddButton(groupPage, string.Empty, () => {
+                _settingButtons[option] = AddButton(list, string.Empty, () => {
                     HostSettings.Current.Set(chosen, (HostSettings.Current.IndexOf(chosen) + 1) % chosen.Values.Length);
                     Refresh();
                 });
@@ -495,35 +498,35 @@ internal sealed class SessionMenu : GameStyledMenu {
 
     /// <summary>Compañeros: su vida y alma, dar geo, ir con él, desatascarse y recargar la sala.</summary>
     private void BuildPartnersPage() {
-        var page = NewPage(PartnersPage, left: true);
+        var page = NewPage(PartnersPage, menu: true);
         // Tu geo y cuánto se da, en una fila (la cantidad pasa a la siguiente al pulsarla)
-        var top = AddLeftRow(page, "Geo");
+        var top = AddMenuRow(page, "Geo");
         _ownGeo = AddText(top, string.Empty, InfoSize);
-        _ownGeo.GetComponent<LayoutElement>().preferredWidth = 420;
         _amountButton = AddButton(top, string.Empty, () => {
             _geoIndex = (_geoIndex + 1) % GeoAmounts.Length;
             Refresh();
         });
         AddSection(page);
+        var partners = AddList(page, "Partners");
         for (var i = 0; i < MaxPartnerRows; i++) {
             var row = i;
             // Su estado y, debajo y más pequeño, su equipo, en un solo texto: con dos piezas y su aire, con tres compañeros
             // la página no cabía y el diseño aplastaba los textos hasta hacerlos desaparecer
-            _partnerTexts[i] = AddParagraph(page, InfoSize);
-            _partnerRows[i] = AddLeftRow(page, $"Compañero {i + 1}");
+            _partnerTexts[i] = AddParagraph(partners, InfoSize, natural: true);
+            _partnerRows[i] = AddMenuRow(partners, $"Compañero {i + 1}");
             _partnerButtons[i] = AddButton(_partnerRows[i], Lang.T("Dar geo", "Give geo"), () => GiveGeo(row));
             _goToButtons[i] = AddButton(_partnerRows[i], Lang.T("Ir con", "Go to"), () => GoTo(row));
             _kickButtons[i] = AddButton(_partnerRows[i], Lang.T("Expulsar", "Kick"), () => Kick(row));
         }
 
         // Solo invitados: igualar su personaje al del host (sentados en un banco) y deshacerlo
-        var level = AddLeftRow(page, "Nivel");
+        var level = AddMenuRow(partners, "Nivel");
         _matchButton = AddButton(level, Lang.T("Ponerme al nivel del host", "Match the host's level"), MatchLevel);
         _undoMatchButton = AddButton(level, Lang.T("Deshacer", "Undo"), UndoMatch);
         _levelRow = level;
         AddSection(page);
         _helpTitle = AddText(page, Lang.T("Ayuda", "Help"), HeadingSize, title: true);
-        var help = AddLeftRow(page, "Ayuda");
+        var help = AddMenuRow(page, "Ayuda");
         AddButton(help, Lang.T("Desatascar", "Unstuck"), () => Resume(MultiplayerRunner.Instance.Actions.RequestUnstuck()));
         AddButton(help, Lang.T("Recargar sala", "Reload room"), () => Resume(MultiplayerRunner.Instance.Actions.RequestReload()));
         _partnersMessage = AddText(page, string.Empty, InfoSize);
