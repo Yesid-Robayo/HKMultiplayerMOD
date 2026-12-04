@@ -267,9 +267,9 @@ internal sealed class SessionMenu : GameStyledMenu {
         var page = NewPage(SkinPage);
         // Tres bloques separados (color, skins, sonido y mensajes): juntos parecían una sola lista apretada
         AddButton(page, Lang.T("Color de la capa", "Cloak color"), () => ShowPage(CloakPage), 36);
-        AddSpace(page, 36);
+        AddSpace(page, 60);
         AddText(page, Lang.T("Skins compatibles con CustomKnight: una carpeta con Knight.png (y, si quiere, los hechizos y el HUD)", "CustomKnight-compatible skins: a folder with Knight.png (and, optionally, the spells and the HUD)"), 30);
-        AddSpace(page, 8);
+        AddSpace(page, 16);
         _skinOption = AddOption(page, Lang.T("Tu skin", "Your skin"), _skinChoices, 0, index => {
             Skins.SelectLocalSkin(index <= 0 || index >= _skinChoices.Length ? string.Empty : _skinChoices[index]);
             Refresh();
@@ -278,8 +278,9 @@ internal sealed class SessionMenu : GameStyledMenu {
             Skins.ShowOthers ? 0 : 1, index => Skins.SetShowOthers(index == 0));
         _skinStatus = AddText(page, string.Empty, 30);
         _skinStatus.GetComponent<LayoutElement>().preferredHeight = 90;
+        AddSpace(page, 10);
         AddButton(page, Lang.T("Abrir la carpeta de skins", "Open skins folder"), Skins.OpenFolder, 36);
-        AddSpace(page, 36);
+        AddSpace(page, 60);
         _reviveVolumeOption = AddOption(page, Lang.T("Volumen de revivir", "Revive volume"), ReviveAudio.VolumeLabels(),
             ReviveAudio.VolumeIndex(), index => SetOptionValue(_reviveVolumeOption, ReviveAudio.SetVolume(index)));
         _quickMessagesOption = AddOption(page, Lang.T("Mensajes rápidos", "Quick messages"), Lang.Labels(new[] { "Sí", "No" }, new[] { "Yes", "No" }),
