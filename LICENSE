@@ -19,19 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-
-This license covers the code of HKMultiplayer. It does not cover:
-
-- Hollow Knight, its code and its assets, which belong to Team Cherry. This
-  repository contains no game files. Like the official Hollow Knight Modding
-  API releases, the release packages include the game's Assembly-CSharp.dll
-  and TeamCherry.Localization.dll already patched by the Modding API; they
-  remain the property of Team Cherry.
-- The third-party components listed in THIRD_PARTY_NOTICES.txt, which keep
-  their own licenses (including the Hollow Knight Modding API in modding-api/,
-  under modding-api/LICENSE).
-
-HKMultiplayer is an unofficial fan project. It is not affiliated with, endorsed
-by or sponsored by Team Cherry.
