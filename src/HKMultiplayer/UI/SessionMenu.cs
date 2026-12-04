@@ -138,6 +138,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private readonly StringBuilder _gear = new();
     private readonly MenuButton[] _partnerButtons = new MenuButton[MaxPartnerRows];
     private readonly MenuButton[] _goToButtons = new MenuButton[MaxPartnerRows];
+    private readonly MenuButton[] _duelButtons = new MenuButton[MaxPartnerRows];
     private readonly GameObject[] _partnerRows = new GameObject[MaxPartnerRows];
 
     /// <summary>«Expulsar» de cada fila (solo el host) y la fila que espera la segunda pulsación para confirmar.</summary>
@@ -516,6 +517,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             _partnerRows[i] = AddMenuRow(partners, $"Compañero {i + 1}");
             _partnerButtons[i] = AddButton(_partnerRows[i], Lang.T("Dar geo", "Give geo"), () => GiveGeo(row));
             _goToButtons[i] = AddButton(_partnerRows[i], Lang.T("Ir con", "Go to"), () => GoTo(row));
+            _duelButtons[i] = AddButton(_partnerRows[i], Lang.T("Duelo", "Duel"), () => Duel(row));
             _kickButtons[i] = AddButton(_partnerRows[i], Lang.T("Expulsar", "Kick"), () => Kick(row));
         }
 
@@ -592,6 +594,9 @@ internal sealed class SessionMenu : GameStyledMenu {
 
     /// <summary>Ir junto a ese compañero al quitar la pausa (si el host lo permite).</summary>
     private void GoTo(int row) => Resume(MultiplayerRunner.Instance.Travel.Request(_partnerIds[row]));
+
+    /// <summary>Duelo con ese compañero: retarlo, aceptar su reto o terminarlo (y se vuelve al juego).</summary>
+    private void Duel(int row) => Resume(MultiplayerRunner.Instance.Duel.Press(_partnerIds[row]));
 
     /// <summary>Si la acción se aceptó, vuelve al juego (se hace al quitar la pausa); si no, dice por qué.</summary>
     private void Resume(string error) {
@@ -886,6 +891,7 @@ internal sealed class SessionMenu : GameStyledMenu {
                 SetButtonEnabled(_partnerButtons[row], HostSettings.Current.AllowGeoGifts);
                 SetButtonText(_goToButtons[row], Lang.F("Ir con {0}", "Go to {0}", member.Name));
                 SetButtonEnabled(_goToButtons[row], HostSettings.Current.AllowPartnerTravel);
+                SetButtonText(_duelButtons[row], MultiplayerRunner.Instance?.Duel.ButtonText(member.Id) ?? Lang.T("Duelo", "Duel"));
                 _kickButtons[row].gameObject.SetActive(MultiplayerRunner.Instance?.Session?.IsHost == true);
                 row++;
             }
@@ -899,6 +905,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             _partnerRows[row].SetActive(true);
             SetButtonText(_partnerButtons[row], $"Dar geo a Prueba{fake}");
             SetButtonText(_goToButtons[row], $"Ir con Prueba{fake}");
+            SetButtonText(_duelButtons[row], Lang.T("Duelo", "Duel"));
             _kickButtons[row].gameObject.SetActive(session.IsHost);
         }
 

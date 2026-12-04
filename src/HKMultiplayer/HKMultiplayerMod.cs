@@ -29,6 +29,12 @@ public sealed class HKMultiplayerMod : Mod, IGlobalSettings<GlobalSettings> {
 
     public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects) {
         Util.Log.Info($"Iniciando HKMultiplayer {Version}");
+        try {
+            Util.GameLinkAudit.Report();
+        } catch (System.Exception e) {
+            Util.Log.Error($"Enlaces con el juego: no se pudieron comprobar: {e}");
+        }
+
         if (!Game.World.WorldSync.IsValidKey(Settings.PlayerKey)) {
             Settings.PlayerKey = Game.World.WorldSync.NewKey();
             SaveGlobalSettings();

@@ -21,6 +21,12 @@ release notes.
   (players, partners, settings) aligned to the left so they're easy to scan. Each setting is a button showing its value that changes when you press it, and the game
   settings are grouped (health and difficulty, falling and reviving, screen, map, travel and game). *Skin & sound* is now
   *Your knight*.
+- **Friendly duel:** challenge a partner in your room from *Pause › Multiplayer › Partners* with their **Duel**
+  button; they accept in the same place. During the duel each player's nail and spells take one mask from the other.
+  Nobody goes down or dies: whoever would drop to zero loses, and when it ends everyone gets back the masks they lost.
+  It also ends if you split up, if one of you goes down to something else or if either of you presses **End duel**. It
+  isn't available in Godhome fights. While it lasts, a sign at the top of the screen says so (and so does a pending
+  challenge, with the seconds left).
 - **Chat opens with Enter**, like in most games, instead of T, which the game uses.
 - **Warning when someone joins as a new character:** if a player joins a world that already has saved characters and
   starts from scratch (usually because they changed PC, reinstalled the game or deleted its data folder), the host sees a
@@ -29,6 +35,8 @@ release notes.
   (which enemies are alive, levers, walls, chests and the story progress). If something differs for a few seconds, the
   host writes which item it is in the log, so a problem can be tracked down from a report. It only writes to the log: it
   doesn't change your game or add anything on screen.
+- **The log says if something from the game is missing:** on startup the mod checks that the game has everything it
+  uses and, if something is missing (for example after a game update), writes its name to the log.
 - **More reliable enemies when people switch rooms:** when control of an enemy changes hands several times in a row
   (people entering and leaving the room mid-fight), an old message arriving late can no longer hand the enemy back to
   someone who already left.

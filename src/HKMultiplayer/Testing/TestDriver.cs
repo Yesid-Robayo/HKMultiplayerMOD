@@ -726,6 +726,15 @@ internal sealed class TestDriver : MonoBehaviour {
                 HKMultiplayer.UI.SessionMenu.TestExtraPlayers = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 0;
                 Log.Info($"{Tag}menufake {HKMultiplayer.UI.SessionMenu.TestExtraPlayers}");
                 break;
+            case "duel":
+                // duel [id|decline]: pulsa el botón del duelo de ese compañero (retar, aceptar o terminar), rechaza el reto
+                // pendiente o, sin nada, solo describe el duelo
+                var duelArg = args.Length > 1 ? args[1] : string.Empty;
+                var duelResult = duelArg == "decline" ? runner.Duel.DeclineInvite()
+                    : ushort.TryParse(duelArg, out var duelPartner) ? runner.Duel.Press(duelPartner)
+                    : null;
+                Log.Info($"{Tag}duel {duelArg} {duelResult ?? "ok"} {runner.Duel.Describe()}");
+                break;
             case "colors":
                 // colors <color|normal> [tono -2..2]: color propio de la capa (p. ej. green -1)
                 HKMultiplayer.Game.Features.KnightColors.SetLocal(new HKMultiplayer.Settings.KnightColor {

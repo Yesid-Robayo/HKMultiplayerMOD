@@ -20,6 +20,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   y las listas (jugadores, compañeros, ajustes) alineadas a la izquierda para que se lean de un vistazo. Cada ajuste es un botón con su valor que cambia al pulsarlo, y los ajustes de la
   partida van por grupos (vida y dificultad, caer y revivir, pantalla, mapa, viajes y partida). *Skin y sonido* pasa a
   llamarse *Tu caballero*.
+- **Duelo amistoso:** reta a un compañero de tu sala desde *Pausa › Multijugador › Compañeros* con su botón **Duelo**;
+  él acepta en el mismo sitio. Durante el duelo, el aguijón y los hechizos de cada uno le quitan una máscara al otro.
+  Nadie cae ni muere: pierde quien se quedaría a cero, y al acabar cada uno recupera las máscaras que perdió. Termina
+  también si se separan, si uno cae por otra cosa o si cualquiera pulsa **Terminar duelo**. No se puede en las peleas
+  de la Ciudad de los dioses. Mientras dura, un letrero arriba en el centro lo recuerda (y también un reto sin
+  contestar, con los segundos que le quedan).
 - **El chat se abre con Enter**, como en la mayoría de juegos, en lugar de la T, que la usa el juego.
 - **Aviso si alguien entra como personaje nuevo:** si un jugador entra en un mundo que ya tiene personajes guardados y
   empieza de cero (casi siempre porque cambió de PC, reinstaló el juego o borró su carpeta de datos), el host ve un
@@ -28,6 +34,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   (qué enemigos siguen vivos, palancas, muros, cofres y el progreso de la historia). Si algo difiere durante unos
   segundos, el anfitrión apunta en el registro qué elemento es, para poder rastrear un problema a partir de un reporte.
   Solo escribe en el registro: no cambia tu partida ni muestra nada en pantalla.
+- **El registro avisa si falta algo del juego:** al arrancar, el mod comprueba que el juego tiene todo lo que usa y,
+  si falta algo (por ejemplo, tras una actualización del juego), lo escribe en el registro con su nombre.
 - **Enemigos más fiables al cambiar de sala:** cuando quien controla a un enemigo cambia varias veces seguidas (gente
   entrando y saliendo de la sala en plena pelea), un aviso viejo que llegaba tarde ya no puede devolver el enemigo a
   quien ya se fue.

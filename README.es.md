@@ -73,8 +73,8 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   hablar solo se va para quien habló con él.
 - **Color de la capa**: cada uno elige el suyo para reconocerse en combate.
 - **Skins**: compatibles con CustomKnight; los demás ven la tuya aunque no la tengan.
-- **Panel en pausa**: ajustes del host, vida de los compañeros, dar geo, ir con un compañero, desatascarse y recargar
-  la sala.
+- **Panel en pausa**: ajustes del host, vida de los compañeros, dar geo, ir con un compañero, duelo amistoso,
+  desatascarse y recargar la sala.
 - **Idiomas**: el mod sale en el idioma del juego, en sus 11: español, inglés, francés, alemán, italiano, portugués,
   ruso, chino simplificado y tradicional, japonés y coreano. Cambiar el idioma en las opciones cambia también los menús
   del mod.
@@ -255,6 +255,11 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   muescas y los amuletos que lleva, **dar geo**, **ir con él** (apareces a su lado, también en otra sala),
   **desatascarse** (al último suelo seguro) y **recargar la sala**. El host puede además **expulsar** a un jugador
   (pulsando dos veces): ya no puede volver a esa partida.
+- **Duelo amistoso**: el botón **Duelo** de un compañero de tu sala lo reta, y él acepta con el mismo botón
+  (*Aceptar duelo*). Cada golpe de aguijón o hechizo le quita una máscara al otro. Nadie cae ni muere: pierde quien se
+  quedaría a cero, y al acabar cada uno recupera las máscaras que perdió. Termina con **Terminar duelo**, si se
+  separan o si uno cae por otra cosa. No se puede en las peleas de la Ciudad de los dioses. Mientras dura, un letrero
+  arriba en el centro lo recuerda.
 - **Mensajes rápidos**: teclas **1** a **4** en el teclado. En el mando, pulsa **L3 o R3** (hundir un stick) y después
   inclina el **stick derecho** antes de 2 segundos, así nunca salen sin querer; volver a pulsar L3 o R3 cancela.
   1 o arriba, «¡Aquí!», marca tu sitio; 2 o derecha, «¡A por él!», marca el enemigo más cercano (la marca lo

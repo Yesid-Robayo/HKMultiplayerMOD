@@ -473,7 +473,8 @@ internal sealed class Revive {
     private static int ScaleDamage(int damage, int hazardType, out float carry) {
         var multiplier = HostSettings.Current.DamageTaken;
         carry = _damageCarry;
-        if (damage <= 0 || hazardType > 1 || Mathf.Approximately(multiplier, 1f)) {
+        // Los golpes del duelo amistoso son siempre de una máscara
+        if (damage <= 0 || hazardType > 1 || FriendlyDuel.HitInProgress || Mathf.Approximately(multiplier, 1f)) {
             return damage;
         }
 

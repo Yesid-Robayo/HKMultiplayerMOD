@@ -73,7 +73,8 @@ API.
   talking only leaves for whoever talked to them.
 - **Cloak color**: everyone picks their own so you can tell each other apart in a fight.
 - **Skins**: CustomKnight-compatible; others see yours even if they don't have it.
-- **Pause panel**: host settings, your partners' health, give geo, go to a partner, unstuck and reload the room.
+- **Pause panel**: host settings, your partners' health, give geo, go to a partner, friendly duel, unstuck and reload
+  the room.
 - **Languages**: the mod follows the game's language, in all 11 of them: English, Spanish, French, German, Italian,
   Portuguese, Russian, Simplified and Traditional Chinese, Japanese and Korean. Changing the language in the options
   changes the mod's menus too.
@@ -254,6 +255,11 @@ API.
   equipped charms, **give geo**, **go to** them (you appear next to them, even in another room), **unstuck** (back to
   the last safe ground) and **reload the room**. The host can also **kick** a player (press twice): they can't rejoin
   that game.
+- **Friendly duel**: a partner's **Duel** button challenges them if they're in your room, and they accept with the
+  same button (*Accept duel*). Each nail or spell hit takes one mask from the other. Nobody goes down or dies: whoever
+  would drop to zero loses, and when it ends everyone gets back the masks they lost. It ends with **End duel**, if you
+  split up or if one of you goes down to something else. It isn't available in Godhome fights. While it lasts, a sign
+  at the top of the screen says so.
 - **Quick messages**: keys **1** to **4** on the keyboard. On a controller, press **L3 or R3** (click a stick in) and
   then tilt the **right stick** within 2 seconds, so they're never sent by accident; pressing L3 or R3 again cancels.
   1 or up, "Over here!", marks your spot; 2 or right, "Get it!", marks the nearest enemy (the mark follows it);

@@ -113,6 +113,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Color de la capa: el propio y el de los demás.</summary>
     public Features.KnightColors Colors { get; } = new();
 
+    /// <summary>Duelo amistoso entre dos compañeros que lo aceptan.</summary>
+    public Features.FriendlyDuel Duel { get; } = new();
+
     /// <summary>Compañeros en el mapa abierto.</summary>
     public Features.PartnerMap PartnerMap { get; } = new();
 
@@ -350,6 +353,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Progress.Update();
         Skins.Update();
         Colors.Update();
+        Safely(() => { Duel.Update(); }, "Duel.Update");
         if (Session != null) {
             Features.HostSettings.Current.Update();
             Actions.Update();
@@ -517,7 +521,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     private static bool InStagTravel() => GameManager.instance != null && GameManager.instance.sceneName == StagTravelScene;
 
     /// <summary>Sala en la que se está jugando, o vacía (menú, cinemática, cargando).</summary>
-    private static string CurrentScene() {
+    internal static string CurrentScene() {
         var gm = GameManager.instance;
         if (gm == null || HeroController.instance == null || !gm.IsGameplayScene()) {
             return string.Empty;
@@ -939,6 +943,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { PartyAbilities.Detach(); }, "PartyAbilities.Detach");
         Safely(() => { Skins.Detach(); }, "Skins.Detach");
         Safely(() => { Colors.Detach(); }, "Colors.Detach");
+        Safely(() => { Duel.Detach(); }, "Duel.Detach");
         Safely(() => { Grimmchild.Detach(); }, "Grimmchild.Detach");
         Safely(() => { Stag.Detach(); }, "Stag.Detach");
         Safely(() => { DreamGateTravel.Detach(); }, "DreamGateTravel.Detach");
@@ -1111,6 +1116,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Scene.ScenePaths.RememberLoaded();
         Skins.Attach(session, Players);
         Colors.Attach(session);
+        Duel.Attach(session, Players, Revive);
         PartnerMap.Attach(session, Revive);
         QuickChat.Attach(session, Enemies);
         Chat.Attach(session);
