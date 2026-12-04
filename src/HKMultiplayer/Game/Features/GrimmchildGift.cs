@@ -65,12 +65,32 @@ internal sealed class GrimmchildGift {
         }
 
         var has = pd.GetBool(GotCharm) ? 1 : 0;
-        // Al entrar en el mundo: si alguien ya lo recibió (el nivel es del mundo) y este personaje no lo tiene (entró
-        // después o no estaba conectado entonces), se le da. Antes se quedaba sin él con la Compañía ya empezada
-        if (_had == -1 && has == 0 && pd.GetInt("grimmChildLevel") >= 1 && World.CoopSaves.ActiveWorld != null) {
-            Grant(pd);
-            Log.Info("Grimmchild: el mundo ya lo tenía, se da también a este personaje");
-            return;
+        if (_had == -1 && World.CoopSaves.ActiveWorld != null) {
+            // Hasta la 0.52.0 se daba a todos al entrar, porque una partida nueva ya empieza con grimmChildLevel = 1. Sin
+            // el Farol de la Pesadilla encendido nadie pudo recibirlo de verdad: a quien lo tiene así (y no habló con
+            // Grimm) se le quita
+            if (has == 1 && !pd.GetBool("nightmareLanternLit") && !pd.GetBool("metGrimm")) {
+                Revoke(pd);
+                Log.Info("Grimmchild: se quita a este personaje, que lo tenía sin haber encendido el Farol de la Pesadilla");
+                _had = 0;
+                return;
+            }
+
+            // Quien lo recibió bien de un compañero con la 0.52.0 o antes se queda sin hasCharm: se le pone, o sin otro
+            // amuleto no ve la página de amuletos
+            if (has == 1 && !pd.GetBool("hasCharm")) {
+                pd.SetBool("hasCharm", true);
+                Log.Info("Grimmchild: este personaje lo tenía sin la página de amuletos, se le abre");
+            }
+
+            // Si la Compañía ya pasó de la primera fase (alguien entregó llamas: el nivel es del mundo) y este personaje
+            // no lo tiene (entró después o no estaba conectado), se le da. En la primera fase basta con hablar con Grimm,
+            // que se lo da a quien no lo conoce (metGrimm es de cada personaje)
+            if (has == 0 && pd.GetInt("grimmChildLevel") >= 2) {
+                Grant(pd);
+                Log.Info("Grimmchild: el mundo ya lo tenía, se da también a este personaje");
+                return;
+            }
         }
 
         if (_had == 0 && has == 1 && _session.CanSend) {
@@ -86,6 +106,8 @@ internal sealed class GrimmchildGift {
     private void Grant(PlayerData pd) {
         pd.SetBool(GotCharm, true);
         pd.SetBool("newCharm_40", true);
+        // Como hace Grimm al darlo: sin esto, quien no tenía otro amuleto no ve la página de amuletos del inventario
+        pd.SetBool("hasCharm", true);
         if (pd.GetInt("grimmChildLevel") < 1) {
             pd.SetInt("grimmChildLevel", 1);
         }
@@ -93,6 +115,27 @@ internal sealed class GrimmchildGift {
         pd.CountCharms();
         // Así este PC no lo vuelve a avisar como recibido por su cuenta
         _had = 1;
+    }
+
+    /// <summary>Quita el Grimmchild dado por error (y lo desequipa si lo llevaba). hasCharm no se toca.</summary>
+    private static void Revoke(PlayerData pd) {
+        pd.SetBool(GotCharm, false);
+        pd.SetBool("newCharm_40", false);
+        if (pd.GetBool("equippedCharm_40")) {
+            pd.SetBool("equippedCharm_40", false);
+            pd.UnequipCharm(GrimmchildCharm);
+            pd.CalculateNotchesUsed();
+            // Como al cambiar de amuletos en un banco: el compañero de Grimmchild desaparece
+            var hero = HeroController.instance;
+            if (hero != null) {
+                hero.CharmUpdate();
+            }
+
+            PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK");
+            PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK");
+        }
+
+        pd.CountCharms();
     }
 
     private void OnGift(SessionPlayer from, PacketReader reader) {

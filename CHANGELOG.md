@@ -9,6 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.52.1 (not released yet)
+
+- **Grimmchild no longer appears at the start:** every player who joined a world got the Grimmchild charm right away,
+  before lighting the Nightmare Lantern. Whoever has it that way loses it when entering the world (if equipped, it's
+  unequipped). It's still given to partners once someone receives it from Grimm.
+- **Charm page:** a player who got Grimmchild from a partner, with no other charm, now sees the charm page in the
+  inventory (also whoever already had it that way, when entering the world).
+
 ## 0.52.0
 
 - **Cloak color:** every player can pick their cloak color in *Pause › Multiplayer › Your knight*, so the

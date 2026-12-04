@@ -9,6 +9,14 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.52.1 (sin publicar todavía)
+
+- **Grimmchild ya no aparece al empezar:** todo jugador que entraba a un mundo recibía el amuleto Grimmchild nada más
+  llegar, antes de encender el Farol de la Pesadilla. A quien lo tenga así se le quita al entrar al mundo (si lo llevaba
+  equipado, se desequipa). Se sigue dando a los compañeros cuando alguien lo recibe de Grimm.
+- **Página de amuletos:** quien recibía Grimmchild de un compañero, sin tener otro amuleto, ahora ve la página de
+  amuletos del inventario (también quien ya lo tenía así, al entrar al mundo).
+
 ## 0.52.0
 
 - **Color de la capa:** cada jugador puede elegir el color de su capa en *Pausa › Multijugador › Tu caballero*, para que los caballeros no se confundan en combate. Hay 15 colores, cada uno con cinco tonos, de muy
