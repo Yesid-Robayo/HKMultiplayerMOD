@@ -298,6 +298,28 @@ internal sealed class WorldSync {
         var data = Compress(json.ToString(Formatting.None));
         _session.SendLargeTo(target, LargeWorld, data);
         Log.Info($"Mundo enviado a {target.Name} ({data.Length / 1024} KB, personaje {(character != null ? "guardado" : "nuevo")})");
+        if (character == null) {
+            WarnNewCharacter(target, world);
+        }
+    }
+
+    /// <summary>
+    /// Alguien entra como personaje nuevo en un mundo que ya tiene personajes: suele ser un jugador de antes con otra
+    /// clave (otro PC, el juego reinstalado o la carpeta de datos borrada), que empieza de cero sin saberlo (issue #33).
+    /// Se avisa al host en pantalla y en el registro; su personaje anterior sigue guardado en el mundo.
+    /// </summary>
+    private static void WarnNewCharacter(SessionPlayer target, CoopWorldInfo world) {
+        // El recién creado aún no está guardado: los que hay son de otros jugadores (o de él con otra clave)
+        var saved = WorldStore.CharacterCount(world.Id);
+        if (saved == 0) {
+            return;
+        }
+
+        Log.Warn($"{target.Name} entra como personaje nuevo en un mundo con {saved} personaje(s) guardado(s): si ya jugaba " +
+                 "aquí con otra clave (otro PC o el juego reinstalado), el anterior sigue en la carpeta players del mundo");
+        Notice.Show(Lang.F("{0} entra como personaje nuevo. Si ya había jugado en este mundo desde otro PC o con el juego reinstalado, su personaje anterior sigue guardado.",
+            "{0} joins as a new character. If they already played in this world from another PC or after reinstalling the game, their old character is still saved.",
+            target.Name), 10f);
     }
 
     private void ReceiveCharacter(SessionPlayer from, byte[] data) {

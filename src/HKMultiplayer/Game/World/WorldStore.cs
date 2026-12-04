@@ -410,6 +410,16 @@ public static class WorldStore {
         SafeFile.Write(path, character.ToString(Formatting.None));
     }
 
+    /// <summary>Cuántos personajes hay guardados en un mundo (0 si no se puede leer la carpeta).</summary>
+    public static int CharacterCount(string worldId) {
+        try {
+            var players = Path.Combine(Path.Combine(Root, worldId), "players");
+            return Directory.Exists(players) ? Directory.GetFiles(players, "*.json").Length : 0;
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            return 0;
+        }
+    }
+
     /// <summary>La clave ya viene validada (solo hexadecimal): no puede salirse de la carpeta del mundo.</summary>
     private static string CharacterPath(string worldId, string playerKey) =>
         Path.Combine(Path.Combine(Path.Combine(Root, worldId), "players"), playerKey + ".json");
