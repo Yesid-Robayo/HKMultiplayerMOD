@@ -169,12 +169,16 @@ Coop worlds are separate from the game's 4 normal save slots, which are not touc
 characters are saved inside the host's world.
 
 
-7. SKINS
---------
+7. CLOAK COLOR AND SKINS
+------------------------
 
-Compatible with CustomKnight. Put each skin (a folder with Knight.png) in
+So that in a fight everyone knows which knight is theirs. In Pause > Multiplayer >
+Your knight, press "Cloak color" to pick a color and "Shade" to make it darker or
+lighter. Everyone sees it; the mask stays as in the game.
+
+Skins: compatible with CustomKnight. Put each skin (a folder with Knight.png) in
   <game folder>\hollow_knight_Data\Managed\Mods\HKMultiplayer\Skins
-and pick it in Pause > Multiplayer > Skin. Other players see it even if they don't have it:
+and pick it with "Your skin" in the same menu. Other players see it even if they don't have it:
 they get it automatically when they join (a large skin takes a few seconds the
 first time; then it's kept in Mods\HKMultiplayer\SkinCache).
 

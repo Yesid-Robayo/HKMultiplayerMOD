@@ -119,7 +119,8 @@ API.
   character. *Esc* in the main menu cancels it.
 - **On-screen notices**: the game code, who joins and leaves, disconnections and fight waits.
 - **Pause panel** (*Pause › Multiplayer*): connected players with their ping, the code, the IP and close or leave the
-  game; *Game settings*, *Partners* and *Skin*.
+  game; *Partners*, *Your knight* (cloak color, skin, revive volume and quick messages) and *Game settings*. Each
+  setting is a button showing its value that changes when you press it.
 
 </details>
 
@@ -456,7 +457,8 @@ Knight/`). It contains the player names of the game, but not your PC's or Window
 ## Game settings
 
 The host sets them in *Pause › Multiplayer › Game settings*; they are saved with each world and guests see them right
-away without being able to change them.
+away without being able to change them. They're grouped: health and difficulty, falling and reviving, screen, map,
+travel and game.
 
 | Setting | Values | Default |
 |---|---|---|

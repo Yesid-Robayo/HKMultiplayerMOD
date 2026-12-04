@@ -79,8 +79,9 @@ Tu personaje se guarda en el mundo del host. Si vuelves a entrar en ese mundo, l
 Mundos coop (en el Mac del host), una carpeta por mundo:
   ~/Library/Application Support/unity.Team Cherry.Hollow Knight/HKMultiplayer/Mundos
 
-Skins (compatibles con CustomKnight, una carpeta con Knight.png cada una): en Pausa >
-Multijugador > Skin > "Abrir la carpeta de skins".
+Color de la capa y skins: en Pausa > Multijugador > Tu caballero. "Color de la capa" y "Tono" cambian
+el color de tu capa (lo ven todos). Skins compatibles con CustomKnight, una carpeta con Knight.png
+cada una: "Abrir la carpeta de skins" y luego "Tu skin".
 
 
 5. DESINSTALAR

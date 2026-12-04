@@ -171,12 +171,16 @@ Los mundos coop van aparte de las 4 partidas normales del juego, que no se tocan
 de los invitados se guardan dentro del mundo del host.
 
 
-7. SKINS
---------
+7. COLOR DE LA CAPA Y SKINS
+---------------------------
 
-Compatibles con CustomKnight. Pon cada skin (una carpeta con Knight.png) en
+Para que en combate cada uno sepa cuál es su caballero. En Pausa > Multijugador >
+Tu caballero, pulsa "Color de la capa" para elegir un color y "Tono" para hacerlo
+más oscuro o más claro. Lo ven todos; la máscara queda como en el juego.
+
+Skins: compatibles con CustomKnight. Pon cada skin (una carpeta con Knight.png) en
   <carpeta del juego>\hollow_knight_Data\Managed\Mods\HKMultiplayer\Skins
-y elígela en Pausa > Multijugador > Skin. Los demás la ven aunque no la tengan:
+y elígela con "Tu skin" en el mismo menú. Los demás la ven aunque no la tengan:
 la reciben solos al entrar a la partida (una skin grande tarda unos segundos la
 primera vez; después queda guardada en Mods\HKMultiplayer\SkinCache).
 

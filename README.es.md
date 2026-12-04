@@ -118,7 +118,8 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   en el menú principal lo cancela.
 - **Avisos** en pantalla: código de la partida, quién entra y sale, desconexiones y esperas de combate.
 - **Panel en pausa** (*Pausa › Multijugador*): jugadores conectados con su ping, código, IP y cerrar o salir de la
-  partida; *Ajustes de la partida*, *Compañeros* y *Skin*.
+  partida; *Compañeros*, *Tu caballero* (color de la capa, skin, volumen de revivir y mensajes rápidos) y *Ajustes de
+  la partida*. Cada ajuste es un botón con su valor que cambia al pulsarlo.
 
 </details>
 
@@ -460,7 +461,7 @@ Knight/`). Lleva los nombres de jugador de la partida, pero no el de tu PC ni el
 ## Ajustes de la partida
 
 Los decide el host en *Pausa › Multijugador › Ajustes de la partida*, se guardan en cada mundo y los invitados los ven
-al momento sin poder cambiarlos.
+al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y revivir, pantalla, mapa, viajes y partida.
 
 | Ajuste | Valores | Por defecto |
 |---|---|---|

@@ -75,8 +75,9 @@ Your character is saved in the host's world. If you join that world again, you g
 Coop worlds (on the host's Mac), one folder per world:
   ~/Library/Application Support/unity.Team Cherry.Hollow Knight/HKMultiplayer/Mundos
 
-Skins (CustomKnight compatible, a folder with Knight.png each) go in Pause > Multiplayer > Skin >
-"Open skins folder".
+Cloak color and skins: in Pause > Multiplayer > Your knight. "Cloak color" and "Shade" change your
+cloak color (everyone sees it). Skins are CustomKnight compatible, a folder with Knight.png each:
+"Open skins folder" and then "Your skin".
 
 
 5. UNINSTALL

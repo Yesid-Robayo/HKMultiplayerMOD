@@ -119,7 +119,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Mensajes rápidos y marcas para el compañero.</summary>
     public Features.QuickChat QuickChat { get; } = new();
 
-    /// <summary>Chat de texto (tecla T).</summary>
+    /// <summary>Chat de texto (se abre con Enter).</summary>
     public Features.PartyChat Chat { get; } = new();
 
     /// <summary>Las marcas del mapa de cada jugador, también en el de los demás.</summary>
