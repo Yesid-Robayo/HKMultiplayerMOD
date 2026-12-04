@@ -127,7 +127,7 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             });
         UpdateCheck.Changed += RefreshUpdate;
         RefreshUpdate();
-        // De este PC: también se cambia en la pausa, en «Skin y sonido»
+        // De este PC: también se cambia en la pausa, en «Tu caballero»
         _reviveVolume = AddOption(start, Lang.T("Volumen de revivir", "Revive volume"), ReviveAudio.VolumeLabels(),
             ReviveAudio.VolumeIndex(), index => SetOptionValue(_reviveVolume, ReviveAudio.SetVolume(index)));
         // Quién entra por Steam en las partidas que hosteas (sin Steam, la opción no sale: ver OnPageShowing)

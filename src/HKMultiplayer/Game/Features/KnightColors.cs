@@ -170,7 +170,7 @@ internal static class KnightRecolor {
 }
 
 /// <summary>
-/// Color de la capa elegido por cada jugador (Pausa › Multijugador › Skin y sonido › Color de la capa), para que los
+/// Color de la capa elegido por cada jugador (Pausa › Multijugador › Tu caballero), para que los
 /// compañeros se distingan en combate. Lo ven todos, también el propio en su caballero.
 /// <para>
 /// Red: cada jugador anuncia su paleta al host (<see cref="ColorInfo"/>, 4 bytes) y el host la reparte con el jugador

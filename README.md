@@ -229,7 +229,7 @@ API.
   next to them with full health. If everyone goes down, each player dies normally and guests respawn at the host's bench (host option). If you die where nobody could
   stand next to you (in the air over a pit, on spikes or in acid), your body lies on the last safe ground, where the
   game respawns you after a hazard. While reviving you hear the Focus charge; each player picks its volume in *Pause ›
-  Multiplayer › Skin & sound*.
+  Multiplayer › Your knight*.
 - **Shared shades**: everyone sees their partner's shade and can kill it; its owner gets their geo and soul back even
   in another room.
 - **Partner HUD** at the top right (name, masks, soul and where they are), their masks above their head when their
@@ -244,9 +244,9 @@ API.
 - **Shared dreams**: if one player enters a dream with the Dream Nail, partners in the same room enter too. When you
   win, everyone leaves; whoever falls or dies leaves alone. Dream bosses, the Nightmare King and the Radiance.
 - **Grimmchild**: if one player gets it, the other does too.
-- **Cloak color** (*Pause › Multiplayer › Skin & sound › Cloak color*): a color from the list and a darker or lighter
+- **Cloak color** (*Pause › Multiplayer › Your knight › Cloak color*): a color from the list and a darker or lighter
   shade; everyone sees it, you included, and the mask stays as in the game. If you wear a skin, the skin is shown.
-- **Skins** compatible with CustomKnight (*Pause › Multiplayer › Skin & sound*): body, spells and effects; sent through the
+- **Skins** compatible with CustomKnight (*Pause › Multiplayer › Your knight*): body, spells and effects; sent through the
   mod's own network in the background without delaying hits (the first time; then they're kept in a cache and load
   instantly), and you can turn off seeing other players' skins.
 - **Partners** (*Pause › Multiplayer › Partners*): each partner's health, soul and location, their nail, notches and
@@ -257,7 +257,7 @@ API.
   then tilt the **right stick** within 2 seconds, so they're never sent by accident; pressing L3 or R3 again cancels.
   1 or up, "Over here!", marks your spot; 2 or right, "Get it!", marks the nearest enemy (the mark follows it);
   3 or down, "Help!"; 4 or left, "Wait!". A key or button you bound to a game action doesn't send anything. You can turn them off
-  in *Pause › Multiplayer › Skin & sound › Quick messages* (you still see your partners' messages).
+  in *Pause › Multiplayer › Your knight › Quick messages* (you still see your partners' messages).
 - **Chat**: press **Enter** (or **T**) to type and Enter to send (Esc cancels), also while sitting on a bench. Keyboard only; with a
   controller, use quick messages.
 - **Shared map pins**: with "Shared map" on, the pins each player places on their map also show on their partners'.
@@ -402,9 +402,10 @@ So that in a fight everyone knows which knight is theirs.
 
 ### Cloak color
 
-1. During a game: *Pause › Multiplayer › Skin & sound › Cloak color*.
-2. **Color**: pick one from the list. Each name is written in its own color; *Original* is the game's cloak.
-3. **Shade**: from *Very dark* to *Very light*, for the same color darker or lighter.
+1. During a game: *Pause › Multiplayer › Your knight*.
+2. Press **Cloak color** to go to the next color in the list. Each name is written in its own color; *Original* is the
+   game's cloak.
+3. Press **Shade** for the same color darker or lighter (from *Very dark* to *Very light*).
 4. It shows right away, on your knight and on everyone else's screen, and it's saved for your next games. Only the
    cloak changes: the mask stays as in the game.
 
@@ -417,11 +418,11 @@ It's easiest if everyone picks a different color. If you wear a skin, the others
    Anything missing looks as in the game.
 2. Copy the whole folder into `Mods/HKMultiplayer/Skins/`. The *Open skins folder* button opens it. If you have
    CustomKnight installed, its skins show up in the list too.
-3. Pick it in *Pause › Multiplayer › Skin & sound › Your skin*.
+3. Press *Your skin* in *Pause › Multiplayer › Your knight* until yours shows up.
 4. The others see it even if they don't have it: the mod sends it over its own connection in the background the first
    time (up to 32 MB, PNG images up to 4096×4096) and then it stays saved on their PC. The HUD, geo and soul orb are only
    shown to you.
-5. If you don't want to see the others' skins, set *Show other players' skins* to *No*: you'll see them as the normal
+5. If you don't want to see the others' skins, set *Others' skins* to *No*: you'll see them as the normal
    knight, with the cloak color each one picked.
 
 ---
