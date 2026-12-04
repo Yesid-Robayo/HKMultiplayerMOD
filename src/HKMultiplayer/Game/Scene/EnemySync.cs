@@ -2154,8 +2154,12 @@ internal sealed class EnemySync {
     /// </summary>
     public void CollectDigest(List<DigestEntry> into) {
         foreach (var enemy in _enemies) {
+            // Sin mirar si está "muriendo" (Dying): es una marca de paso que cada PC pone a su ritmo. La cabeza del Falso
+            // Caballero llega a cero en cada golpe del aturdimiento; el dueño se quita la marca a los 0,5 s y la marioneta
+            // la recibe con los efectos y la conserva hasta el siguiente, y su cuerpo nunca muere en su vida. Con ella,
+            // cada combate con él daba avisos falsos. Solo cuentan las muertes, que sí se avisan entre PCs
             if (enemy.Spawned || enemy.Created || enemy.Root == null || enemy.Health == null || enemy.Health.isDead ||
-                enemy.ReportedDead || enemy.Dying || enemy.DiedAt >= 0f) {
+                enemy.ReportedDead || enemy.DiedAt >= 0f) {
                 continue;
             }
 
