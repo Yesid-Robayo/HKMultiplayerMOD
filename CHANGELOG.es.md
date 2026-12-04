@@ -16,8 +16,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Color de la capa:** cada jugador puede elegir el color de su capa en *Pausa › Multijugador › Tu caballero*, para que los caballeros no se confundan en combate. Hay 15 colores, cada uno con cinco tonos, de muy
   oscuro a muy claro; en el menú cada opción se ve en su color. Lo ven todos, también tú, y la máscara queda como en el
   juego. Con una skin puesta se ve la skin. El README tiene una guía corta del color de la capa y las skins.
-- **Menú Multijugador de la pausa reordenado:** todo alineado a la izquierda, con más aire entre bloques y la letra del
-  mismo tamaño en todas las páginas. Cada ajuste es un botón con su valor que cambia al pulsarlo, y los ajustes de la
+- **Menú Multijugador de la pausa reordenado:** más aire entre bloques, la letra del mismo tamaño en todas las páginas
+  y las listas (jugadores, compañeros, ajustes) alineadas a la izquierda para que se lean de un vistazo. Cada ajuste es un botón con su valor que cambia al pulsarlo, y los ajustes de la
   partida van por grupos (vida y dificultad, caer y revivir, pantalla, mapa, viajes y partida). *Skin y sonido* pasa a
   llamarse *Tu caballero*.
 - **El chat se abre con Enter**, como en la mayoría de juegos, en lugar de la T, que la usa el juego.

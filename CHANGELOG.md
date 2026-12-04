@@ -17,8 +17,8 @@ release notes.
   knights don't get mixed up in a fight. There are 15 colors, each with five shades from very dark to very light; in the
   menu every option is shown in its own color. Everyone sees it, you included, and the mask stays as in the game. If you
   wear a skin, the skin is shown. The README has a short guide to the cloak color and skins.
-- **Reorganized pause Multiplayer menu:** everything aligned to the left, with more space between blocks and the same
-  text size on every page. Each setting is a button showing its value that changes when you press it, and the game
+- **Reorganized pause Multiplayer menu:** more space between blocks, the same text size on every page and the lists
+  (players, partners, settings) aligned to the left so they're easy to scan. Each setting is a button showing its value that changes when you press it, and the game
   settings are grouped (health and difficulty, falling and reviving, screen, map, travel and game). *Skin & sound* is now
   *Your knight*.
 - **Chat opens with Enter**, like in most games, instead of T, which the game uses.
