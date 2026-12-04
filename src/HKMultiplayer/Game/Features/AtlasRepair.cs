@@ -294,7 +294,7 @@ internal static class AtlasRepair {
     }
 
     /// <summary>Lee los píxeles de una textura no legible (pasándola por una RenderTexture).</summary>
-    private static Color32[] ReadPixels(Texture texture, int w, int h) {
+    internal static Color32[] ReadPixels(Texture texture, int w, int h) {
         var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         Graphics.Blit(texture, rt);
         var previous = RenderTexture.active;

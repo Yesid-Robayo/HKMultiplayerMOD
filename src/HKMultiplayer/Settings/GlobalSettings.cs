@@ -33,6 +33,12 @@ public sealed class GlobalSettings {
     public bool ShowOthersSkins { get; set; } = true;
 
     /// <summary>
+    /// Color propio de la capa, para que los compañeros se distingan en combate (lo ven todos, también el propio). Sin
+    /// tono, la del juego. Con una skin puesta no se usa: la skin ya distingue.
+    /// </summary>
+    public KnightColor CloakColor { get; set; } = new();
+
+    /// <summary>
     /// Si al abrir el juego se mira en GitHub si hay una versión nueva del mod (una consulta a la lista pública de
     /// versiones, sin datos del jugador).
     /// </summary>
@@ -73,6 +79,21 @@ public sealed class GlobalSettings {
     public const int SteamAccessFriends = 0;
     public const int SteamAccessInvited = 1;
     public const int SteamAccessNobody = 2;
+}
+
+/// <summary>
+/// Color de la capa elegido en el menú: uno de la lista (<c>Game.Features.CloakColors</c>) y un tono más oscuro o más
+/// claro. Se guarda por su nombre y no en RGB para que el menú vuelva a mostrar lo elegido.
+/// </summary>
+public sealed class KnightColor {
+    /// <summary>Color de la lista por su nombre en inglés (red, blue...); vacío = la capa del juego.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Tono: de -2 (muy oscuro) a 2 (muy claro); 0 = el color tal cual.</summary>
+    public int Shade { get; set; }
+
+    /// <summary>Si se usa la capa del juego.</summary>
+    public bool IsOriginal => string.IsNullOrEmpty(Name);
 }
 
 /// <summary>Una partida por IP en la que entró este jugador (ver <see cref="GlobalSettings.RecentGames"/>).</summary>

@@ -9,14 +9,24 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.51.0 (not released yet)
+## 0.52.0 (not released yet)
 
-*Ships with the next published version, together with the next fix; until then, the latest available version is 0.50.0.*
+*Being prepared; until it's published, the latest available version is 0.50.0.*
 
+- **Cloak color:** every player can pick their cloak color in *Pause › Multiplayer › Skin & sound › Cloak color*, so the
+  knights don't get mixed up in a fight. There are 15 colors, each with five shades from very dark to very light; in the
+  menu every option is shown in its own color. Everyone sees it, you included, and the mask stays as in the game. If you
+  wear a skin, the skin is shown. The README has a short guide to the cloak color and skins.
+- **Warning when someone joins as a new character:** if a player joins a world that already has saved characters and
+  starts from scratch (usually because they changed PC, reinstalled the game or deleted its data folder), the host sees a
+  notice. Their old character is still saved in the world.
 - **Out-of-sync detection:** while you play, every PC now quietly checks that the room looks the same for everyone
   (which enemies are alive, levers, walls, chests and the story progress). If something differs for a few seconds, the
   host writes which item it is in the log, so a problem can be tracked down from a report. It only writes to the log: it
   doesn't change your game or add anything on screen.
+- **More reliable enemies when people switch rooms:** when control of an enemy changes hands several times in a row
+  (people entering and leaving the room mid-fight), an old message arriving late can no longer hand the enemy back to
+  someone who already left.
 
 ## 0.50.0
 

@@ -1048,11 +1048,12 @@ internal sealed class Skins {
 
         ApplyShared();
         KeepOrbFull();
-        // Sin skin del mod, el cuerpo propio no se toca (si llevaba una, se quita el bloque una vez): antes se le ponía cada
-        // frame la textura del juego tomada al empezar, también jugando solo, y con CustomKnight no se veían sus cambios
+        // Sin skin del mod ni colores propios, el cuerpo propio no se toca (si llevaba algo, se quita el bloque una vez):
+        // antes se le ponía cada frame la textura del juego tomada al empezar, también jugando solo, y con CustomKnight no
+        // se veían sus cambios
         var heroRenderer = hero.GetComponent<MeshRenderer>();
-        if (_local != null) {
-            ApplyTo(heroRenderer, hero.GetComponent<tk2dSprite>(), _local);
+        if (_local != null || KnightColors.Current?.HasColors(null) == true) {
+            ApplyTo(heroRenderer, hero.GetComponent<tk2dSprite>(), _local, colors: true);
             _localBlockSet = true;
         } else if (_localBlockSet) {
             if (heroRenderer != null) {
@@ -1082,7 +1083,7 @@ internal sealed class Skins {
                        _skins.TryGetValue(worn.Hash, out var known)
                 ? known
                 : null;
-            ApplyTo(avatar.Renderer, avatar.Sprite, skin);
+            ApplyTo(avatar.Renderer, avatar.Sprite, skin, colors: true, owner: player.Id);
             ApplyToEffects(avatar, skin);
         }
     }
@@ -1103,13 +1104,17 @@ internal sealed class Skins {
             }
 
             Skin skin = null;
+            ushort? owner = null;
             if (pair.Key == _session.LocalId) {
                 skin = _local;
-            } else if (ShowOthers && _worn.TryGetValue(pair.Key, out var worn) && worn.Hash.Length > 0) {
-                _skins.TryGetValue(worn.Hash, out skin);
+            } else {
+                owner = pair.Key;
+                if (ShowOthers && _worn.TryGetValue(pair.Key, out var worn) && worn.Hash.Length > 0) {
+                    _skins.TryGetValue(worn.Hash, out skin);
+                }
             }
 
-            ApplyTo(body.Renderer, body.Sprite, skin);
+            ApplyTo(body.Renderer, body.Sprite, skin, colors: true, owner: owner);
         }
     }
 
@@ -1123,7 +1128,7 @@ internal sealed class Skins {
     /// </summary>
     private void ApplyToDeath(HeroController hero) {
         var death = hero.heroDeathPrefab;
-        if (death == null || !death.activeInHierarchy || _local == null) {
+        if (death == null || !death.activeInHierarchy || _local == null && KnightColors.Current?.HasColors(null) != true) {
             return;
         }
 
@@ -1135,7 +1140,7 @@ internal sealed class Skins {
 
         foreach (var sprite in _deathSprites) {
             if (sprite != null && sprite.gameObject.activeInHierarchy) {
-                ApplyTo(sprite.GetComponent<MeshRenderer>(), sprite, _local);
+                ApplyTo(sprite.GetComponent<MeshRenderer>(), sprite, _local, colors: true);
             }
         }
     }
@@ -1190,7 +1195,9 @@ internal sealed class Skins {
     private GameObject _deathRoot;
     private readonly List<tk2dSprite> _deathSprites = new();
 
-    private void ApplyTo(MeshRenderer renderer, tk2dBaseSprite sprite, Skin skin) {
+    /// <param name="colors">Si, sin skin para esa colección, lleva los colores de máscara y capa de su dueño.</param>
+    /// <param name="owner">Dueño del cuerpo para los colores (null = el propio).</param>
+    private void ApplyTo(MeshRenderer renderer, tk2dBaseSprite sprite, Skin skin, bool colors = false, ushort? owner = null) {
         if (renderer == null || sprite == null || renderer.sharedMaterial == null) {
             return;
         }
@@ -1201,12 +1208,21 @@ internal sealed class Skins {
             texture = TextureOf(skin, file, null);
         }
 
-        // Sin skin para esta colección: la original (las compartidas pueden llevar ya la skin propia)
+        // Sin skin para esta colección: la original (las compartidas pueden llevar ya la skin propia), o la recoloreada
+        // si su dueño eligió colores
+        Texture vanilla = null;
         if (texture == null && collection != null) {
-            VanillaTextures.TryGetValue(collection.spriteCollectionName, out texture);
+            VanillaTextures.TryGetValue(collection.spriteCollectionName, out vanilla);
         }
 
-        texture ??= renderer.sharedMaterial.mainTexture;
+        if (texture == null) {
+            vanilla ??= renderer.sharedMaterial.mainTexture;
+            if (colors && collection != null) {
+                texture = KnightColors.Current?.TextureFor(owner, collection.spriteCollectionName, vanilla);
+            }
+
+            texture ??= vanilla;
+        }
         if (texture == null) {
             return;
         }

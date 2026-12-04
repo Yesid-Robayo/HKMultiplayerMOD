@@ -29,6 +29,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private const int PartnersPage = 4;
     private const int SkinPage = 5;
     private const int ReportPage = 6;
+    private const int CloakPage = 7;
 
     /// <summary>
     /// Ajustes de la primera página (dificultad y revivir: 10); el resto (pantalla y permisos: 9) va en la segunda. Así
@@ -94,6 +95,8 @@ internal sealed class SessionMenu : GameStyledMenu {
     private MenuOptionHorizontal _showSkinsOption;
     private MenuOptionHorizontal _reviveVolumeOption;
     private MenuOptionHorizontal _quickMessagesOption;
+    private MenuOptionHorizontal _cloakColor;
+    private MenuOptionHorizontal _cloakShade;
     private Text _skinStatus;
     private string[] _skinChoices = { "Normal" };
 
@@ -252,6 +255,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         BuildSettingsPages();
         BuildPartnersPage();
         BuildSkinPage();
+        BuildCloakPage();
         ShowPage(MainPage, instant: true);
     }
 
@@ -261,7 +265,11 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// </summary>
     private void BuildSkinPage() {
         var page = NewPage(SkinPage);
+        // Tres bloques separados (color, skins, sonido y mensajes): juntos parecían una sola lista apretada
+        AddButton(page, Lang.T("Color de la capa", "Cloak color"), () => ShowPage(CloakPage), 36);
+        AddSpace(page, 36);
         AddText(page, Lang.T("Skins compatibles con CustomKnight: una carpeta con Knight.png (y, si quiere, los hechizos y el HUD)", "CustomKnight-compatible skins: a folder with Knight.png (and, optionally, the spells and the HUD)"), 30);
+        AddSpace(page, 8);
         _skinOption = AddOption(page, Lang.T("Tu skin", "Your skin"), _skinChoices, 0, index => {
             Skins.SelectLocalSkin(index <= 0 || index >= _skinChoices.Length ? string.Empty : _skinChoices[index]);
             Refresh();
@@ -269,14 +277,101 @@ internal sealed class SessionMenu : GameStyledMenu {
         _showSkinsOption = AddOption(page, Lang.T("Ver las skins de los demás", "Show other players' skins"), Lang.Labels(new[] { "Sí", "No" }, new[] { "Yes", "No" }),
             Skins.ShowOthers ? 0 : 1, index => Skins.SetShowOthers(index == 0));
         _skinStatus = AddText(page, string.Empty, 30);
-        _skinStatus.GetComponent<LayoutElement>().preferredHeight = 120;
-        AddSpace(page, 6);
+        _skinStatus.GetComponent<LayoutElement>().preferredHeight = 90;
         AddButton(page, Lang.T("Abrir la carpeta de skins", "Open skins folder"), Skins.OpenFolder, 36);
-        AddSpace(page, 6);
+        AddSpace(page, 36);
         _reviveVolumeOption = AddOption(page, Lang.T("Volumen de revivir", "Revive volume"), ReviveAudio.VolumeLabels(),
             ReviveAudio.VolumeIndex(), index => SetOptionValue(_reviveVolumeOption, ReviveAudio.SetVolume(index)));
         _quickMessagesOption = AddOption(page, Lang.T("Mensajes rápidos", "Quick messages"), Lang.Labels(new[] { "Sí", "No" }, new[] { "Yes", "No" }),
             QuickChat.Enabled ? 0 : 1, index => QuickChat.SetEnabled(index == 0));
+    }
+
+    /// <summary>
+    /// Color de la capa propia (lo ven todos): uno de la lista y su tono, más oscuro o más claro. Cada valor va escrito en
+    /// el color que saldría, para verlo antes de elegirlo. La lista empieza por «Original» (la capa del juego).
+    /// </summary>
+    private void BuildCloakPage() {
+        var page = NewPage(CloakPage);
+        AddText(page, Lang.T("El color de tu capa lo ven todos: así cada uno se reconoce en combate. Con una skin puesta se ve la skin.",
+            "Everyone sees your cloak color, so you can tell each other apart in a fight. If you wear a skin, the skin is shown instead."), 30);
+        AddSpace(page, 24);
+        var color = LocalCloak();
+        _cloakColor = AddOption(page, Lang.T("Color", "Color"), ColorLabels(color), CloakColors.IndexOf(color.Name) + 1,
+            index => ChangeCloak(c => c.Name = index <= 0 || index > CloakColors.All.Length ? string.Empty : CloakColors.All[index - 1].Id));
+        _cloakShade = AddOption(page, Lang.T("Tono", "Shade"), ShadeLabels(color), color.Shade - CloakColors.MinShade,
+            index => ChangeCloak(c => c.Shade = index + CloakColors.MinShade));
+        RefreshCloak();
+    }
+
+    private static Settings.KnightColor LocalCloak() => HKMultiplayerMod.Settings.CloakColor ?? new Settings.KnightColor();
+
+    private void ChangeCloak(Action<Settings.KnightColor> change) {
+        var current = LocalCloak();
+        var color = new Settings.KnightColor { Name = current.Name, Shade = current.Shade };
+        change(color);
+        KnightColors.SetLocal(color);
+        RefreshCloak();
+    }
+
+    /// <summary>Los valores elegidos y sus colores (cambian con el otro); con la capa original, el tono no se toca.</summary>
+    private void RefreshCloak() {
+        if (_cloakColor == null || _cloakShade == null) {
+            return;
+        }
+
+        var color = LocalCloak();
+        _cloakColor.optionList = ColorLabels(color);
+        SetOptionValue(_cloakColor, CloakColors.IndexOf(color.Name) + 1);
+        _cloakShade.optionList = ShadeLabels(color);
+        SetOptionValue(_cloakShade, Mathf.Clamp(color.Shade, CloakColors.MinShade, CloakColors.MaxShade) - CloakColors.MinShade);
+        _cloakShade.interactable = !color.IsOriginal;
+    }
+
+    /// <summary>«Original» y cada color con su nombre, escrito en ese color con el tono elegido.</summary>
+    private static string[] ColorLabels(Settings.KnightColor color) {
+        var names = ColorNames();
+        var labels = new string[names.Length + 1];
+        labels[0] = Lang.T("Original", "Original");
+        for (var i = 0; i < names.Length; i++) {
+            labels[i + 1] = Colored(names[i], CloakColors.Shaded(CloakColors.All[i].Base, color.Shade));
+        }
+
+        return labels;
+    }
+
+    /// <summary>Nombres de los colores de <see cref="CloakColors.All"/>, en su mismo orden.</summary>
+    private static string[] ColorNames() =>
+        Lang.Labels(new[] { "Rojo", "Naranja", "Amarillo", "Lima", "Verde", "Turquesa", "Cian", "Azul", "Morado", "Magenta", "Rosa", "Marrón", "Blanco", "Gris", "Negro" },
+            new[] { "Red", "Orange", "Yellow", "Lime", "Green", "Teal", "Cyan", "Blue", "Purple", "Magenta", "Pink", "Brown", "White", "Gray", "Black" });
+
+    /// <summary>Los tonos, cada uno escrito en el color elegido con ese tono.</summary>
+    private static string[] ShadeLabels(Settings.KnightColor color) {
+        var labels = Lang.Labels(new[] { "Muy oscuro", "Oscuro", "Normal", "Claro", "Muy claro" },
+            new[] { "Very dark", "Dark", "Normal", "Light", "Very light" });
+        var index = CloakColors.IndexOf(color.Name);
+        if (index < 0) {
+            return labels;
+        }
+
+        var result = new string[labels.Length];
+        for (var i = 0; i < labels.Length; i++) {
+            result[i] = Colored(labels[i], CloakColors.Shaded(CloakColors.All[index].Base, i + CloakColors.MinShade));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Texto en un color. Los muy oscuros se aclaran un poco: sobre el fondo del menú no se leían.
+    /// </summary>
+    private static string Colored(string text, Color32 color) {
+        Color c = color;
+        if (c.grayscale < 0.3f) {
+            c = Color.Lerp(c, Color.white, 0.3f - c.grayscale);
+        }
+
+        Color32 shown = c;
+        return $"<color=#{shown.r:X2}{shown.g:X2}{shown.b:X2}>{text}</color>";
     }
 
     /// <summary>Lista de skins (puede cambiar con el juego abierto) y qué lleva cada uno.</summary>
@@ -485,6 +580,11 @@ internal sealed class SessionMenu : GameStyledMenu {
             return;
         }
 
+        if (CurrentPage == CloakPage) {
+            ShowPage(SkinPage);
+            return;
+        }
+
         if (CurrentPage != MainPage) {
             ShowPage(MainPage);
             return;
@@ -569,6 +669,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         RefreshSettings(session.IsHost);
         RefreshPartners(session);
         RefreshSkins(session);
+        RefreshCloak();
     }
 
     /// <summary>Los valores que rigen (en un invitado, los que dice el host) y si se pueden cambiar.</summary>

@@ -110,6 +110,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Skins: la propia y las de los demás.</summary>
     public Features.Skins Skins { get; } = new();
 
+    /// <summary>Color de la capa: el propio y el de los demás.</summary>
+    public Features.KnightColors Colors { get; } = new();
+
     /// <summary>Compañeros en el mapa abierto.</summary>
     public Features.PartnerMap PartnerMap { get; } = new();
 
@@ -346,6 +349,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         World.Update();
         Progress.Update();
         Skins.Update();
+        Colors.Update();
         if (Session != null) {
             Features.HostSettings.Current.Update();
             Actions.Update();
@@ -934,6 +938,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { DreamGates.Detach(); }, "DreamGates.Detach");
         Safely(() => { PartyAbilities.Detach(); }, "PartyAbilities.Detach");
         Safely(() => { Skins.Detach(); }, "Skins.Detach");
+        Safely(() => { Colors.Detach(); }, "Colors.Detach");
         Safely(() => { Grimmchild.Detach(); }, "Grimmchild.Detach");
         Safely(() => { Stag.Detach(); }, "Stag.Detach");
         Safely(() => { DreamGateTravel.Detach(); }, "DreamGateTravel.Detach");
@@ -1105,6 +1110,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Scene.ScenePaths.Enabled = true;
         Scene.ScenePaths.RememberLoaded();
         Skins.Attach(session, Players);
+        Colors.Attach(session);
         PartnerMap.Attach(session, Revive);
         QuickChat.Attach(session, Enemies);
         Chat.Attach(session);

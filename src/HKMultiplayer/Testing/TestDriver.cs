@@ -720,6 +720,21 @@ internal sealed class TestDriver : MonoBehaviour {
                 // de sala solo se cargan si se llega por cierta puerta caminando (los Caballeros Vigilantes, desde abajo)
                 TransitionPoint.lastEntered = args[1];
                 break;
+            case "colors":
+                // colors <color|normal> [tono -2..2]: color propio de la capa (p. ej. green -1)
+                HKMultiplayer.Game.Features.KnightColors.SetLocal(new HKMultiplayer.Settings.KnightColor {
+                    Name = args.Length > 1 && args[1] != "normal" ? args[1] : string.Empty,
+                    Shade = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 0
+                });
+                Log.Info($"{Tag}colors {runner.Colors.Describe()}");
+                break;
+            case "texdump":
+                // texdump <colección> [x y ancho alto] [colored]: guarda la textura de una colección de sprites (p. ej. Knight;
+                // espacios del nombre con _) en PNG junto al registro, o solo ese trozo, y en el registro sus colores más
+                // frecuentes (opacos, redondeados a 16 niveles por canal). Con colored, con los colores propios
+                var crop = args.Length >= 6 ? args.Skip(2).Take(4).Select(a => int.Parse(a, CultureInfo.InvariantCulture)).ToArray() : null;
+                TexDump(args.Length > 1 ? args[1].Replace('_', ' ') : "Knight", crop, args.Contains("colored") ? runner.Colors.Local : null);
+                break;
             case "sceneshot":
                 // sceneshot [list]: objetos de la sala que se ven o que chocan (suelos, paredes, ventanas, rejas) y si están
                 // encendidos, con una huella del conjunto. Sin enemigos, sin copias del pool ni lo del mod. Con "list",
@@ -2194,6 +2209,51 @@ internal sealed class TestDriver : MonoBehaviour {
                 activates |= parent != null && parent.GetComponentsInChildren<HealthManager>(true).Length > 0;
                 break;
         }
+    }
+
+    /// <summary>Guarda en PNG la textura de una colección de sprites y apunta sus colores más frecuentes (orden texdump).</summary>
+    private static void TexDump(string collectionName, int[] crop, HKMultiplayer.Game.Features.KnightPalette? palette) {
+        var collection = Resources.FindObjectsOfTypeAll<tk2dSpriteCollectionData>()
+            .FirstOrDefault(c => c.spriteCollectionName == collectionName);
+        var source = collection?.materials?.FirstOrDefault(m => m != null)?.mainTexture;
+        if (source == null) {
+            Log.Info($"{Tag}texdump: no hay colección {collectionName} con textura");
+            return;
+        }
+
+        var pixels = HKMultiplayer.Game.Features.AtlasRepair.ReadPixels(source, source.width, source.height);
+        if (palette != null) {
+            pixels = HKMultiplayer.Game.Features.KnightRecolor.Apply(pixels, palette.Value);
+        }
+
+        var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+        copy.SetPixels32(pixels);
+        if (crop != null) {
+            var part = copy.GetPixels(crop[0], crop[1], crop[2], crop[3]);
+            Destroy(copy);
+            copy = new Texture2D(crop[2], crop[3], TextureFormat.RGBA32, false);
+            copy.SetPixels(part);
+            pixels = copy.GetPixels32();
+        }
+        var counts = new Dictionary<int, int>();
+        foreach (var p in pixels) {
+            if (p.a < 250) {
+                continue;
+            }
+
+            var key = (p.r >> 4 << 8) | (p.g >> 4 << 4) | (p.b >> 4);
+            counts.TryGetValue(key, out var n);
+            counts[key] = n + 1;
+        }
+
+        var path = Path.Combine(Application.persistentDataPath, $"texdump-{collectionName.Replace(' ', '_')}.png");
+        File.WriteAllBytes(path, copy.EncodeToPNG());
+        Log.Info($"{Tag}texdump {collectionName}: {source.width}x{source.height}, {counts.Values.Sum()} opacos, guardada");
+        foreach (var pair in counts.OrderByDescending(p => p.Value).Take(40)) {
+            Log.Info($"{Tag}color {(pair.Key >> 8) * 17:X2}{((pair.Key >> 4) & 15) * 17:X2}{(pair.Key & 15) * 17:X2} {pair.Value}");
+        }
+
+        Destroy(copy);
     }
 
     /// <summary>

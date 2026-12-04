@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.51.0-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.52.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -40,6 +40,7 @@ API.
 - [Testing status](#testing-status)
 - [Install](#install)
 - [How to play](#how-to-play)
+- [Cloak color and skins](#cloak-color-and-skins)
 - [Troubleshooting](#troubleshooting)
 - [Game settings](#game-settings)
 - [Technology](#technology)
@@ -70,6 +71,7 @@ API.
   vote.
 - **NPCs for each player**: everyone hears every conversation from the start, and a character who leaves after
   talking only leaves for whoever talked to them.
+- **Cloak color**: everyone picks their own so you can tell each other apart in a fight.
 - **Skins**: CustomKnight-compatible; others see yours even if they don't have it.
 - **Pause panel**: host settings, your partners' health, give geo, go to a partner, unstuck and reload the room.
 - **Languages**: the mod follows the game's language, in all 11 of them: English, Spanish, French, German, Italian,
@@ -242,6 +244,8 @@ API.
 - **Shared dreams**: if one player enters a dream with the Dream Nail, partners in the same room enter too. When you
   win, everyone leaves; whoever falls or dies leaves alone. Dream bosses, the Nightmare King and the Radiance.
 - **Grimmchild**: if one player gets it, the other does too.
+- **Cloak color** (*Pause › Multiplayer › Skin & sound › Cloak color*): a color from the list and a darker or lighter
+  shade; everyone sees it, you included, and the mask stays as in the game. If you wear a skin, the skin is shown.
 - **Skins** compatible with CustomKnight (*Pause › Multiplayer › Skin & sound*): body, spells and effects; sent through the
   mod's own network in the background without delaying hits (the first time; then they're kept in a cache and load
   instantly), and you can turn off seeing other players' skins.
@@ -391,6 +395,34 @@ doesn't have it yet, you can build it yourself: see [Development](#development).
    times, the *Rejoin…* button in *Recent games*.
 4. **Over the internet by IP**: the host opens **UDP port 26950** on their router (or you use Radmin VPN, ZeroTier or
    Tailscale). Through Steam or on the same home network you don't need to open anything.
+
+## Cloak color and skins
+
+So that in a fight everyone knows which knight is theirs.
+
+### Cloak color
+
+1. During a game: *Pause › Multiplayer › Skin & sound › Cloak color*.
+2. **Color**: pick one from the list. Each name is written in its own color; *Original* is the game's cloak.
+3. **Shade**: from *Very dark* to *Very light*, for the same color darker or lighter.
+4. It shows right away, on your knight and on everyone else's screen, and it's saved for your next games. Only the
+   cloak changes: the mask stays as in the game.
+
+It's easiest if everyone picks a different color. If you wear a skin, the others see the skin instead of the color.
+
+### Skins
+
+1. Get a **CustomKnight** skin: a folder with `Knight.png` and, optionally, `Sprint.png`, `Unn.png`, the spells
+   (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png` and `OrbFull.png`.
+   Anything missing looks as in the game.
+2. Copy the whole folder into `Mods/HKMultiplayer/Skins/`. The *Open skins folder* button opens it. If you have
+   CustomKnight installed, its skins show up in the list too.
+3. Pick it in *Pause › Multiplayer › Skin & sound › Your skin*.
+4. The others see it even if they don't have it: the mod sends it over its own connection in the background the first
+   time (up to 32 MB, PNG images up to 4096×4096) and then it stays saved on their PC. The HUD, geo and soul orb are only
+   shown to you.
+5. If you don't want to see the others' skins, set *Show other players' skins* to *No*: you'll see them as the normal
+   knight, with the cloak color each one picked.
 
 ---
 

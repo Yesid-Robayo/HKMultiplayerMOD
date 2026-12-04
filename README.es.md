@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.51.0-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.52.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -40,6 +40,7 @@ escrito desde cero sobre la Modding API de Hollow Knight.
 - [Estado de las pruebas](#estado-de-las-pruebas)
 - [Instalar](#instalar)
 - [Cómo jugar](#cómo-jugar)
+- [Color de la capa y skins](#color-de-la-capa-y-skins)
 - [Problemas frecuentes](#problemas-frecuentes)
 - [Ajustes de la partida](#ajustes-de-la-partida)
 - [Tecnología](#tecnología)
@@ -70,6 +71,7 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   votación.
 - **Personajes de cada jugador**: cada uno oye cada conversación desde el principio, y el personaje que se va tras
   hablar solo se va para quien habló con él.
+- **Color de la capa**: cada uno elige el suyo para reconocerse en combate.
 - **Skins**: compatibles con CustomKnight; los demás ven la tuya aunque no la tengan.
 - **Panel en pausa**: ajustes del host, vida de los compañeros, dar geo, ir con un compañero, desatascarse y recargar
   la sala.
@@ -243,6 +245,8 @@ escrito desde cero sobre la Modding API de Hollow Knight.
 - **Sueños compartidos**: si uno entra en un sueño con el aguijón onírico, los compañeros de la misma sala entran con
   él. Al ganar salen todos; quien cae o muere sale solo. Jefes de sueño, Rey de las Pesadillas y Radiancia.
 - **Grimmchild**: si uno lo recibe, el otro también.
+- **Color de la capa** (*Pausa › Multijugador › Skin y sonido › Color de la capa*): un color de la lista y un tono más
+  oscuro o más claro; lo ven todos, también tú, y la máscara queda como en el juego. Con una skin puesta se ve la skin.
 - **Skins** compatibles con CustomKnight (*Pausa › Multijugador › Skin y sonido*): cuerpo, hechizos y efectos; se envían por la
   red del mod en segundo plano sin retrasar los golpes (la primera vez; luego quedan en una caché y cargan al
   momento), y se puede desactivar ver las de los demás.
@@ -395,6 +399,33 @@ aún no lo tiene, puedes armarlo tú: mira [Desarrollo](#desarrollo).
    Las siguientes veces, el botón *Volver con…* de *Partidas recientes*.
 4. **Por internet por IP**: el host abre el puerto **UDP 26950** en su router (o se usa Radmin VPN, ZeroTier o
    Tailscale). Por Steam o en la misma casa no hace falta abrir nada.
+
+## Color de la capa y skins
+
+Para que en combate cada uno sepa cuál es su caballero.
+
+### Color de la capa
+
+1. Durante una partida: *Pausa › Multijugador › Skin y sonido › Color de la capa*.
+2. **Color**: elige uno de la lista. Cada nombre sale escrito en su color; *Original* es la capa del juego.
+3. **Tono**: de *Muy oscuro* a *Muy claro*, para el mismo color más oscuro o más claro.
+4. Se ve al momento, en tu caballero y en las pantallas de los demás, y se guarda para las próximas partidas. Solo
+   cambia la capa: la máscara queda como en el juego.
+
+Lo más cómodo es que cada uno elija un color distinto. Si llevas una skin, los demás ven la skin y no el color.
+
+### Skins
+
+1. Consigue una skin de **CustomKnight**: es una carpeta con `Knight.png` y, si quiere, `Sprint.png`, `Unn.png`, los
+   hechizos (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png` y
+   `OrbFull.png`. Lo que falte se ve como en el juego.
+2. Copia la carpeta entera dentro de `Mods/HKMultiplayer/Skins/`. El botón *Abrir la carpeta de skins* la abre. Si
+   tienes CustomKnight instalado, sus skins también salen en la lista.
+3. Elígela en *Pausa › Multijugador › Skin y sonido › Tu skin*.
+4. Los demás la ven aunque no la tengan: se les envía por la red del mod en segundo plano la primera vez (hasta 32 MB,
+   imágenes PNG de hasta 4096×4096) y después queda guardada en su PC. El HUD, el geo y el orbe de alma los ves solo tú.
+5. Si no quieres ver las skins de los demás, pon *Ver las skins de los demás* en *No*: los verás con el caballero normal
+   y con el color de capa que eligió cada uno.
 
 ---
 

@@ -9,14 +9,24 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.51.0 (sin publicar todavía)
+## 0.52.0 (sin publicar todavía)
 
-*Sale en la próxima versión publicada, junto con el siguiente arreglo; hasta entonces, la última disponible es la 0.50.0.*
+*En preparación; hasta que se publique, la última disponible es la 0.50.0.*
 
+- **Color de la capa:** cada jugador puede elegir el color de su capa en *Pausa › Multijugador › Skin y sonido › Color
+  de la capa*, para que los caballeros no se confundan en combate. Hay 15 colores, cada uno con cinco tonos, de muy
+  oscuro a muy claro; en el menú cada opción se ve en su color. Lo ven todos, también tú, y la máscara queda como en el
+  juego. Con una skin puesta se ve la skin. El README tiene una guía corta del color de la capa y las skins.
+- **Aviso si alguien entra como personaje nuevo:** si un jugador entra en un mundo que ya tiene personajes guardados y
+  empieza de cero (casi siempre porque cambió de PC, reinstaló el juego o borró su carpeta de datos), el host ve un
+  aviso. Su personaje anterior sigue guardado en el mundo.
 - **Detección de desincronía:** mientras juegan, cada PC comprueba en silencio que la sala se vea igual para todos
   (qué enemigos siguen vivos, palancas, muros, cofres y el progreso de la historia). Si algo difiere durante unos
   segundos, el anfitrión apunta en el registro qué elemento es, para poder rastrear un problema a partir de un reporte.
   Solo escribe en el registro: no cambia tu partida ni muestra nada en pantalla.
+- **Enemigos más fiables al cambiar de sala:** cuando quien controla a un enemigo cambia varias veces seguidas (gente
+  entrando y saliendo de la sala en plena pelea), un aviso viejo que llegaba tarde ya no puede devolver el enemigo a
+  quien ya se fue.
 
 ## 0.50.0
 
