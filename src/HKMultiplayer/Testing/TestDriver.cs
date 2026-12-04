@@ -720,6 +720,12 @@ internal sealed class TestDriver : MonoBehaviour {
                 // de sala solo se cargan si se llega por cierta puerta caminando (los Caballeros Vigilantes, desde abajo)
                 TransitionPoint.lastEntered = args[1];
                 break;
+            case "menufake":
+                // menufake <n>: dibuja n jugadores de más en el menú Multijugador de la pausa (lista y compañeros), para ver
+                // cómo queda con la partida llena; 0 los quita
+                HKMultiplayer.UI.SessionMenu.TestExtraPlayers = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 0;
+                Log.Info($"{Tag}menufake {HKMultiplayer.UI.SessionMenu.TestExtraPlayers}");
+                break;
             case "colors":
                 // colors <color|normal> [tono -2..2]: color propio de la capa (p. ej. green -1)
                 HKMultiplayer.Game.Features.KnightColors.SetLocal(new HKMultiplayer.Settings.KnightColor {

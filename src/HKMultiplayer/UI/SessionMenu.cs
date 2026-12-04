@@ -150,6 +150,10 @@ internal sealed class SessionMenu : GameStyledMenu {
     private const float KickConfirmSeconds = 5f;
     private readonly ushort[] _partnerIds = new ushort[MaxPartnerRows];
     private Text _partnersMessage;
+
+    /// <summary>Compañeros que salen ahora en su página (ver ShowPartnersMessage).</summary>
+    private int _shownPartners;
+    private Text _helpTitle;
     private Text _ownGeo;
     private MenuButton _amountButton;
     private int _geoIndex = 2;
@@ -518,7 +522,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         _undoMatchButton = AddButton(level, Lang.T("Deshacer", "Undo"), UndoMatch);
         _levelRow = level;
         AddSection(page);
-        AddText(page, Lang.T("Ayuda", "Help"), HeadingSize, title: true);
+        _helpTitle = AddText(page, Lang.T("Ayuda", "Help"), HeadingSize, title: true);
         var help = AddLeftRow(page, "Ayuda");
         AddButton(help, Lang.T("Desatascar", "Unstuck"), () => Resume(MultiplayerRunner.Instance.Actions.RequestUnstuck()));
         AddButton(help, Lang.T("Recargar sala", "Reload room"), () => Resume(MultiplayerRunner.Instance.Actions.RequestReload()));
@@ -534,7 +538,7 @@ internal sealed class SessionMenu : GameStyledMenu {
 
         var error = MultiplayerRunner.Instance.Actions.TryGiftGeo(_partnerIds[row], amount);
         var name = PartyState.Current?.Get(_partnerIds[row])?.Name ?? "?";
-        _partnersMessage.text = error ?? Lang.F("Le diste {0} geo a {1}", "You gave {0} geo to {1}", amount, name);
+        ShowPartnersMessage(error ?? Lang.F("Le diste {0} geo a {1}", "You gave {0} geo to {1}", amount, name));
         Refresh();
     }
 
@@ -572,14 +576,14 @@ internal sealed class SessionMenu : GameStyledMenu {
         if (_kickArmed != row || Time.unscaledTime > _kickArmedUntil) {
             _kickArmed = row;
             _kickArmedUntil = Time.unscaledTime + KickConfirmSeconds;
-            _partnersMessage.text = Lang.F("Pulsa «Expulsar» otra vez para expulsar a {0}", "Press «Kick» again to kick {0}", name);
+            ShowPartnersMessage(Lang.F("Pulsa «Expulsar» otra vez para expulsar a {0}", "Press «Kick» again to kick {0}", name));
             return;
         }
 
         _kickArmed = -1;
-        _partnersMessage.text = session.Kick(id)
+        ShowPartnersMessage(session.Kick(id)
             ? Lang.F("Expulsaste a {0}: no podrá volver a esta partida", "You kicked {0}: they can't rejoin this game", name)
-            : Lang.F("No se pudo expulsar a {0}", "Couldn't kick {0}", name);
+            : Lang.F("No se pudo expulsar a {0}", "Couldn't kick {0}", name));
         Refresh();
     }
 
@@ -589,7 +593,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// <summary>Si la acción se aceptó, vuelve al juego (se hace al quitar la pausa); si no, dice por qué.</summary>
     private void Resume(string error) {
         if (error != null) {
-            _partnersMessage.text = error;
+            ShowPartnersMessage(error);
             return;
         }
 
@@ -713,23 +717,25 @@ internal sealed class SessionMenu : GameStyledMenu {
         _invite.gameObject.SetActive(Steam.SteamLink.Platform is { Lobby: not 0 });
         SetButtonText(_showAddress, _addressVisible ? Lang.T("Ocultar mi IP", "Hide my IP") : Lang.T("Mostrar mi IP", "Show my IP"));
 
+        // De dos en dos por línea: con cuatro jugadores, uno por línea, la página no cabía hasta «Volver»
         var text = new StringBuilder();
+        var shown = 0;
         foreach (var player in session.Players.OrderBy(p => p.Id)) {
+            AppendPlayerSeparator(text, shown++);
             text.Append(player.Name);
             if (player.IsLocal) {
                 text.Append(Lang.T(" (tú)", " (you)"));
             }
 
-            if (player.Id == Session.GameSession.HostPlayerId) {
-                text.Append("  ·  host");
-            } else {
-                text.Append($"  ·  {player.Ping} ms");
-            }
-
-            text.Append('\n');
+            text.Append(player.Id == Session.GameSession.HostPlayerId ? "  ·  host" : $"  ·  {player.Ping} ms");
         }
 
-        _players.text = text.ToString().TrimEnd('\n');
+        for (var i = 1; i <= TestExtraPlayers; i++) {
+            AppendPlayerSeparator(text, shown++);
+            text.Append($"Prueba{i}  ·  {20 * i} ms");
+        }
+
+        _players.text = text.ToString();
 
         var leaveText = session.IsHost ? Lang.T("Cerrar partida", "Close game") : Lang.T("Salir de la partida", "Leave game");
         SetButtonText(_leave, leaveText);
@@ -798,7 +804,33 @@ internal sealed class SessionMenu : GameStyledMenu {
         // Solo cuando cambia: si no, tapaba los demás mensajes del panel (dar geo, expulsar)
         if (match.Status != _lastMatchStatus) {
             _lastMatchStatus = match.Status;
-            _partnersMessage.text = match.Status;
+            ShowPartnersMessage(match.Status);
+        }
+    }
+
+    /// <summary>
+    /// Mensaje de la página de compañeros (dar geo, expulsar, ponerse al nivel). Con tres compañeros no cabe en la página
+    /// (el diseño aplastaba las filas y no se veía): sale como aviso en pantalla, que también se ve con el menú abierto.
+    /// </summary>
+    private void ShowPartnersMessage(string message) {
+        if (_shownPartners >= MaxPartnerRows && !string.IsNullOrEmpty(message)) {
+            _partnersMessage.text = string.Empty;
+            Notice.Show(message, 5f);
+            return;
+        }
+
+        _partnersMessage.text = message ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Jugadores de más que se dibujan solo en este menú, para ver cómo queda la página con la partida llena. No existen
+    /// en la partida.
+    /// </summary>
+    public static int TestExtraPlayers { get; set; }
+
+    private static void AppendPlayerSeparator(StringBuilder text, int index) {
+        if (index > 0) {
+            text.Append(index % 2 == 0 ? "\n" : "        ");
         }
     }
 
@@ -855,6 +887,23 @@ internal sealed class SessionMenu : GameStyledMenu {
                 row++;
             }
         }
+
+        for (var fake = 1; fake <= TestExtraPlayers && row < MaxPartnerRows; fake++, row++) {
+            _partnerIds[row] = 0;
+            _partnerTexts[row].text = $"Prueba{fake}  ·  5/5 máscaras  ·  33 de alma  ·  Paso del Rey\n" +
+                                      $"<size={GearSize}>Aguijón  ·  3 muescas  ·  sin amuletos</size>";
+            _partnerTexts[row].gameObject.SetActive(true);
+            _partnerRows[row].SetActive(true);
+            SetButtonText(_partnerButtons[row], $"Dar geo a Prueba{fake}");
+            SetButtonText(_goToButtons[row], $"Ir con Prueba{fake}");
+            _kickButtons[row].gameObject.SetActive(session.IsHost);
+        }
+
+        // Con tres compañeros, el título «Ayuda» se quita (sus botones siguen): si no, la página no cabe hasta «Volver».
+        // Y el mensaje solo ocupa sitio cuando dice algo
+        _shownPartners = row;
+        _helpTitle.gameObject.SetActive(row < MaxPartnerRows);
+        _partnersMessage.gameObject.SetActive(!string.IsNullOrEmpty(_partnersMessage.text));
 
         for (var i = row; i < MaxPartnerRows; i++) {
             _partnerTexts[i].gameObject.SetActive(i == 0);
