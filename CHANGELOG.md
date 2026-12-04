@@ -21,7 +21,7 @@ release notes.
   text size on every page. Each setting is a button showing its value that changes when you press it, and the game
   settings are grouped (health and difficulty, falling and reviving, screen, map, travel and game). *Skin & sound* is now
   *Your knight*.
-- **Chat opens with Enter**, like in most games (T still works).
+- **Chat opens with Enter**, like in most games, instead of T, which the game uses.
 - **Warning when someone joins as a new character:** if a player joins a world that already has saved characters and
   starts from scratch (usually because they changed PC, reinstalled the game or deleted its data folder), the host sees a
   notice. Their old character is still saved in the world.

@@ -1198,7 +1198,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "chatopen":
             case "chatclose":
-                // Abre o cierra el campo del chat como la T y Esc
+                // Abre o cierra el campo del chat como Enter y Esc
                 runner.Chat.TestToggle(args[0] == "chatopen");
                 Log.Info($"{Tag}chat abierto={runner.Chat.IsOpen} caballero acepta teclas={hero.acceptingInput}");
                 break;

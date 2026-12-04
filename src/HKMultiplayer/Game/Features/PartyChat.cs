@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace HKMultiplayer.Game.Features;
 
 /// <summary>
-/// Chat de texto durante la partida. Enter (o la T) abre un campo abajo a la izquierda; Enter envía y Esc cancela. Mientras se
+/// Chat de texto durante la partida. Enter abre un campo abajo a la izquierda; Enter envía y Esc cancela. Mientras se
 /// escribe, ni el caballero ni la pausa leen las teclas (si no, escribir movía al caballero o abría el menú). Los
 /// mensajes salen encima del campo con el nombre en el color del jugador y se desvanecen al rato; con el campo abierto
 /// se ven los últimos aunque ya se hubieran ido.
@@ -29,7 +29,6 @@ internal sealed class PartyChat {
     private const int MaxLines = 6;
     private const float LineSeconds = 10f;
     private const float FadeSeconds = 1.5f;
-    private const KeyCode OpenKey = KeyCode.T;
 
     private sealed class Line {
         public string Text;
@@ -52,7 +51,7 @@ internal sealed class PartyChat {
     /// <summary>Si el caballero aceptaba teclas al abrir (sentado en un banco no: al cerrar no se le dan).</summary>
     private bool _heroWasAccepting;
 
-    /// <summary>Frame en que se abrió: la T que lo abrió no debe escribirse en el campo.</summary>
+    /// <summary>Frame en que se abrió: el Enter que lo abrió no debe enviarlo.</summary>
     private int _openedFrame;
 
     static PartyChat() {
@@ -65,7 +64,7 @@ internal sealed class PartyChat {
 
     public bool IsOpen => _open;
 
-    /// <summary>Abre o cierra el campo como la T y Esc, sin teclado (para las órdenes de diagnóstico).</summary>
+    /// <summary>Abre o cierra el campo como Enter y Esc, sin teclado (para las órdenes de diagnóstico).</summary>
     public void TestToggle(bool open) {
         if (open && !_open && CanType()) {
             Open();
@@ -107,10 +106,10 @@ internal sealed class PartyChat {
             } else if (Time.frameCount > _openedFrame && !_input.isFocused) {
                 _input.ActivateInputField();
             }
-        } else if ((Input.GetKeyDown(OpenKey) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) &&
-                   CanType()) {
-            // Enter, como en la mayoría de juegos; la T de antes sigue. El juego no usa Enter jugando, y el chat solo se
-            // abre fuera de los menús (donde Enter acepta). El Enter que lo abre no lo envía: se lee en el frame siguiente
+        } else if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && CanType()) {
+            // Solo Enter, como en la mayoría de juegos: la T de antes la usa el juego. Enter no se usa jugando, y el chat
+            // solo se abre fuera de los menús (donde Enter acepta). El Enter que lo abre no lo envía: se lee en el frame
+            // siguiente
             Open();
         }
 
@@ -144,7 +143,7 @@ internal sealed class PartyChat {
         _openedFrame = Time.frameCount;
         _input.text = string.Empty;
         _input.gameObject.SetActive(true);
-        // Se activa en el frame siguiente (Update): activado ya, recogía la T que lo abrió
+        // Se activa en el frame siguiente (Update): activado ya, recogía el Enter que lo abrió
         EventSystem.current?.SetSelectedGameObject(_input.gameObject);
     }
 

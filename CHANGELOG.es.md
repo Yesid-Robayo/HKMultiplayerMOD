@@ -20,7 +20,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   mismo tamaño en todas las páginas. Cada ajuste es un botón con su valor que cambia al pulsarlo, y los ajustes de la
   partida van por grupos (vida y dificultad, caer y revivir, pantalla, mapa, viajes y partida). *Skin y sonido* pasa a
   llamarse *Tu caballero*.
-- **El chat se abre con Enter**, como en la mayoría de juegos (la T sigue sirviendo).
+- **El chat se abre con Enter**, como en la mayoría de juegos, en lugar de la T, que la usa el juego.
 - **Aviso si alguien entra como personaje nuevo:** si un jugador entra en un mundo que ya tiene personajes guardados y
   empieza de cero (casi siempre porque cambió de PC, reinstaló el juego o borró su carpeta de datos), el host ve un
   aviso. Su personaje anterior sigue guardado en el mundo.

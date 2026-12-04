@@ -258,7 +258,7 @@ API.
   1 or up, "Over here!", marks your spot; 2 or right, "Get it!", marks the nearest enemy (the mark follows it);
   3 or down, "Help!"; 4 or left, "Wait!". A key or button you bound to a game action doesn't send anything. You can turn them off
   in *Pause › Multiplayer › Your knight › Quick messages* (you still see your partners' messages).
-- **Chat**: press **Enter** (or **T**) to type and Enter to send (Esc cancels), also while sitting on a bench. Keyboard only; with a
+- **Chat**: press **Enter** to type and Enter to send (Esc cancels), also while sitting on a bench. Keyboard only; with a
   controller, use quick messages.
 - **Shared map pins**: with "Shared map" on, the pins each player places on their map also show on their partners'.
 
