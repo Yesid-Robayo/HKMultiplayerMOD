@@ -9,9 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.52.0 (not released yet)
-
-*Being prepared; until it's published, the latest available version is 0.50.0.*
+## 0.52.0
 
 - **Cloak color:** every player can pick their cloak color in *Pause › Multiplayer › Your knight*, so the
   knights don't get mixed up in a fight. There are 15 colors, each with five shades from very dark to very light; in the

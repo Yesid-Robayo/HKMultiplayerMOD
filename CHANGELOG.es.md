@@ -9,9 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.52.0 (sin publicar todavía)
-
-*En preparación; hasta que se publique, la última disponible es la 0.50.0.*
+## 0.52.0
 
 - **Color de la capa:** cada jugador puede elegir el color de su capa en *Pausa › Multijugador › Tu caballero*, para que los caballeros no se confundan en combate. Hay 15 colores, cada uno con cinco tonos, de muy
   oscuro a muy claro; en el menú cada opción se ve en su color. Lo ven todos, también tú, y la máscara queda como en el
