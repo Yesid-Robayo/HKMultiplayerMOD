@@ -9,14 +9,11 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.52.2 (not released yet)
+## 0.52.2
 
 - **Vengeful Spirit for everyone:** once a player picked up the Ancestral Mound shaman's spell, she told everyone else
   they already had it and wouldn't give it to them. Now each player gets it on their own. Whoever was left without it
   gets it back when entering the world: the shaman summons it again.
-
-## 0.52.1 (not released yet)
-
 - **Grimmchild no longer appears at the start:** every player who joined a world got the Grimmchild charm right away,
   before lighting the Nightmare Lantern. Whoever has it that way loses it when entering the world (if equipped, it's
   unequipped). It's still given to partners once someone receives it from Grimm.

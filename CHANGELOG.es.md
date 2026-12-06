@@ -9,14 +9,11 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.52.2 (sin publicar todavía)
+## 0.52.2
 
 - **Espíritu Vengativo para todos:** cuando un jugador recogía el hechizo de la chamana del Montículo Ancestral, a los
   demás les decía que ya lo tenían y no se lo daba. Ahora cada uno lo consigue por su cuenta. Quien se quedó sin él lo
   recupera al entrar al mundo: la chamana vuelve a invocarlo.
-
-## 0.52.1 (sin publicar todavía)
-
 - **Grimmchild ya no aparece al empezar:** todo jugador que entraba a un mundo recibía el amuleto Grimmchild nada más
   llegar, antes de encender el Farol de la Pesadilla. A quien lo tenga así se le quita al entrar al mundo (si lo llevaba
   equipado, se desequipa). Se sigue dando a los compañeros cuando alguien lo recibe de Grimm.
