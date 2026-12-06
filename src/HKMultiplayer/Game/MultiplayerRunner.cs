@@ -92,6 +92,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Grimmchild para todos si uno lo recibe.</summary>
     public Features.GrimmchildGift Grimmchild { get; } = new();
 
+    /// <summary>Repara la misión de la chamana de Espíritu Vengativo en personajes de antes de la 0.52.2.</summary>
+    public Features.ShamanQuestRepair ShamanQuest { get; } = new();
+
     /// <summary>Viajar juntos en ciervo desde la misma estación.</summary>
     public Features.StagTogether Stag { get; } = new();
 
@@ -470,6 +473,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Dreams.Update(scene);
             MenderBug.Update(scene);
             Grimmchild.Update(scene);
+            ShamanQuest.Update(scene);
             Stag.Update(scene);
             DreamGateTravel.Update(scene);
             Colosseum.Update(scene);
@@ -945,6 +949,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Colors.Detach(); }, "Colors.Detach");
         Safely(() => { Duel.Detach(); }, "Duel.Detach");
         Safely(() => { Grimmchild.Detach(); }, "Grimmchild.Detach");
+        Safely(() => { ShamanQuest.Reset(); }, "ShamanQuest.Reset");
         Safely(() => { Stag.Detach(); }, "Stag.Detach");
         Safely(() => { DreamGateTravel.Detach(); }, "DreamGateTravel.Detach");
         Safely(() => { Colosseum.Detach(); }, "Colosseum.Detach");

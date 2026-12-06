@@ -84,6 +84,15 @@ internal static class CharacterData {
     private static readonly string[] SharedUntil029 = { "dreamerScene1" };
 
     /// <summary>
+    /// Campos que fueron del mundo hasta la 0.52.1 y son de cada personaje desde la 0.52.2 (ver <see cref="WasShared"/>):
+    /// - <c>shaman</c>: por dónde va la misión de la chamana del Montículo Ancestral, la que da Espíritu Vengativo. El
+    ///   hechizo (<c>fireballLevel</c>) es de cada uno, pero la chamana decide con este campo si lo invoca o si ya lo dio:
+    ///   siendo del mundo, en cuanto uno lo recogía los demás oían «ya te lo di» y se quedaban sin él. Los personajes que
+    ///   ya lo tienen mal los repara <see cref="Features.ShamanQuestRepair"/>.
+    /// </summary>
+    private static readonly string[] SharedUntil052 = { "shaman" };
+
+    /// <summary>
     /// Por dónde va cada conversación con los personajes (desde la 0.30.0): lo que ya le contaron a uno no se lo saltan al
     /// otro. Siendo del mundo, el primero que hablaba con Zote oía su historia y al siguiente le decía "¿por qué me sigues
     /// molestando?". Solo los que eligen qué dice el personaje (y el aviso, el alfiler del mapa o la presentación de su
@@ -264,6 +273,7 @@ internal static class CharacterData {
         .Concat(AbilityFields)
         .Concat(SharedUntil026)
         .Concat(SharedUntil029)
+        .Concat(SharedUntil052)
         .Concat(DialogueFields)
         .Concat(NpcPresenceFields)
         .Concat(Numbered("equippedCharm_", 1, 40))
@@ -293,12 +303,12 @@ internal static class CharacterData {
     };
 
     /// <summary>
-    /// Campos que fueron del mundo (las habilidades hasta la 0.23.0, y los de SharedUntil026 y SharedUntil029): un
-    /// personaje guardado sin ellos se queda con los del mundo (lo que ya tenía, porque se compartía) y no con los de una
-    /// partida nueva.
+    /// Campos que fueron del mundo (las habilidades hasta la 0.23.0, y los de SharedUntil026, SharedUntil029 y
+    /// SharedUntil052): un personaje guardado sin ellos se queda con los del mundo (lo que ya tenía, porque se compartía) y
+    /// no con los de una partida nueva.
     /// </summary>
     private static readonly HashSet<string> WasShared =
-        new(AbilityFields.Concat(SharedUntil026).Concat(SharedUntil029).Concat(NpcPresenceFields));
+        new(AbilityFields.Concat(SharedUntil026).Concat(SharedUntil029).Concat(SharedUntil052).Concat(NpcPresenceFields));
 
     /// <summary>Campos que se toman del host para un personaje nuevo: empieza donde reaparece el host.</summary>
     private static readonly string[] FromHostForNew = {
