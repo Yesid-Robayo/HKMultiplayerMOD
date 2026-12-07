@@ -18,7 +18,7 @@ namespace HKMultiplayer.UI;
 /// Menú "Multijugador" del menú principal: botón bajo "Iniciar partida" (copia del botón del juego) y pantalla con
 /// páginas: inicio (nombre y puerto), hostear (hasta 4 mundos coop, borrar, nuevo), nuevo mundo y unirse.
 /// </summary>
-internal sealed class MultiplayerMenu : GameStyledMenu {
+internal sealed partial class MultiplayerMenu : GameStyledMenu {
     public static MultiplayerMenu Instance { get; private set; }
 
     private const int StartPage = 0;
@@ -178,6 +178,7 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
         });
 
         BuildFromSavePage();
+        BuildBackupPages();
 
         var join = NewPage(JoinPage);
         // Amigos de Steam con una partida abierta: un botón para cada uno (se rellena al abrir la página)
@@ -277,6 +278,21 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
     /// Un botón en una fila de una página del título mide su texto y el aire de los adornos de selección a los lados: sin
     /// ancho propio la fila lo dejaba en nada.
     /// </summary>
+    /// <summary>
+    /// Baja la letra del texto de un botón hasta que quepa en su ancho: con un nombre de mundo largo y una zona larga
+    /// («M3Radiancia · 1 h 25 min · Guarida de las Bestias»), el texto se salía y quedaba debajo de «Copias».
+    /// </summary>
+    private static void ShrinkToWidth(MenuButton button, float width, int minSize = 26) {
+        var label = button.GetComponentInChildren<Text>(true);
+        if (label == null) {
+            return;
+        }
+
+        while (label.fontSize > minSize && label.preferredWidth > width - 40f) {
+            label.fontSize -= 2;
+        }
+    }
+
     private static void FitWidth(MenuButton button) {
         var label = button.GetComponentInChildren<Text>(true);
         if (label != null) {
@@ -691,7 +707,7 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
     }
 
     protected override void OnBack() {
-        if (Busy) {
+        if (Busy || BackupsBack()) {
             return;
         }
 
@@ -929,13 +945,17 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             var target = world;
             var row = AddRow(_worldList, world.Name, 84, 10);
             var host = AddButton(row, label, () => UIManager.instance.StartCoroutine(HostRoutine(target)), 40, 1080);
+            ShrinkToWidth(host, 1080);
             // Un mundo de Alma de Acero perdido ya no se juega: solo se puede borrar
             host.interactable = !world.Lost;
+            // Las copias de seguridad: ver quién hay en cada una y restaurar el mundo o un personaje
+            var backups = AddButton(row, Lang.T("Copias", "Backups"), () => OpenBackups(target), 32, 180);
+            backups.interactable = !world.IsNew;
             AddButton(row, Lang.T("Borrar", "Delete"), () => {
                 _pendingDelete = target;
                 _deleteQuestion.text = Lang.F("¿Borrar el mundo «{0}»?", "Delete the world \"{0}\"?", target.Name);
                 ShowPage(DeletePage);
-            }, 32, 240);
+            }, 32, 180);
         }
 
         if (worlds.Count == 0) {

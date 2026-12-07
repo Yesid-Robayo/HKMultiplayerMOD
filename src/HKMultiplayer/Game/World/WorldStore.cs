@@ -50,6 +50,52 @@ public sealed class CoopWorldInfo {
     public bool IsNew { get; set; }
 }
 
+/// <summary>Por qué se hizo una copia de seguridad (va al final de su nombre de carpeta).</summary>
+public enum BackupKind {
+    /// <summary>Al abrir el mundo (cada sesión).</summary>
+    Session,
+
+    /// <summary>Un personaje llegó con menos progreso del que tenía guardado: lo de antes queda aquí.</summary>
+    Rescue,
+
+    /// <summary>El estado justo antes de restaurar otra copia, para poder deshacerlo.</summary>
+    BeforeRestore
+}
+
+/// <summary>Una copia de seguridad de un mundo, para la lista del menú.</summary>
+public sealed class BackupInfo {
+    /// <summary>Nombre de su carpeta dentro de <c>Copias/</c>.</summary>
+    public string Name { get; set; }
+
+    /// <summary>Cuándo se hizo (hora de este PC).</summary>
+    public DateTime Date { get; set; }
+
+    public BackupKind Kind { get; set; }
+
+    /// <summary>Tiempo jugado del host en esa copia, en segundos.</summary>
+    public float HostPlayTime { get; set; }
+
+    /// <summary>Cuántos personajes de invitados hay en la copia.</summary>
+    public int Characters { get; set; }
+}
+
+/// <summary>Un personaje de un mundo o de una copia, con lo que lleva.</summary>
+internal sealed class SavedCharacter {
+    /// <summary>El host: su personaje es la partida del mundo.</summary>
+    public bool IsHost { get; set; }
+
+    /// <summary>Clave del invitado (nombre de su archivo); null para el host.</summary>
+    public string Key { get; set; }
+
+    /// <summary>Nombre con el que jugó la última vez (vacío en los guardados antes de la 0.53.0).</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Cuándo se guardó (hora de este PC); no aplica al host.</summary>
+    public DateTime LastSaved { get; set; }
+
+    public CharacterSummary Summary { get; set; }
+}
+
 /// <summary>Modo de juego de un mundo coop, como los de una partida nueva del juego.</summary>
 public enum CoopWorldMode {
     Classic = 0,
@@ -247,50 +293,266 @@ public static class WorldStore {
         return info;
     }
 
-    /// <summary>Carpeta de las copias de seguridad dentro de la del mundo, y cuántas se guardan.</summary>
+    /// <summary>Carpeta de las copias de seguridad dentro de la del mundo.</summary>
     public const string BackupFolder = "Copias";
 
-    private const int MaxBackups = 5;
+    /// <summary>Carpeta de los personajes de los invitados dentro de la del mundo (y de cada copia).</summary>
+    private const string PlayersFolder = "players";
+
+    private const string DateFormat = "yyyy-MM-dd_HH-mm-ss";
 
     /// <summary>
-    /// Copia de seguridad del mundo al abrirlo (cada sesión): sus archivos (mundo, datos, ajustes y personajes) en
-    /// <c>Copias/&lt;fecha y hora&gt;/</c> dentro de su carpeta. Se guardan las últimas <see cref="MaxBackups"/>. Para volver
-    /// a una, se copian sus archivos encima de los del mundo con el juego cerrado. Un fallo no impide abrir el mundo.
+    /// Copia de seguridad del mundo: sus archivos (mundo, datos, ajustes y personajes) en
+    /// <c>Copias/&lt;fecha y hora&gt;[_tipo]/</c> dentro de su carpeta. Se hace al abrirlo (cada sesión), antes de guardar
+    /// un personaje que llega con menos progreso (<see cref="BackupKind.Rescue"/>) y antes de restaurar otra copia. Se
+    /// vuelve a una desde el menú (<see cref="RestoreWorld"/>, <see cref="RestoreCharacter"/>). Un fallo no impide seguir.
+    /// Devuelve el nombre de la copia, o null si no se hizo.
     /// </summary>
-    public static void Backup(string id) {
+    public static string Backup(string id, BackupKind kind = BackupKind.Session) {
         try {
             var dir = Path.Combine(Root, id);
             if (!HasSave(dir)) {
-                return;
+                return null;
             }
 
             var backups = Path.Combine(dir, BackupFolder);
-            var target = Path.Combine(backups, DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
+            var name = DateTime.Now.ToString(DateFormat) + Suffix(kind);
+            var target = Path.Combine(backups, name);
+            // Dos en el mismo segundo (un rescate justo al abrir): la segunda lleva número
+            for (var i = 2; Directory.Exists(target); i++) {
+                target = Path.Combine(backups, $"{name}-{i}");
+            }
+
             Directory.CreateDirectory(target);
             foreach (var file in Directory.GetFiles(dir, "*.json")) {
                 File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
             }
 
-            var players = Path.Combine(dir, "players");
+            var players = Path.Combine(dir, PlayersFolder);
             if (Directory.Exists(players)) {
-                var playersTarget = Path.Combine(target, "players");
+                var playersTarget = Path.Combine(target, PlayersFolder);
                 Directory.CreateDirectory(playersTarget);
                 foreach (var file in Directory.GetFiles(players, "*.json")) {
                     File.Copy(file, Path.Combine(playersTarget, Path.GetFileName(file)), true);
                 }
             }
 
-            // Solo las últimas: los nombres son la fecha, así que el orden alfabético es el del tiempo
-            var old = Directory.GetDirectories(backups).OrderBy(d => d, StringComparer.Ordinal).ToList();
-            for (var i = 0; i < old.Count - MaxBackups; i++) {
-                Directory.Delete(old[i], true);
-            }
-
+            PruneBackups(backups);
             Log.Info($"Copia de seguridad del mundo en {BackupFolder}/{Path.GetFileName(target)}");
+            return Path.GetFileName(target);
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             Log.Warn($"No se pudo hacer la copia de seguridad del mundo: {e.Message}");
+            return null;
         }
     }
+
+    private static string Suffix(BackupKind kind) => kind switch {
+        BackupKind.Rescue => "_rescue",
+        BackupKind.BeforeRestore => "_before-restore",
+        _ => string.Empty
+    };
+
+    private static BackupKind KindOf(string name) =>
+        name.Contains("_rescue") ? BackupKind.Rescue
+        : name.Contains("_before-restore") ? BackupKind.BeforeRestore
+        : BackupKind.Session;
+
+    /// <summary>Borra las copias que ya no hacen falta (ver <see cref="BackupRetention"/>).</summary>
+    private static void PruneBackups(string backups) {
+        var names = Directory.GetDirectories(backups).Select(Path.GetFileName).ToList();
+        var keep = BackupRetention.Keep(names, n => KindOf(n) == BackupKind.Session);
+        foreach (var name in names.Where(n => !keep.Contains(n))) {
+            Directory.Delete(Path.Combine(backups, name), true);
+        }
+    }
+
+    /// <summary>Copias de un mundo, de la más nueva a la más vieja (sin leer sus partidas: solo la ficha).</summary>
+    public static List<BackupInfo> ListBackups(string id) {
+        var list = new List<BackupInfo>();
+        var backups = Path.Combine(Path.Combine(Root, id), BackupFolder);
+        if (!Directory.Exists(backups)) {
+            return list;
+        }
+
+        foreach (var dir in Directory.GetDirectories(backups).OrderByDescending(d => d, StringComparer.Ordinal)) {
+            var name = Path.GetFileName(dir);
+            if (name.Length < DateFormat.Length || !DateTime.TryParseExact(name.Substring(0, DateFormat.Length), DateFormat,
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)) {
+                continue;
+            }
+
+            if (!File.Exists(Path.Combine(dir, WorldFile))) {
+                continue;
+            }
+
+            var backup = new BackupInfo { Name = name, Date = date, Kind = KindOf(name) };
+            try {
+                var info = JsonConvert.DeserializeObject<CoopWorldInfo>(File.ReadAllText(Path.Combine(dir, InfoFile)));
+                backup.HostPlayTime = info?.PlayTime ?? 0f;
+            } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                // Sin ficha: se ve igual, sin el tiempo
+            }
+
+            var players = Path.Combine(dir, PlayersFolder);
+            backup.Characters = Directory.Exists(players) ? Directory.GetFiles(players, "*.json").Length : 0;
+            list.Add(backup);
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// Quién hay en una copia (o en el mundo tal como está, con <paramref name="backup"/> null) y qué lleva cada uno: el
+    /// host (la partida del mundo) y cada personaje de <c>players/</c>. Lee las partidas: solo al abrir una copia.
+    /// </summary>
+    internal static List<SavedCharacter> ReadCharacters(string id, string backup) {
+        var list = new List<SavedCharacter>();
+        var dir = FolderOf(id, backup);
+        if (dir == null) {
+            return list;
+        }
+
+        foreach (var candidate in SafeFile.Candidates(Path.Combine(dir, WorldFile))) {
+            try {
+                if (!File.Exists(candidate)) {
+                    continue;
+                }
+
+                var world = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(candidate));
+                list.Add(new SavedCharacter {
+                    IsHost = true,
+                    Summary = CharacterSummary.From(world["playerData"] as Newtonsoft.Json.Linq.JObject)
+                });
+                break;
+            } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                Log.Warn($"No se pudo leer la partida de la copia {backup ?? "actual"} del mundo {id}: {e.Message}");
+            }
+        }
+
+        var players = Path.Combine(dir, PlayersFolder);
+        if (!Directory.Exists(players)) {
+            return list;
+        }
+
+        foreach (var file in Directory.GetFiles(players, "*.json").OrderBy(f => f, StringComparer.Ordinal)) {
+            var key = Path.GetFileNameWithoutExtension(file);
+            if (!WorldSync.IsValidKey(key)) {
+                continue;
+            }
+
+            try {
+                var character = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(file));
+                list.Add(new SavedCharacter {
+                    Key = key,
+                    Name = CharacterData.SavedName(character),
+                    LastSaved = File.GetLastWriteTime(file),
+                    Summary = CharacterSummary.From(character)
+                });
+            } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                Log.Warn($"No se pudo leer un personaje de la copia {backup ?? "actual"} del mundo {id}: {e.Message}");
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>Carpeta del mundo o de una de sus copias (null si el nombre de la copia no es uno de los suyos).</summary>
+    private static string FolderOf(string id, string backup) {
+        var dir = Path.Combine(Root, id);
+        if (backup == null) {
+            return dir;
+        }
+
+        // Solo nombres de la lista: nunca una ruta que salga de la carpeta de copias
+        var backups = Path.Combine(dir, BackupFolder);
+        if (!Directory.Exists(backups) ||
+            !Directory.GetDirectories(backups).Select(Path.GetFileName).Contains(backup, StringComparer.Ordinal)) {
+            return null;
+        }
+
+        return Path.Combine(backups, backup);
+    }
+
+    /// <summary>
+    /// Vuelve el mundo entero a una copia: la partida (el host y todo lo compartido), sus datos y ajustes, y los personajes
+    /// que había entonces. Los personajes que llegaron después se quedan como están. Antes se copia el estado actual
+    /// (<see cref="BackupKind.BeforeRestore"/>), para poder deshacerlo. Solo desde el menú, sin el mundo abierto.
+    /// </summary>
+    public static bool RestoreWorld(CoopWorldInfo info, string backup) {
+        var source = FolderOf(info.Id, backup);
+        if (source == null || !File.Exists(Path.Combine(source, WorldFile))) {
+            return false;
+        }
+
+        try {
+            var undo = Backup(info.Id, BackupKind.BeforeRestore);
+            var dir = Path.Combine(Root, info.Id);
+            foreach (var file in Directory.GetFiles(source, "*.json")) {
+                var fileName = Path.GetFileName(file);
+                // La ficha se rehace abajo: conserva el nombre, el código y el modo de ahora
+                if (fileName != InfoFile) {
+                    SafeFile.Write(Path.Combine(dir, fileName), File.ReadAllText(file));
+                }
+            }
+
+            var players = Path.Combine(source, PlayersFolder);
+            if (Directory.Exists(players)) {
+                var target = Path.Combine(dir, PlayersFolder);
+                Directory.CreateDirectory(target);
+                foreach (var file in Directory.GetFiles(players, "*.json")) {
+                    SafeFile.Write(Path.Combine(target, Path.GetFileName(file)), File.ReadAllText(file));
+                }
+            }
+
+            var data = Load(info.Id);
+            if (data != null) {
+                info.PlayTime = data.playerData.playTime;
+                info.Area = data.playerData.mapZone.ToString();
+            }
+
+            info.LastSaved = DateTime.UtcNow;
+            info.IsNew = false;
+            WriteInfo(info);
+            Log.Info($"Mundo {info.Name} restaurado a la copia {backup} (lo de antes, en {undo ?? "ninguna copia"})");
+            return true;
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Log.Error($"No se pudo restaurar el mundo {info.Name} a la copia {backup}: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Vuelve un solo personaje (de un invitado) a como estaba en una copia; el mundo y los demás no se tocan. Antes se
+    /// copia el estado actual, para poder deshacerlo. Solo desde el menú, sin el mundo abierto.
+    /// </summary>
+    public static bool RestoreCharacter(CoopWorldInfo info, string backup, string playerKey) {
+        var source = FolderOf(info.Id, backup);
+        if (source == null || !WorldSync.IsValidKey(playerKey)) {
+            return false;
+        }
+
+        var file = Path.Combine(Path.Combine(source, PlayersFolder), playerKey + ".json");
+        if (!File.Exists(file)) {
+            return false;
+        }
+
+        try {
+            var undo = Backup(info.Id, BackupKind.BeforeRestore);
+            var path = CharacterPath(info.Id, playerKey);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            SafeFile.Write(path, File.ReadAllText(file));
+            Log.Info($"Personaje {Short(playerKey)} del mundo {info.Name} restaurado a la copia {backup} " +
+                     $"(lo de antes, en {undo ?? "ninguna copia"})");
+            return true;
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Log.Error($"No se pudo restaurar el personaje {Short(playerKey)} a la copia {backup}: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Principio de la clave de un personaje: para el registro, sin la clave entera.</summary>
+    public static string Short(string playerKey) =>
+        string.IsNullOrEmpty(playerKey) ? "?" : playerKey.Substring(0, Math.Min(6, playerKey.Length));
 
     public static void Delete(string id) {
         var dir = Path.Combine(Root, id);

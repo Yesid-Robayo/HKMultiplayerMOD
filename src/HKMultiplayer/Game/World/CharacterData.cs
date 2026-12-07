@@ -579,6 +579,27 @@ internal static class CharacterData {
         }
     }
 
+    /// <summary>
+    /// Nombre con el que jugó el invitado la última vez: lo pone el host al guardarlo (no viene del otro PC, que
+    /// <see cref="Sanitize"/> lo descarta), para reconocer a cada uno en las copias de seguridad.
+    /// </summary>
+    private const string NameProperty = "_name";
+
+    private const int MaxNameLength = 32;
+
+    public static void SetSavedName(JObject character, string name) {
+        var clean = new string((name ?? string.Empty).Where(c => !char.IsControl(c)).Take(MaxNameLength).ToArray()).Trim();
+        if (clean.Length > 0) {
+            character[NameProperty] = clean;
+        }
+    }
+
+    /// <summary>El nombre guardado (vacío si se guardó antes de la 0.53.0).</summary>
+    public static string SavedName(JObject character) =>
+        character?[NameProperty] is JValue { Type: JTokenType.String } value
+            ? new string(((string) value).Where(c => !char.IsControl(c)).Take(MaxNameLength).ToArray())
+            : string.Empty;
+
     /// <summary>Si el personaje ya guarda sus propios fantasmas de esencia (ver <see cref="OwnGhostsProperty"/>).</summary>
     private static bool OwnsGhosts(JObject character) =>
         character[OwnGhostsProperty] is JValue { Type: JTokenType.Boolean } marker && (bool) marker;

@@ -208,7 +208,8 @@ internal sealed class WorldSync {
             return;
         }
 
-        Log.Info($"Mundo del host recibido ({data.Length / 1024} KB)");
+        var own = JObject.Parse(JsonConvert.SerializeObject(world.playerData, WorldStore.NetworkSettings));
+        Log.Info($"Mundo del host recibido ({data.Length / 1024} KB). Tu personaje: {CharacterSummary.From(own).ToLog()}");
         JoinStatus = Lang.T("Entrando en el mundo...", "Entering the world...");
         CoopSaves.StartGuest(world);
     }
@@ -352,7 +353,8 @@ internal sealed class WorldSync {
         CharacterData.ApplyToWorld(json, character ?? fresh, fresh, sharedMap);
         var data = Compress(json.ToString(Formatting.None));
         _session.SendLargeTo(target, LargeWorld, data);
-        Log.Info($"Mundo enviado a {target.Name} ({data.Length / 1024} KB, personaje {(character != null ? "guardado" : "nuevo")})");
+        Log.Info($"Mundo enviado a {target.Name} ({data.Length / 1024} KB, personaje " +
+                 $"{(character != null ? "guardado" : "nuevo")}: {CharacterSummary.From(character ?? fresh).ToLog()})");
         if (character == null) {
             WarnNewCharacter(target, world);
         }
@@ -389,11 +391,14 @@ internal sealed class WorldSync {
         }
 
         try {
-            var character = JObject.Parse(Decompress(data, MaxCharacterChars));
             // Solo se guardan los campos de personaje conocidos y válidos
-            WorldStore.SaveCharacter(world.Id, key, CharacterData.Sanitize(character));
+            var character = CharacterData.Sanitize(JObject.Parse(Decompress(data, MaxCharacterChars)));
+            CharacterData.SetSavedName(character, from.Name);
+            var summary = CharacterSummary.From(character);
+            RescueIfWorse(from, world, key, summary);
+            WorldStore.SaveCharacter(world.Id, key, character);
             _awaitingSave.Remove(from.Id);
-            Log.Info($"Personaje de {from.Name} guardado en el mundo");
+            Log.Info($"Personaje de {from.Name} guardado en el mundo ({summary.ToLog()})");
             // El mundo se guarda pronto si hace rato que no: los personajes se guardan cada 30 s y el mundo cada 2 min, y
             // si el host se cerraba de golpe, los invitados conservaban objetos cuyos datos del mundo volvían atrás
             if (Time.unscaledTime - _lastWorldSave > CharacterWorldGap) {
@@ -402,6 +407,32 @@ internal sealed class WorldSync {
         } catch (Exception e) when (e is JsonException or InvalidDataException or IOException) {
             Log.Warn($"No se pudo guardar el personaje de {from.Name}: {e.Message}");
         }
+    }
+
+    /// <summary>
+    /// Si el personaje que llega tiene menos de lo que no se pierde jugando (máscaras, vasijas, habilidades, amuletos,
+    /// tiempo) que el guardado, antes de pisarlo se hace una copia de rescate del mundo con el anterior, y se avisa al
+    /// host: desde «Copias» del menú se puede devolver. El nuevo se guarda igual: si de verdad jugó así, no se pierde lo
+    /// que haga desde ahora.
+    /// </summary>
+    private static void RescueIfWorse(SessionPlayer from, CoopWorldInfo world, string key, CharacterSummary incoming) {
+        var saved = WorldStore.LoadCharacter(world.Id, key);
+        if (saved == null) {
+            return;
+        }
+
+        var before = CharacterSummary.From(saved);
+        var losses = CharacterSummary.Losses(before, incoming);
+        if (losses.Count == 0) {
+            return;
+        }
+
+        var backup = WorldStore.Backup(world.Id, BackupKind.Rescue);
+        Log.Warn($"El personaje de {from.Name} llegó con menos progreso que el guardado ({string.Join(", ", losses)}). " +
+                 $"Antes: {before.ToLog()}. Ahora: {incoming.ToLog()}. El anterior queda en la copia {backup ?? "(no se pudo hacer)"}");
+        Notice.Show(Lang.F("{0} llegó con menos progreso del que tenía. Su personaje anterior queda guardado: en el menú, «Copias» del mundo.",
+            "{0} arrived with less progress than before. Their previous character is kept: in the menu, the world's \"Backups\".",
+            from.Name), 10f);
     }
 
     private void OnPlayerLeft(SessionPlayer player) {

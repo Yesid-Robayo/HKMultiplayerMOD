@@ -26,6 +26,18 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   problema*.
 - **Barras de vida más sencillas:** la de los jefes y las de los enemigos son ahora una línea fina clara sobre fondo
   oscuro, en el blanco de las máscaras, en vez del rojo con marco gris. El nombre del jefe va en el mismo blanco.
+- **Nuevo: copias de seguridad desde el menú.** Cada mundo de *Hostear un mundo* tiene el botón *Copias*: la lista de
+  copias del mundo, y en cada una quién hay y qué lleva cada personaje (tiempo, máscaras, vasijas, aguijón, habilidades,
+  amuletos y geo), marcando el que tenía más que ahora. Desde ahí se restaura **el mundo entero** o **solo el personaje
+  de un amigo**, sin tocar archivos. Antes de restaurar se guarda lo de ahora, así que se puede deshacer.
+- **Ningún personaje se pierde:** si un amigo llega con menos progreso del que tenía guardado (menos máscaras,
+  habilidades, amuletos o tiempo jugado), el host hace antes una copia de rescate con el personaje anterior y le avisa
+  en pantalla de dónde está.
+- **Más copias:** se guardan las 10 últimas veces que se abrió el mundo y, además, una por día de los 10 días
+  anteriores. Antes eran solo las 5 últimas, y abriendo el mundo varias veces seguidas se borraba la buena.
+- **El mundo se guarda al cerrar el juego** también cuando el host juega solo. Antes se perdía lo hecho desde el último
+  guardado automático, hasta 2 minutos.
+- El registro dice qué lleva cada personaje al entrar y al guardarse, para que un reporte muestre cuándo se perdió algo.
 - Protocolo de red 6 (todos necesitan la misma versión): mensajes de la sala.
 
 ## 0.52.2

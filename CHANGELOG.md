@@ -25,6 +25,17 @@ release notes.
   volume and Steam games) move to their own *Options* page, next to *Report a problem*.
 - **Simpler health bars:** the boss bar and the enemy bars are now a thin light line on a dark background, in the white
   of the masks, instead of red with a grey frame. The boss name uses the same white.
+- **New: backups from the menu.** Every world in *Host a world* has a *Backups* button: the world's list of backups, and
+  in each one who is there and what each character has (time, masks, vessels, nail, abilities, charms and geo), marking
+  the one that had more than now. From there you restore **the whole world** or **just a friend's character**, without
+  touching files. The current state is saved before restoring, so it can be undone.
+- **No character gets lost:** if a friend arrives with less progress than they had saved (fewer masks, abilities, charms
+  or less play time), the host first makes a rescue backup with the previous character and shows where it is.
+- **More backups:** the last 10 times the world was opened are kept, plus one per day for the 10 days before. It used to
+  be only the last 5, and opening the world several times in a row deleted the good one.
+- **The world is saved when closing the game** also when the host plays alone. Before, everything since the last
+  autosave (up to 2 minutes) was lost.
+- The log says what each character has when joining and when saved, so a report shows when something was lost.
 - Network protocol 6 (everyone needs the same version): room messages.
 
 ## 0.52.2

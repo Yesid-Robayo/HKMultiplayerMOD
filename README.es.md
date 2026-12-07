@@ -87,8 +87,10 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   `C:\Users\<usuario>\AppData\LocalLow\Team Cherry\Hollow Knight\HKMultiplayer\Mundos` (una carpeta por mundo). Son
   aparte de las 4 ranuras del juego, que nunca se tocan. Desde el menú se crean, se hostean y se borran, y la página de
   hostear tiene un botón para abrir esa carpeta (copias de seguridad o pasarlos a otro PC). Cada vez que el host abre un
-  mundo se hace una copia de seguridad en su carpeta `Copias` (se guardan las 5 últimas): para volver a una, cierra el
-  juego y copia sus archivos encima de los del mundo.
+  mundo se hace una copia de seguridad en su carpeta `Copias` (las 10 últimas y una por día de los 10 días anteriores), y
+  otra si un amigo llega con menos progreso del que tenía. El botón *Copias* de cada mundo muestra quién hay en cada
+  copia y qué lleva cada uno, y restaura el mundo entero o solo el personaje de un amigo (lo de antes queda en otra
+  copia, por si quieres deshacerlo).
 - **Modos de mundo**: al crearlo se elige Clásico, Alma de Acero o Buscador de Dioses. En Alma de Acero, el que cae se
   levanta como siempre y el mundo solo se pierde si caen todos a la vez.
 - **Desde una partida**: un mundo puede empezar como copia de una de tus 4 partidas (la original no se toca). Un

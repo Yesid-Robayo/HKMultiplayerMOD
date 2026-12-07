@@ -87,8 +87,10 @@ API.
   `C:\Users\<user>\AppData\LocalLow\Team Cherry\Hollow Knight\HKMultiplayer\Mundos` (one folder per world). They are
   separate from the game's 4 save slots, which are never touched. You create, host and delete them from the menu, and
   the hosting page has a button to open that folder (for backups or to move a world to another PC). Each time the host
-  opens a world, a backup is made in its `Copias` folder (the last 5 are kept): to go back to one, close the game and
-  copy its files over the world's.
+  opens a world, a backup is made in its `Copias` folder (the last 10, plus one per day for the 10 days before), and
+  another one if a friend arrives with less progress than they had. Each world's *Backups* button shows who is in each
+  backup and what each one has, and restores the whole world or just a friend's character (the previous state goes to
+  another backup, in case you want to undo it).
 - **World modes**: when creating a world you pick Classic, Steel Soul or Godseeker. In Steel Soul, downed players are
   revived as usual and the world is lost only if everyone goes down at once.
 - **From a save file**: a world can start as a copy of one of your 4 save slots (the original isn't touched). A guest

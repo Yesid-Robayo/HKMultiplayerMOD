@@ -317,7 +317,12 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
         // Cerrar el juego siendo host con invitados: se recogen sus personajes, se guarda el mundo y entonces se cierra
         Application.wantsToQuit += () => {
-            if (_quitReady || !World.HasGuestsToSave) {
+            if (_quitReady) {
+                return true;
+            }
+
+            if (!World.HasGuestsToSave) {
+                SaveHostWorldAlone();
                 return true;
             }
 
@@ -916,6 +921,26 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
 
         yield return next;
+    }
+
+    /// <summary>
+    /// El host cierra el juego solo en su mundo: se guarda antes, como cuando hay invitados (issue #33: cerrando la ventana
+    /// se perdía lo hecho desde el último guardado automático, hasta 2 minutos). No en una transición de sala, donde la
+    /// partida está a medio cargar.
+    /// </summary>
+    private static void SaveHostWorldAlone() {
+        var gm = GameManager.instance;
+        if (!CoopSaves.IsHostWorld || HeroController.instance == null || gm == null || gm.IsInSceneTransition ||
+            gm.gameState is not (GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED)) {
+            return;
+        }
+
+        try {
+            gm.SaveGame();
+            Log.Info("Mundo guardado al cerrar el juego");
+        } catch (Exception e) {
+            Log.Warn($"No se pudo guardar el mundo al cerrar el juego: {e.Message}");
+        }
     }
 
     private System.Collections.IEnumerator CollectGuestsAndQuit() {
