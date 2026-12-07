@@ -40,7 +40,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private const int MatchGroupPage = 12;
 
     /// <summary>Un grupo de ajustes del host: su botón en «Ajustes de la partida» y su subpágina.</summary>
-    private sealed class SettingsGroup {
+    internal sealed class SettingsGroup {
         public int Page;
         public string Name;
         /// <summary>Su nombre en el idioma del juego (una llamada a Lang.T, para que la herramienta de traducciones lo vea).</summary>
@@ -52,7 +52,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// Grupos en el orden en que se ven, lo de más peso primero. Como mucho 6 por grupo: con más, la página no cabe hasta
     /// «Volver».
     /// </summary>
-    private static readonly SettingsGroup[] SettingsGroups = {
+    internal static readonly SettingsGroup[] SettingsGroups = {
         new() {
             Page = HealthGroupPage, Name = "vida", Title = () => Lang.T("Vida y dificultad", "Health and difficulty"),
             Options = new[] {

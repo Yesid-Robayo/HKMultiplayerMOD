@@ -414,5 +414,21 @@
  "To end it: Pause › Multiplayer › Partners": "Per terminarlo: Pausa › Multigiocatore › Compagni",
  "{0} challenges you to a duel": "{0} ti sfida a duello",
  "Accept it in Pause › Multiplayer › Partners ({0} s)": "Accetta in Pausa › Multigiocatore › Compagni ({0} s)",
- "Waiting for their answer ({0} s)": "In attesa della risposta ({0} s)"
+ "Waiting for their answer ({0} s)": "In attesa della risposta ({0} s)",
+ "  ·  host": "  ·  host",
+ "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.": "Segnala che sei pronto. L'host avvia la partita quando ci sono tutti. «Indietro» ti fa uscire dalla sala.",
+ "Options": "Opzioni",
+ "Start": "Inizia",
+ "The game has already started: you're entering the host's world.": "La partita è già iniziata: stai entrando nel mondo dell'host.",
+ "There is no open room": "Non ci sono sale aperte",
+ "They apply to everyone and are saved in this world": "Valgono per tutti e si salvano in questo mondo",
+ "They are saved on this PC.": "Si salvano su questo PC.",
+ "Wait a moment: the game isn't ready yet": "Un momento: il gioco non è ancora pronto",
+ "Waiting room": "Sala d'attesa",
+ "Waiting room: {0}": "Sala d'attesa: {0}",
+ "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.": "I tuoi amici entrano con il tuo codice. Quando ci sono tutti, premi «Inizia». «Indietro» chiude la sala.",
+ "ready": "pronto",
+ "waiting": "in attesa",
+ "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.": "{0} giocatore/i non hanno segnalato di essere pronti. Premi di nuovo «Inizia» per iniziare comunque.",
+ "I'm ready: {0}": "Sono pronto: {0}"
 }

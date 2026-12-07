@@ -414,5 +414,21 @@
  "To end it: Pause › Multiplayer › Partners": "Закончить: Пауза › Мультиплеер › Союзники",
  "{0} challenges you to a duel": "{0} вызывает вас на дуэль",
  "Accept it in Pause › Multiplayer › Partners ({0} s)": "Примите в Пауза › Мультиплеер › Союзники ({0} с)",
- "Waiting for their answer ({0} s)": "Ждём ответа ({0} с)"
+ "Waiting for their answer ({0} s)": "Ждём ответа ({0} с)",
+ "  ·  host": "  ·  хост",
+ "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.": "Отметьте, что вы готовы. Хост начнёт игру, когда все соберутся. «Назад» выводит из комнаты.",
+ "Options": "Настройки",
+ "Start": "Начать",
+ "The game has already started: you're entering the host's world.": "Игра уже началась: вы входите в мир хоста.",
+ "There is no open room": "Нет открытой комнаты",
+ "They apply to everyone and are saved in this world": "Действуют для всех и сохраняются в этом мире",
+ "They are saved on this PC.": "Сохраняются на этом ПК.",
+ "Wait a moment: the game isn't ready yet": "Подождите: игра ещё не готова",
+ "Waiting room": "Комната ожидания",
+ "Waiting room: {0}": "Комната ожидания: {0}",
+ "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.": "Друзья входят по вашему коду. Когда все соберутся, нажмите «Начать». «Назад» закрывает комнату.",
+ "ready": "готов",
+ "waiting": "ждём",
+ "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.": "{0} игрок(ов) ещё не отметили готовность. Нажмите «Начать» ещё раз, чтобы начать всё равно.",
+ "I'm ready: {0}": "Я готов: {0}"
 }

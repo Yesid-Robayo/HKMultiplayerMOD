@@ -414,5 +414,21 @@
  "To end it: Pause › Multiplayer › Partners": "끝내려면: 정지 › 멀티플레이 › 동료",
  "{0} challenges you to a duel": "{0}님이 결투를 신청했습니다",
  "Accept it in Pause › Multiplayer › Partners ({0} s)": "정지 › 멀티플레이 › 동료에서 수락하세요 ({0}초)",
- "Waiting for their answer ({0} s)": "응답을 기다리는 중 ({0}초)"
+ "Waiting for their answer ({0} s)": "응답을 기다리는 중 ({0}초)",
+ "  ·  host": "  ·  호스트",
+ "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.": "준비 완료를 누르세요. 모두 모이면 호스트가 게임을 시작합니다. \"뒤로\"를 누르면 방에서 나갑니다.",
+ "Options": "옵션",
+ "Start": "시작",
+ "The game has already started: you're entering the host's world.": "게임이 이미 시작되었습니다: 호스트의 월드에 들어갑니다.",
+ "There is no open room": "열린 방이 없습니다",
+ "They apply to everyone and are saved in this world": "모두에게 적용되며 이 월드에 저장됩니다",
+ "They are saved on this PC.": "이 PC에 저장됩니다.",
+ "Wait a moment: the game isn't ready yet": "잠시만 기다리세요: 게임이 아직 준비되지 않았습니다",
+ "Waiting room": "대기실",
+ "Waiting room: {0}": "대기실: {0}",
+ "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.": "친구들은 당신의 코드로 참가합니다. 모두 모이면 \"시작\"을 누르세요. \"뒤로\"를 누르면 방이 닫힙니다.",
+ "ready": "준비 완료",
+ "waiting": "대기 중",
+ "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.": "{0}명이 아직 준비 완료를 누르지 않았습니다. 그래도 시작하려면 \"시작\"을 다시 누르세요.",
+ "I'm ready: {0}": "준비 완료: {0}"
 }

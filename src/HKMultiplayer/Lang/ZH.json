@@ -414,5 +414,21 @@
  "To end it: Pause › Multiplayer › Partners": "结束决斗：暂停 › 多人游戏 › 队友",
  "{0} challenges you to a duel": "{0} 向你发起决斗",
  "Accept it in Pause › Multiplayer › Partners ({0} s)": "在 暂停 › 多人游戏 › 队友 中接受（{0} 秒）",
- "Waiting for their answer ({0} s)": "等待对方回应（{0} 秒）"
+ "Waiting for their answer ({0} s)": "等待对方回应（{0} 秒）",
+ "  ·  host": "  ·  主机",
+ "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.": "请标记你已准备好。所有人到齐后由主机开始游戏。“返回”会离开房间。",
+ "Options": "选项",
+ "Start": "开始",
+ "The game has already started: you're entering the host's world.": "游戏已经开始：你正在进入主机的世界。",
+ "There is no open room": "没有打开的房间",
+ "They apply to everyone and are saved in this world": "对所有人生效，并保存在这个世界中",
+ "They are saved on this PC.": "保存在这台电脑上。",
+ "Wait a moment: the game isn't ready yet": "请稍等：游戏还没准备好",
+ "Waiting room": "等候室",
+ "Waiting room: {0}": "等候室：{0}",
+ "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.": "好友用你的代码加入。所有人到齐后，按“开始”。“返回”会关闭房间。",
+ "ready": "已准备",
+ "waiting": "等待中",
+ "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.": "有 {0} 名玩家还没标记准备好。再按一次“开始”即可直接开始。",
+ "I'm ready: {0}": "我准备好了：{0}"
 }

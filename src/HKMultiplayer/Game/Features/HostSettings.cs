@@ -333,7 +333,7 @@ internal sealed class HostSettings {
             return;
         }
 
-        var world = CoopSaves.ActiveWorld != null && CoopSaves.IsHostWorld ? CoopSaves.ActiveWorld.Id : string.Empty;
+        var world = HostWorld?.Id ?? string.Empty;
         if (world != _loadedWorld) {
             LoadForWorld();
         }
@@ -414,10 +414,18 @@ internal sealed class HostSettings {
     /// <summary>Formato 2: «La pausa para el juego» guardada es una elección del host, no el viejo valor por defecto.</summary>
     private const int CurrentFormat = 2;
 
+    /// <summary>
+    /// El mundo del host al que pertenecen los ajustes: el que juega o, en la sala de espera, el que va a abrir (así se
+    /// pueden cambiar antes de empezar).
+    /// </summary>
+    private static CoopWorldInfo HostWorld => CoopSaves.ActiveWorld != null
+        ? CoopSaves.IsHostWorld ? CoopSaves.ActiveWorld : null
+        : WaitingRoom.PendingWorld;
+
     private static string PathFor(string worldId) => Path.Combine(Path.Combine(WorldStore.Root, worldId), FileName);
 
     private void LoadForWorld() {
-        var world = CoopSaves.ActiveWorld != null && CoopSaves.IsHostWorld ? CoopSaves.ActiveWorld.Id : string.Empty;
+        var world = HostWorld?.Id ?? string.Empty;
         _loadedWorld = world;
         ResetToDefaults();
         if (world.Length > 0) {
@@ -443,7 +451,7 @@ internal sealed class HostSettings {
                         }
                     }
 
-                    Log.Info($"Ajustes de la partida leídos del mundo {CoopSaves.ActiveWorld.Name} ({Path.GetFileName(candidate)})");
+                    Log.Info($"Ajustes de la partida leídos del mundo {HostWorld?.Name} ({Path.GetFileName(candidate)})");
                     break;
                 } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
                     Log.Warn($"No se pudieron leer los ajustes del mundo ({Path.GetFileName(candidate)}): {e.Message}");

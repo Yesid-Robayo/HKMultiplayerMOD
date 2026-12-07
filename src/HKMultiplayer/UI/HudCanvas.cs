@@ -164,14 +164,23 @@ internal static class HudCanvas {
         return image;
     }
 
-    /// <summary>Barra horizontal: fondo y relleno (el relleno se ajusta con <see cref="SetFill"/>).</summary>
+    /// <summary>Blanco del HUD de Hollow Knight (el de las máscaras), apenas cálido.</summary>
+    public static readonly Color Bone = new(0.93f, 0.92f, 0.89f, 1f);
+
+    /// <summary>Fondo oscuro de las barras, casi negro y algo azulado como la vasija de alma.</summary>
+    public static readonly Color Ink = new(0.04f, 0.05f, 0.08f, 0.85f);
+
+    /// <summary>
+    /// Barra horizontal sencilla, como las del coop de Silksong: un filo fino claro, fondo oscuro y el relleno separado del
+    /// filo (se ajusta con <see cref="SetFill"/>). Antes era un marco gris grueso con el relleno rojo pegado.
+    /// </summary>
     public static Image NewBar(string name, Transform parent, Vector2 size, Color fill, out RectTransform root) {
-        var background = NewImage(name, parent, null, size, new Color(0f, 0f, 0f, 0.65f));
-        root = background.rectTransform;
-        var inner = NewImage("Fondo", root, null, Vector2.zero, new Color(0.25f, 0.25f, 0.25f, 0.9f));
-        Stretch(inner.rectTransform, 3f);
+        var border = NewImage(name, parent, null, size, new Color(Bone.r, Bone.g, Bone.b, 0.8f));
+        root = border.rectTransform;
+        var inner = NewImage("Fondo", root, null, Vector2.zero, Ink);
+        Stretch(inner.rectTransform, 2f);
         var bar = NewImage("Relleno", root, null, Vector2.zero, fill);
-        Stretch(bar.rectTransform, 3f);
+        Stretch(bar.rectTransform, 4f);
         return bar;
     }
 

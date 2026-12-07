@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using GlobalEnums;
 using HKMultiplayer.Game;
 using HKMultiplayer.Game.Features;
@@ -25,6 +27,12 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
     private const int JoinPage = 3;
     private const int DeletePage = 4;
     private const int ReportPage = 6;
+    private const int OptionsPage = 7;
+    private const int RoomPage = 8;
+    private const int RoomSettingsPage = 9;
+
+    /// <summary>Subpáginas de los grupos de ajustes de la sala: una por grupo, desde esta (ver BuildRoomPages).</summary>
+    private const int RoomGroupFirstPage = 10;
 
     private InputField _name;
     private InputField _port;
@@ -105,38 +113,24 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
         AddSpace(start, 30);
         AddButton(start, Lang.T("Hostear un mundo", "Host a world"), () => ShowPage(HostPage));
         AddButton(start, Lang.T("Unirse a un mundo", "Join a world"), () => ShowPage(JoinPage));
-        // Los pasos para reportarlo en el servidor de Discord con el registro ya limpio (ver BugReport)
-        AddButton(start, Lang.T("Reportar un problema", "Report a problem"), () => ShowReportPage(ReportPage), 34);
-        // El servidor de Discord del proyecto: un cartel bajo la página, en el hueco libre sobre «Volver» (ver
-        // AddDiscordBanner)
-        AddDiscordBanner(start, Lang.T("Únete al Discord", "Join the Discord"),
-            Lang.T("Ayuda, gente con quien jugar y aviso de cada versión nueva",
-                "Help, people to play with and a ping for every new version"), () => BugReport.OpenDiscord(), belowPage: true);
-        AddSpace(start, 16);
+        // Las opciones de este PC y los pasos para reportar en Discord con el registro ya limpio (ver BugReport), en una
+        // fila: con las opciones en la portada, el cartel de Discord acababa encima de «Volver»
+        var more = AddRow(start, "More", 84, 40);
+        FitWidth(AddButton(more, Lang.T("Opciones", "Options"), () => ShowPage(OptionsPage), 34));
+        FitWidth(AddButton(more, Lang.T("Reportar un problema", "Report a problem"), () => ShowReportPage(ReportPage), 34));
+        AddSpace(start, 10);
+        // La versión: una línea, o el botón de la nueva o de las novedades (ver RefreshUpdate)
         _updateText = AddText(start, string.Empty, 28);
         _updateButton = AddButton(start, string.Empty, OpenUpdatePage, 34);
-        AddOption(start, Lang.T("Buscar actualizaciones", "Check for updates"), Lang.Labels(YesNo, YesNoEnglish),
-            settings.CheckForUpdates ? 0 : 1, index => {
-                HKMultiplayerMod.Settings.CheckForUpdates = index == 0;
-                HKMultiplayerMod.SaveSettings();
-                if (index == 0) {
-                    UpdateCheck.CheckAgain(UIManager.instance);
-                }
-
-                RefreshUpdate();
-            });
+        AddSpace(start, 16);
+        // El servidor de Discord del proyecto, al final de la página. En una fila centrada: suelto en la página se estiraba
+        // a todo el ancho
+        AddDiscordBanner(AddRow(start, "Discord", 136, 0), Lang.T("Únete al Discord", "Join the Discord"),
+            Lang.T("Ayuda, gente con quien jugar y aviso de cada versión nueva",
+                "Help, people to play with and a ping for every new version"), () => BugReport.OpenDiscord());
         UpdateCheck.Changed += RefreshUpdate;
-        RefreshUpdate();
-        // De este PC: también se cambia en la pausa, en «Tu caballero»
-        _reviveVolume = AddOption(start, Lang.T("Volumen de revivir", "Revive volume"), ReviveAudio.VolumeLabels(),
-            ReviveAudio.VolumeIndex(), index => SetOptionValue(_reviveVolume, ReviveAudio.SetVolume(index)));
-        // Quién entra por Steam en las partidas que hosteas (sin Steam, la opción no sale: ver OnPageShowing)
-        _steamAccess = AddOption(start, Lang.T("Partidas por Steam", "Steam games"),
-            Lang.Labels(new[] { "Amigos", "Solo invitados", "Nadie" }, new[] { "Friends", "Invited only", "Nobody" }),
-            Mathf.Clamp(settings.SteamAccess, 0, 2), index => {
-                HKMultiplayerMod.Settings.SteamAccess = index;
-                HKMultiplayerMod.SaveSettings();
-            });
+
+        BuildOptionsPage();
 
         var host = NewPage(HostPage);
         AddText(host, Lang.F("Elige un mundo coop (hasta {0}). Tus partidas normales no se tocan.", "Pick a coop world (up to {0}). Your normal saves are not touched.", WorldStore.MaxWorlds), 36);
@@ -233,7 +227,383 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             ShowPage(HostPage);
         });
 
+        BuildRoomPages();
+        RefreshUpdate();
         ShowPage(StartPage, instant: true);
+    }
+
+    /// <summary>
+    /// «Opciones»: lo de este PC, como en las opciones del juego (una fila con flechas por ajuste), en una columna más
+    /// estrecha que la pantalla.
+    /// </summary>
+    private void BuildOptionsPage() {
+        var settings = HKMultiplayerMod.Settings;
+        var page = NewPage(OptionsPage);
+        AddText(page, Lang.T("Opciones", "Options"), 46, title: true);
+        AddText(page, Lang.T("Se guardan en este PC.", "They are saved on this PC."), 34);
+        AddSpace(page, 20);
+        var column = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        column.transform.SetParent(page.transform, false);
+        var layout = column.GetComponent<VerticalLayoutGroup>();
+        layout.childControlHeight = true;
+        layout.childControlWidth = true;
+        layout.childForceExpandHeight = false;
+        layout.childForceExpandWidth = true;
+        layout.padding = new RectOffset(OptionsInset, OptionsInset, 0, 0);
+        layout.spacing = 8f;
+        AddOption(column, Lang.T("Buscar actualizaciones", "Check for updates"), Lang.Labels(YesNo, YesNoEnglish),
+            settings.CheckForUpdates ? 0 : 1, index => {
+                HKMultiplayerMod.Settings.CheckForUpdates = index == 0;
+                HKMultiplayerMod.SaveSettings();
+                if (index == 0) {
+                    UpdateCheck.CheckAgain(UIManager.instance);
+                }
+
+                RefreshUpdate();
+            });
+        // De este PC: también se cambia en la pausa, en «Tu caballero»
+        _reviveVolume = AddOption(column, Lang.T("Volumen de revivir", "Revive volume"), ReviveAudio.VolumeLabels(),
+            ReviveAudio.VolumeIndex(), index => SetOptionValue(_reviveVolume, ReviveAudio.SetVolume(index)));
+        // Quién entra por Steam en las partidas que hosteas (sin Steam, la opción no sale: ver OnPageShowing)
+        _steamAccess = AddOption(column, Lang.T("Partidas por Steam", "Steam games"),
+            Lang.Labels(new[] { "Amigos", "Solo invitados", "Nadie" }, new[] { "Friends", "Invited only", "Nobody" }),
+            Mathf.Clamp(settings.SteamAccess, 0, 2), index => {
+                HKMultiplayerMod.Settings.SteamAccess = index;
+                HKMultiplayerMod.SaveSettings();
+            });
+    }
+
+    /// <summary>
+    /// Un botón en una fila de una página del título mide su texto y el aire de los adornos de selección a los lados: sin
+    /// ancho propio la fila lo dejaba en nada.
+    /// </summary>
+    private static void FitWidth(MenuButton button) {
+        var label = button.GetComponentInChildren<Text>(true);
+        if (label != null) {
+            button.GetComponent<LayoutElement>().preferredWidth = Mathf.Ceil(label.preferredWidth) + 140f;
+        }
+    }
+
+    /// <summary>Margen a cada lado de la columna de «Opciones»: a todo el ancho, etiqueta y valor quedaban muy lejos.</summary>
+    private const int OptionsInset = 200;
+
+    // =====================================================================================================
+    // Sala de espera (ver WaitingRoom)
+    // =====================================================================================================
+
+    private Text _roomTitle;
+    private Text _roomCode;
+    private Text _roomAddress;
+    private GameObject _roomCodeRow;
+    private MenuButton _roomShowCode;
+    private MenuButton _roomShowAddress;
+    private Text _roomPlayers;
+    private Text _roomStatus;
+    private MenuButton _roomStart;
+    private MenuButton _roomReady;
+    private MenuButton _roomInvite;
+    private bool _roomCodeVisible;
+    private bool _roomAddressVisible;
+    private bool _roomLocalReady;
+
+    /// <summary>El host ya pulsó «Empezar» con alguien sin marcar «listo»: la segunda vez empieza igual.</summary>
+    private bool _roomStartWarned;
+
+    /// <summary>Un error de la sala que se queda en pantalla hasta la próxima acción (null: el texto de siempre).</summary>
+    private string _roomMessage;
+
+    /// <summary>Si este PC entró a la sala como host (para volver a su página al cerrarse).</summary>
+    private bool _roomAsHost;
+
+    private float _nextRoomRefresh;
+    private readonly Dictionary<HostOption, MenuButton> _roomSettingButtons = new();
+    private readonly List<Text> _roomSettingsNotes = new();
+
+    /// <summary>
+    /// La sala: arriba el mundo y, para el host, el código y la IP (ocultos hasta pulsar «Mostrar»); en medio los jugadores
+    /// con su ping y si están listos; abajo «Empezar» (host) o «Estoy listo» (invitado) y los ajustes de la partida, que el
+    /// host cambia aquí antes de empezar y el invitado solo ve.
+    /// </summary>
+    private void BuildRoomPages() {
+        var room = NewPage(RoomPage, menu: true);
+        _roomTitle = AddText(room, string.Empty, HeadingSize, title: true);
+        _roomCode = AddText(room, string.Empty, InfoSize);
+        _roomAddress = AddText(room, string.Empty, InfoSize);
+        _roomCodeRow = AddMenuRow(room, "Code");
+        _roomShowCode = AddButton(_roomCodeRow, Lang.T("Mostrar código", "Show code"), () => {
+            _roomCodeVisible = !_roomCodeVisible;
+            RefreshRoom();
+        });
+        AddButton(_roomCodeRow, Lang.T("Copiar código", "Copy code"), CopyRoomCode);
+        _roomShowAddress = AddButton(_roomCodeRow, Lang.T("Mostrar mi IP", "Show my IP"), () => {
+            _roomAddressVisible = !_roomAddressVisible;
+            RefreshRoom();
+        });
+        AddSection(room);
+        AddText(room, Lang.T("Jugadores", "Players"), HeadingSize, title: true);
+        // A la izquierda dentro de su columna, como en la pausa: centradas, las líneas no quedaban alineadas
+        _roomPlayers = AddParagraph(AddList(room, "Players"), InfoSize, natural: true);
+        AddSection(room);
+        _roomStatus = AddParagraph(room, InfoSize);
+        var buttons = AddMenuRow(room, "Buttons");
+        _roomStart = AddButton(buttons, Lang.T("Empezar", "Start"), () => UIManager.instance.StartCoroutine(StartRoomRoutine()));
+        _roomReady = AddButton(buttons, ReadyLabel(false), ToggleReady);
+        AddButton(buttons, Lang.T("Ajustes de la partida", "Game settings"), () => ShowPage(RoomSettingsPage));
+        // Con Steam: invitar a amigos a la sala (los invitados también pueden)
+        _roomInvite = AddButton(buttons, Lang.T("Invitar amigos de Steam", "Invite Steam friends"),
+            () => Steam.SteamLink.Platform?.OpenInviteDialog());
+
+        // Los mismos grupos que en Pausa › Multijugador › Ajustes de la partida (SessionMenu.SettingsGroups)
+        var groups = SessionMenu.SettingsGroups;
+        var grouped = groups.SelectMany(g => g.Options).ToHashSet();
+        var extra = HostSettings.Options.Where(o => !grouped.Contains(o)).ToArray();
+        var settingsPage = NewPage(RoomSettingsPage, menu: true);
+        _roomSettingsNotes.Add(AddParagraph(settingsPage, InfoSize));
+        AddSection(settingsPage);
+        var groupList = AddList(settingsPage, "Groups");
+        for (var i = 0; i < groups.Length; i++) {
+            var group = groups[i];
+            var target = RoomGroupFirstPage + i;
+            AddButton(groupList, group.Title(), () => ShowPage(target));
+
+            var groupPage = NewPage(target, menu: true);
+            _roomSettingsNotes.Add(AddParagraph(groupPage, InfoSize));
+            AddSection(groupPage);
+            // Un ajuste sin grupo (si se añade uno a HostSettings.Options) va al último, como en la pausa
+            var options = i == groups.Length - 1 ? group.Options.Concat(extra) : group.Options;
+            var list = AddList(groupPage, "Options");
+            foreach (var option in options) {
+                var chosen = option;
+                _roomSettingButtons[option] = AddButton(list, string.Empty, () => {
+                    HostSettings.Current.Set(chosen, (HostSettings.Current.IndexOf(chosen) + 1) % chosen.Values.Length);
+                    RefreshRoomSettings();
+                });
+            }
+        }
+    }
+
+    /// <summary>
+    /// «Estoy listo: Sí/No», como los ajustes («Ajuste: valor»): el texto casi no cambia de ancho al pulsarlo. Con «Ya no
+    /// estoy listo» el botón crecía y el adorno de selección quedaba encima del texto.
+    /// </summary>
+    private static string ReadyLabel(bool ready) =>
+        Lang.F("Estoy listo: {0}", "I'm ready: {0}", ready ? Lang.T("Sí", "Yes") : Lang.T("No", "No"));
+
+    private static bool IsRoomGroupPage(int page) =>
+        page >= RoomGroupFirstPage && page < RoomGroupFirstPage + SessionMenu.SettingsGroups.Length;
+
+    /// <summary>Entra en la sala (al abrirla el host o al conectar el invitado).</summary>
+    private void EnterRoom(bool asHost) {
+        _roomAsHost = asHost;
+        _roomLocalReady = false;
+        _roomStartWarned = false;
+        _roomMessage = null;
+        _roomCodeVisible = false;
+        _roomAddressVisible = false;
+        ShowPage(RoomPage);
+    }
+
+    /// <summary>
+    /// Sale de la sala con «Volver»: el host la cierra (los invitados vuelven a su página de unirse con el aviso) y el
+    /// invitado se va.
+    /// </summary>
+    private void LeaveRoom() {
+        var runner = MultiplayerRunner.Instance;
+        Log.Info(_roomAsHost ? "Sala de espera cerrada por el host" : "Fuera de la sala de espera");
+        runner?.Leave();
+        if (_roomAsHost) {
+            _hostStatus.text = string.Empty;
+            ShowPage(HostPage);
+        } else {
+            _joinStatus.text = string.Empty;
+            ShowPage(JoinPage);
+        }
+    }
+
+    private void CopyRoomCode() {
+        var session = MultiplayerRunner.Instance?.Session;
+        if (session != null) {
+            GUIUtility.systemCopyBuffer = MultiplayerRunner.FormatCode(session.RoomCode);
+            _roomMessage = Lang.T("Código copiado", "Code copied");
+            RefreshRoom();
+        }
+    }
+
+    private void ToggleReady() {
+        var room = MultiplayerRunner.Instance?.Room;
+        if (room != null && room.SetReady(!_roomLocalReady)) {
+            _roomLocalReady = !_roomLocalReady;
+            _roomMessage = null;
+        }
+
+        RefreshRoom();
+    }
+
+    /// <summary>
+    /// «Empezar»: si alguien no marcó «listo», avisa una vez y empieza a la segunda pulsación. Se oculta el menú y el host
+    /// carga el mundo; los invitados lo reciben en cuanto está jugando.
+    /// </summary>
+    private IEnumerator StartRoomRoutine() {
+        var runner = MultiplayerRunner.Instance;
+        if (Busy || runner == null || !runner.Room.CanStart) {
+            yield break;
+        }
+
+        var waiting = runner.Room.CountGuests() - runner.Room.CountReady();
+        if (waiting > 0 && !_roomStartWarned) {
+            _roomStartWarned = true;
+            _roomMessage = Lang.F("A {0} jugador(es) les falta marcar que están listos. Pulsa «Empezar» otra vez para empezar igual.",
+                "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.", waiting);
+            RefreshRoom();
+            yield break;
+        }
+
+        if (!CoopSaves.CanStart) {
+            _roomMessage = Lang.T("Espera un momento: el juego aún no está listo", "Wait a moment: the game isn't ready yet");
+            RefreshRoom();
+            yield break;
+        }
+
+        Busy = true;
+        var ui = UIManager.instance;
+        yield return ui.StartCoroutine(ui.HideMenu(Screen));
+        Busy = false;
+        var error = runner.Room.Start();
+        if (error != null) {
+            // No se pudo: la sala sigue abierta y se vuelve a ver con el motivo
+            _roomMessage = error;
+            RefreshRoom();
+            yield return ui.StartCoroutine(ui.ShowMenu(Screen));
+        }
+    }
+
+    /// <summary>
+    /// Lo que se ve en la sala, desde la sesión y lo que cuenta el host. Si la partida se cerró o se perdió la conexión,
+    /// vuelve a la página de hostear o de unirse con el motivo.
+    /// </summary>
+    private void RefreshRoom() {
+        var runner = MultiplayerRunner.Instance;
+        var session = runner?.Session;
+        if (session == null || !session.IsActive) {
+            var reason = runner?.StatusMessage ?? string.Empty;
+            if (_roomAsHost) {
+                _hostStatus.text = reason;
+                ShowPage(HostPage);
+            } else {
+                _joinStatus.text = reason;
+                ShowPage(JoinPage);
+            }
+
+            return;
+        }
+
+        var room = runner.Room;
+        var view = room.View;
+        _roomTitle.text = view.World.Length > 0
+            ? Lang.F("Sala de espera: {0}", "Waiting room: {0}", view.World)
+            : Lang.T("Sala de espera", "Waiting room");
+
+        // El código y la IP solo los ve el host, ocultos hasta pulsar «Mostrar» (como en la pausa)
+        var host = session.IsHost;
+        _roomCode.gameObject.SetActive(host);
+        _roomCodeRow.SetActive(host);
+        _roomAddress.gameObject.SetActive(host);
+        if (host) {
+            _roomCode.text = _roomCodeVisible
+                ? Lang.F("Código de la partida: {0}", "Game code: {0}", MultiplayerRunner.FormatCode(session.RoomCode))
+                : Lang.T("Código de la partida: ******", "Game code: ******");
+            SetButtonText(_roomShowCode, _roomCodeVisible ? Lang.T("Ocultar código", "Hide code") : Lang.T("Mostrar código", "Show code"));
+            var byIp = session.Port is > 0;
+            _roomAddress.text = !byIp
+                ? Lang.T("Partida solo por Steam (no se pudo abrir el puerto)", "Steam-only game (the port couldn't be opened)")
+                : _roomAddressVisible
+                    ? Lang.F("Tu IP: {0}   ·   puerto {1}", "Your IP: {0}   ·   port {1}", MultiplayerRunner.LocalAddresses(), session.Port)
+                    : Lang.T("Tu IP está oculta", "Your IP is hidden");
+            _roomShowAddress.gameObject.SetActive(byIp);
+            SetButtonText(_roomShowAddress, _roomAddressVisible ? Lang.T("Ocultar mi IP", "Hide my IP") : Lang.T("Mostrar mi IP", "Show my IP"));
+        }
+
+        // Un jugador por línea: su nombre, el ping con el host y si está listo
+        var text = new StringBuilder();
+        foreach (var player in session.Players.OrderBy(p => p.Id)) {
+            if (text.Length > 0) {
+                text.Append('\n');
+            }
+
+            text.Append(player.Name);
+            if (player.IsLocal) {
+                text.Append(Lang.T(" (tú)", " (you)"));
+            }
+
+            if (player.Id == Session.GameSession.HostPlayerId) {
+                text.Append(Lang.T("  ·  anfitrión", "  ·  host"));
+                continue;
+            }
+
+            text.Append("  ·  ").Append(player.Ping).Append(" ms  ·  ");
+            text.Append(view.IsReady(player.Id) ? Lang.T("listo", "ready") : Lang.T("esperando", "waiting"));
+        }
+
+        _roomPlayers.text = text.ToString();
+
+        _roomStart.gameObject.SetActive(host);
+        _roomReady.gameObject.SetActive(!host);
+        SetButtonEnabled(_roomStart, room.CanStart);
+        SetButtonEnabled(_roomReady, !view.Started);
+        SetButtonText(_roomReady, ReadyLabel(_roomLocalReady));
+        _roomInvite.gameObject.SetActive(Steam.SteamLink.Platform is { Lobby: not 0 });
+
+        if (_roomMessage != null) {
+            _roomStatus.text = _roomMessage;
+        } else if (!host && view.Started) {
+            var joining = runner.World.JoinStatus;
+            _roomStatus.text = Lang.T("La partida ya empezó: entras en el mundo del host.", "The game has already started: you're entering the host's world.") +
+                               (joining.Length > 0 ? "\n" + joining : string.Empty);
+        } else {
+            _roomStatus.text = host
+                ? Lang.T("Tus amigos entran con tu código. Cuando estén todos, pulsa «Empezar». «Volver» cierra la sala.",
+                    "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.")
+                : Lang.T("Marca que estás listo. El host empieza la partida cuando estén todos. «Volver» te saca de la sala.",
+                    "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.");
+        }
+
+        RefreshRoomSettings();
+    }
+
+    /// <summary>Los ajustes que rigen (en el invitado, los que dice el host) y si se pueden cambiar.</summary>
+    private void RefreshRoomSettings() {
+        var settings = HostSettings.Current;
+        var editable = MultiplayerRunner.Instance?.Session is { IsHost: true };
+        foreach (var pair in _roomSettingButtons) {
+            SetButtonText(pair.Value, $"{pair.Key.Label}: {pair.Key.Labels[settings.IndexOf(pair.Key)]}");
+            SetButtonEnabled(pair.Value, editable);
+        }
+
+        var note = editable
+            ? Lang.T("Se aplican a todos y se guardan en este mundo", "They apply to everyone and are saved in this world")
+            : Lang.T("Los decide el host: aquí solo se ven", "The host decides them: here you can only see them");
+        foreach (var text in _roomSettingsNotes) {
+            text.text = note;
+        }
+    }
+
+    /// <summary>
+    /// Un invitado que entró en una sala sin tener el menú abierto (por Steam, desde la invitación o «Unirse») la ve sola en
+    /// el menú principal. Barato: llamar cada frame.
+    /// </summary>
+    public static void ShowRoomWhenIdle() {
+        var menu = Instance;
+        var runner = MultiplayerRunner.Instance;
+        var ui = UIManager.instance;
+        if (menu == null || runner == null || ui == null || menu.Busy || menu.gameObject.activeInHierarchy ||
+            runner.Session is not { IsHost: false } || !runner.Room.InRoom || !runner.Room.HasView ||
+            runner.Room.View.Started || !CoopSaves.CanStart || ui.menuState != MainMenuState.MAIN_MENU) {
+            return;
+        }
+
+        Log.Info("Sala de espera: se abre el menú Multijugador para verla");
+        menu.EnterRoom(asHost: false);
+        ui.StartCoroutine(menu.OpenRoutine());
     }
 
     // =====================================================================================================
@@ -267,7 +637,13 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             text = Lang.F("Versión {0}", "Version {0}", current);
         }
 
+        // Recién actualizado basta el botón de las novedades (dice ya la versión): una línea menos en la portada
         _updateText.text = text;
+        var showText = !UpdateCheck.JustUpdated || UpdateCheck.NewerAvailable;
+        if (_updateText.gameObject.activeSelf != showText) {
+            _updateText.gameObject.SetActive(showText);
+        }
+
         if (button != null) {
             SetButtonText(_updateButton, button);
         }
@@ -331,8 +707,14 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             case FromSavePage:
                 ShowPage(NewWorldPage);
                 break;
+            case RoomPage:
+                LeaveRoom();
+                break;
+            case RoomSettingsPage:
+                ShowPage(RoomPage);
+                break;
             default:
-                ShowPage(StartPage);
+                ShowPage(IsRoomGroupPage(CurrentPage) ? RoomSettingsPage : StartPage);
                 break;
         }
     }
@@ -346,7 +728,7 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
     }
 
     protected override void OnPageShowing(int page) {
-        if (page == StartPage) {
+        if (page == OptionsPage) {
             _steamAccess.gameObject.SetActive(Steam.SteamLink.Available);
             SetOptionValue(_reviveVolume, ReviveAudio.VolumeIndex());
         } else if (page == HostPage) {
@@ -354,6 +736,10 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
         } else if (page == JoinPage) {
             RefreshRecentGames();
             RefreshSteamFriends();
+        } else if (page == RoomPage) {
+            RefreshRoom();
+        } else if (page == RoomSettingsPage || IsRoomGroupPage(page)) {
+            RefreshRoomSettings();
         }
     }
 
@@ -584,16 +970,15 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             yield break;
         }
 
-        Busy = true;
-        var ui = UIManager.instance;
-        yield return ui.StartCoroutine(ui.HideMenu(Screen));
-        Busy = false;
+        // Se abre la sala de espera: el mundo se carga cuando el host pulsa «Empezar» (ver StartRoomRoutine)
         var runner = MultiplayerRunner.Instance;
-        if (!runner.HostWorld(world, _name.text, port)) {
-            // No se pudo: se vuelve a mostrar el menú con el motivo
+        if (!runner.OpenRoom(world, _name.text, port)) {
             _hostStatus.text = runner.StatusMessage;
-            yield return ui.StartCoroutine(ui.ShowMenu(Screen));
+            ShowPage(HostPage);
+            yield break;
         }
+
+        EnterRoom(asHost: true);
     }
 
     /// <summary>Abre en el explorador la carpeta de los mundos coop (la crea si aún no existe).</summary>
@@ -721,6 +1106,17 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
             if (_joinStatus.text != status) {
                 _joinStatus.text = status;
             }
+
+            // Conectado y con la sala del host: se pasa a verla (también si la partida ya empezó, con «ya empezó»)
+            if (!Busy && runner.Session is { IsHost: false } && runner.Room.InRoom && runner.Room.HasView) {
+                EnterRoom(asHost: false);
+            }
+        } else if (CurrentPage == RoomPage && !Busy && Time.unscaledTime >= _nextRoomRefresh) {
+            _nextRoomRefresh = Time.unscaledTime + 0.25f;
+            // Con el mundo del host ya cargándose no se toca nada: el menú se va solo
+            if (CoopSaves.ActiveWorld == null) {
+                RefreshRoom();
+            }
         }
     }
 
@@ -779,5 +1175,4 @@ internal sealed class MultiplayerMenu : GameStyledMenu {
     }
 
     /// <summary>Abre el menú.</summary>
-    public void TestOpen() => Open();
-}
+    public void TestOpen() => Open();}

@@ -9,6 +9,25 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.53.0 (sin publicar todavía)
+
+*Saldrá con la próxima versión publicada.*
+
+- **Nuevo: sala de espera.** Al elegir un mundo en *Hostear un mundo* ya no se carga de golpe: se abre una sala donde el
+  host ve el código (oculto hasta pulsar *Mostrar código*), su IP, quién entró, el ping de cada uno y quién está listo, y
+  puede cambiar los ajustes de la partida antes de empezar. Los amigos entran con la dirección y el código (o por Steam)
+  y pulsan *Estoy listo*. Cuando el host pulsa *Empezar* (si alguien no está listo, avisa una vez y empieza a la segunda
+  pulsación), carga el mundo y cada invitado lo recibe en cuanto el host está jugando. *Volver* cierra la sala para el
+  host y saca de ella al invitado. Si te unes por Steam con el menú cerrado, la sala se abre sola.
+- **Entrar después, igual que antes:** con la partida empezada se sigue entrando con el mismo código; la sala avisa de
+  que ya empezó y entras directo al mundo del host.
+- **Menú Multijugador ordenado:** el cartel de Discord ya no tapa *Volver*. Las opciones de este PC (buscar
+  actualizaciones, volumen de revivir y partidas por Steam) pasan a su propia página, *Opciones*, junto a *Reportar un
+  problema*.
+- **Barras de vida más sencillas:** la de los jefes y las de los enemigos son ahora una línea fina clara sobre fondo
+  oscuro, en el blanco de las máscaras, en vez del rojo con marco gris. El nombre del jefe va en el mismo blanco.
+- Protocolo de red 6 (todos necesitan la misma versión): mensajes de la sala.
+
 ## 0.52.2
 
 - **Espíritu Vengativo para todos:** cuando un jugador recogía el hechizo de la chamana del Montículo Ancestral, a los

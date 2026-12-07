@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.52.2-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.53.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -100,15 +100,18 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   **puerto** (26950 por defecto) y el **código de la partida** (formato `ABCD-EFGH`). Botones para copiar el código y
   mostrar u ocultar la IP. Cada mundo conserva su código, y *Unirse a un mundo › Partidas recientes* te devuelve a las
   últimas en las que entraste con un botón, sin escribir nada.
+- **Sala de espera**: al elegir un mundo se abre una sala antes de cargarlo. Todos ven quién está, su ping y quién está
+  listo; el host puede cambiar ahí los ajustes de la partida y pulsa *Empezar* cuando estén todos. Con la partida ya
+  empezada se puede seguir entrando con el mismo código.
 - **Por Steam, sin abrir puertos**: al hostear se abre una sala de Steam. Tus amigos ven *Unirse a la partida* en su
   lista de amigos de Steam o tu partida en *Multijugador › Unirse a un mundo*, y desde *Pausa › Multijugador › Invitar
   amigos de Steam* invitas a quien quieras. Si el juego del amigo está cerrado, Steam lo abre y el mod entra solo. En
-  *Multijugador* eliges quién puede entrar por Steam: **amigos**, **solo invitados** o **nadie**.
+  *Multijugador › Opciones* eliges quién puede entrar por Steam: **amigos**, **solo invitados** o **nadie**.
 - **Steam e IP a la vez**: en la misma partida unos pueden entrar por Steam y otros por IP. Quien no tenga Steam
   entra al host por IP, en la misma red o por internet.
 - **Steam es opcional**: el mod no lo necesita. Usa solo las funciones normales de Steam (salas de amigos, invitaciones
   y su red), sin tocar sus archivos ni nada de tu cuenta, y el juego no tiene anticheat. Aun así, si prefieres no usar
-  nada de Steam, juega por IP (red local o VPN) y en *Multijugador* elige **nadie** en quién puede entrar por Steam.
+  nada de Steam, juega por IP (red local o VPN) y en *Multijugador › Opciones* elige **nadie** en quién puede entrar por Steam.
 - Funciona en **red local y por internet** (por Steam no hace falta abrir nada; por IP, en internet el host abre el
   puerto UDP en su router o se usa una VPN de red local como Radmin VPN, ZeroTier o Tailscale).
 - **Personaje de cada invitado** guardado en el mundo del host: se envía en los bancos, cada 30 segundos y al salir.
@@ -203,7 +206,7 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   pared.
 - **Avisos de versión**: en el menú principal sale un aviso si hay una versión nueva (y *Multijugador* ofrece
   descargarla) o si el mod se acaba de actualizar (con sus novedades). Es una consulta a la lista pública de versiones
-  de GitHub al abrir el juego; se desactiva en *Multijugador › Buscar actualizaciones*.
+  de GitHub al abrir el juego; se desactiva en *Multijugador › Opciones › Buscar actualizaciones*.
 - **Los invitados nuevos ven la cinemática del principio** (se puede saltar) antes de entrar al mundo del host.
 - **Objetos de sala**: palancas, interruptores, puertas, paredes y suelos que se rompen, piedras de geo, rompibles,
   pasto, enredaderas, tarros de larva, estalactitas, letreros y decorados con su propia lógica.

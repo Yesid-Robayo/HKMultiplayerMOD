@@ -23,7 +23,7 @@ internal sealed class EnemyBars {
     /// <summary>Altura de la barra sobre lo alto del enemigo, en unidades del juego.</summary>
     private const float HeightAbove = 0.35f;
 
-    private static readonly Vector2 BarSize = new(110f, 14f);
+    private static readonly Vector2 BarSize = new(110f, 12f);
 
     private sealed class Tracked {
         public HealthManager Health;
@@ -94,7 +94,7 @@ internal sealed class EnemyBars {
         _root = HudCanvas.NewGroup("Enemigos");
         for (var i = 0; i < MaxBars; i++) {
             var bar = new Bar();
-            bar.Fill = HudCanvas.NewBar($"Enemigo {i + 1}", _root, BarSize, new Color(0.78f, 0.1f, 0.1f, 1f), out bar.Root);
+            bar.Fill = HudCanvas.NewBar($"Enemigo {i + 1}", _root, BarSize, HudCanvas.Bone, out bar.Root);
             bar.Root.gameObject.SetActive(false);
             _bars[i] = bar;
         }

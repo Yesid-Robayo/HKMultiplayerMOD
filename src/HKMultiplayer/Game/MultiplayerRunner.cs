@@ -119,6 +119,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Duelo amistoso entre dos compañeros que lo aceptan.</summary>
     public Features.FriendlyDuel Duel { get; } = new();
 
+    /// <summary>Sala de espera: quién está y quién está listo antes de que el host empiece.</summary>
+    public Features.WaitingRoom Room { get; } = new();
+
     /// <summary>Compañeros en el mapa abierto.</summary>
     public Features.PartnerMap PartnerMap { get; } = new();
 
@@ -350,6 +353,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         UpdateSteam();
         CoopSaves.Update();
         MultiplayerMenu.EnsureInstalled();
+        MultiplayerMenu.ShowRoomWhenIdle();
         SessionMenu.UpdateInstalled(Session != null);
         UpdateCheck.Update();
         World.Update();
@@ -623,23 +627,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             return false;
         }
 
-        // El código de este mundo, siempre el mismo (se crea la primera vez): el compañero vuelve con «Partidas recientes»
-        // sin escribirlo otra vez (issue #12). Si quien llama ya trae un código, se usa ese y el guardado no cambia
-        if (roomCode == null) {
-            roomCode = HKMultiplayer.Net.Crypto.RoomCode.Normalize(world.RoomCode);
-            if (!HKMultiplayer.Net.Crypto.RoomCode.IsValid(roomCode)) {
-                roomCode = HKMultiplayer.Net.Crypto.RoomCode.Normalize(HKMultiplayer.Net.Crypto.RoomCode.Generate());
-                world.RoomCode = roomCode;
-                try {
-                    WorldStore.UpdateInfo(world);
-                    Log.Info($"Mundo {world.Name}: código nuevo, el mismo a partir de ahora");
-                } catch (Exception e) {
-                    Log.Warn($"No se pudo guardar el código del mundo {world.Name}: {e.Message}");
-                }
-            }
-        }
-
-        if (!Host(name, port, roomCode)) {
+        if (!Host(name, port, roomCode ?? WorldCode(world))) {
             return false;
         }
 
@@ -650,6 +638,58 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Abre la partida de un mundo coop con la sala de espera (desde el menú principal): los amigos entran y el mundo se
+    /// carga cuando el host pulsa «Empezar» (<see cref="Features.WaitingRoom.Start"/>).
+    /// </summary>
+    public bool OpenRoom(CoopWorldInfo world, string name, int port) {
+        if (world == null) {
+            SetStatus(Lang.T("No hay mundo que abrir", "There is no world to open"));
+            return false;
+        }
+
+        if (world.Lost) {
+            SetStatus(Lang.F("No se pudo abrir el mundo {0}", "Couldn't open the world {0}", world.Name));
+            return false;
+        }
+
+        if (!CoopSaves.CanStart) {
+            SetStatus(Lang.T("Vuelve al menú principal para abrir un mundo coop", "Go back to the main menu to open a coop world"));
+            return false;
+        }
+
+        if (!Host(name, port, WorldCode(world))) {
+            return false;
+        }
+
+        // El aviso de «Partida abierta» es para quien abre la partida ya jugando: aquí el código se ve en la sala
+        _announceCode = false;
+        Room.Open(world);
+        return true;
+    }
+
+    /// <summary>
+    /// El código de este mundo, siempre el mismo (se crea la primera vez): el compañero vuelve con «Partidas recientes» sin
+    /// escribirlo otra vez (issue #12).
+    /// </summary>
+    private static string WorldCode(CoopWorldInfo world) {
+        var roomCode = RoomCode.Normalize(world.RoomCode);
+        if (RoomCode.IsValid(roomCode)) {
+            return roomCode;
+        }
+
+        roomCode = RoomCode.Normalize(RoomCode.Generate());
+        world.RoomCode = roomCode;
+        try {
+            WorldStore.UpdateInfo(world);
+            Log.Info($"Mundo {world.Name}: código nuevo, el mismo a partir de ahora");
+        } catch (Exception e) {
+            Log.Warn($"No se pudo guardar el código del mundo {world.Name}: {e.Message}");
+        }
+
+        return roomCode;
     }
 
     /// <summary>
@@ -970,6 +1010,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Shades.Detach(); }, "Shades.Detach");
         Safely(() => { Revive.Detach(); }, "Revive.Detach");
         Safely(() => { Vitals.Detach(); }, "Vitals.Detach");
+        Safely(() => { Room.Detach(); }, "Room.Detach");
         Safely(() => { Features.HostSettings.Current.Detach(); }, "Features.HostSettings.Current.Detach");
         Safely(() => { Party.Detach(); }, "Party.Detach");
         Safely(() => { Players.Detach(); }, "Players.Detach");
@@ -1098,6 +1139,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Breakables.Attach(session);
         Hazards.Attach(session);
         Features.HostSettings.Current.Attach(session);
+        Room.Attach(session);
         Vitals.Attach(session);
         Revive.Attach(session, Party, Players, Vitals);
         Shades.Attach(session);

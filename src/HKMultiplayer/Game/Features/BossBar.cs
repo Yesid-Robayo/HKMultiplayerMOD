@@ -124,8 +124,10 @@ internal sealed class BossBar {
             var bar = new Bar();
             bar.Root = HudCanvas.NewGroup($"Jefe {i + 1}", _root);
             bar.Root.anchoredPosition = new Vector2(0f, 90f + i * BarStep);
-            bar.Fill = HudCanvas.NewBar("Vida", bar.Root, new Vector2(900f, 22f), new Color(0.78f, 0.1f, 0.1f, 1f), out _);
+            bar.Fill = HudCanvas.NewBar("Vida", bar.Root, new Vector2(900f, 18f), HudCanvas.Bone, out _);
+            // La letra de los títulos del juego, en el mismo blanco que la barra
             bar.Name = HudCanvas.NewText("Nombre", bar.Root, 30, TextAnchor.MiddleCenter, title: true);
+            bar.Name.color = HudCanvas.Bone;
             bar.Name.rectTransform.anchoredPosition = new Vector2(0f, 32f);
             bar.Root.gameObject.SetActive(false);
             _bars[i] = bar;

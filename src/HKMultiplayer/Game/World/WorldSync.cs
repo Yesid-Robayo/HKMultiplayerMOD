@@ -95,6 +95,7 @@ internal sealed class WorldSync {
         _session = session;
         _keys.Clear();
         _awaitingSave.Clear();
+        _awaitingWorld.Clear();
         session.On(Identify, OnIdentify);
         session.On(SaveNow, OnSaveNow);
         session.LargeMessage += OnLarge;
@@ -118,6 +119,7 @@ internal sealed class WorldSync {
         _session = null;
         _keys.Clear();
         _awaitingSave.Clear();
+        _awaitingWorld.Clear();
     }
 
     /// <summary>Si hay invitados jugando el mundo de este host cuyo personaje habría que recoger antes de cerrar.</summary>
@@ -262,12 +264,65 @@ internal sealed class WorldSync {
 
         _keys[from.Id] = key;
         var world = CoopSaves.ActiveWorld;
-        if (world == null || !CoopSaves.IsHostWorld) {
-            Log.Info($"{from.Name} se unió, pero no hay un mundo coop abierto");
+        // En la sala de espera, o con el mundo aún cargando: se le envía en cuanto el host esté jugando (ver Update). Armado
+        // durante la carga, el mundo salía con los datos a medio leer
+        if (world == null || !CoopSaves.IsHostWorld || !HostPlaying()) {
+            _awaitingWorld.Add(from.Id);
+            Log.Info(world == null
+                ? $"{from.Name} espera en la sala: recibirá el mundo cuando empiece la partida"
+                : $"{from.Name} recibirá el mundo cuando termine de cargar");
             return;
         }
 
         SendWorld(from, world, key);
+        _saveSoon = true;
+    }
+
+    /// <summary>Invitados identificados que esperan el mundo (en la sala de espera o mientras el host lo carga).</summary>
+    private readonly HashSet<ushort> _awaitingWorld = new();
+
+    private readonly List<ushort> _sendNow = new();
+
+    /// <summary>
+    /// Si el host ya está en su mundo: con caballero y fuera de las transiciones de sala (con la pausa abierta o en una
+    /// cinemática también vale: quien entra después no espera a que el host la cierre).
+    /// </summary>
+    private static bool HostPlaying() {
+        var gm = GameManager.instance;
+        return gm != null && HeroController.instance != null && !gm.IsInSceneTransition &&
+               gm.gameState is GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED or GlobalEnums.GameState.CUTSCENE;
+    }
+
+    /// <summary>El host ya juega su mundo: los que esperaban en la sala (o llegaron durante la carga) lo reciben ahora.</summary>
+    private void SendAwaitingWorlds() {
+        if (_awaitingWorld.Count == 0 || _session == null || !_session.IsHost) {
+            return;
+        }
+
+        var world = CoopSaves.ActiveWorld;
+        if (world == null || !CoopSaves.IsHostWorld || !HostPlaying()) {
+            return;
+        }
+
+        _sendNow.Clear();
+        _sendNow.AddRange(_awaitingWorld);
+        _awaitingWorld.Clear();
+        foreach (var id in _sendNow) {
+            SessionPlayer target = null;
+            foreach (var player in _session.Players) {
+                if (player.Id == id) {
+                    target = player;
+                    break;
+                }
+            }
+
+            if (target == null || !_keys.TryGetValue(id, out var key)) {
+                continue;
+            }
+
+            SendWorld(target, world, key);
+        }
+
         _saveSoon = true;
     }
 
@@ -352,6 +407,7 @@ internal sealed class WorldSync {
     private void OnPlayerLeft(SessionPlayer player) {
         _keys.Remove(player.Id);
         _awaitingSave.Remove(player.Id);
+        _awaitingWorld.Remove(player.Id);
         if (_session != null && _session.IsHost) {
             _saveSoon = true;
         }
@@ -375,6 +431,7 @@ internal sealed class WorldSync {
 
     /// <summary>Guardado automático en un momento tranquilo (jugando y sin cambiar de sala).</summary>
     public void Update() {
+        SendAwaitingWorlds();
         if (_session == null || CoopSaves.ActiveWorld == null || !IsQuietMoment()) {
             return;
         }

@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.52.2-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.53.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -100,15 +100,18 @@ API.
   **port** (26950 by default) and the **game code** (`ABCD-EFGH` format). Buttons to copy the code and show or hide the
   IP. Each world keeps its code, and *Join a world › Recent games* takes you back to the last ones you joined with one
   button, without typing anything.
+- **Waiting room**: picking a world opens a room before loading it. Everyone sees who is in, their ping and who is
+  ready; the host can change the game settings there and presses *Start* when everyone is set. Anyone can still join
+  once the game has started, with the same code.
 - **Through Steam, no port forwarding**: hosting opens a Steam lobby. Your friends see *Join Game* in their Steam
   friends list or your game in *Multiplayer › Join a world*, and from *Pause › Multiplayer › Invite Steam friends* you
-  can invite anyone. If your friend's game is closed, Steam opens it and the mod joins on its own. In *Multiplayer* you
-  choose who can join through Steam: **friends**, **invited only** or **nobody**.
+  can invite anyone. If your friend's game is closed, Steam opens it and the mod joins on its own. In *Multiplayer ›
+  Options* you choose who can join through Steam: **friends**, **invited only** or **nobody**.
 - **Steam and IP at the same time**: in the same game some players can join through Steam and others by IP. Anyone
   without Steam joins the host by IP, on the same network or over the internet.
 - **Steam is optional**: the mod doesn't need it. It only uses Steam's regular features (friends lobbies, invites and
   its network), without touching its files or anything in your account, and the game has no anti-cheat. Still, if you'd
-  rather not use Steam at all, play by IP (local network or VPN) and in *Multiplayer* set who can join through Steam to
+  rather not use Steam at all, play by IP (local network or VPN) and in *Multiplayer › Options* set who can join through Steam to
   **nobody**.
 - Works on a **local network and over the internet** (through Steam you don't open anything; by IP, over the internet
   the host opens the UDP port on their router, or you use a virtual LAN such as Radmin VPN, ZeroTier or Tailscale).
@@ -203,7 +206,7 @@ API.
 - **Shared benches**: up to 4 players sit side by side on the same bench, never inside a wall.
 - **Version notices**: the main menu tells you when a new version is out (and *Multiplayer* offers to download it)
   or when the mod was just updated (with what's new). It is one request to GitHub's public release list when the game
-  starts; turn it off in *Multiplayer › Check for updates*.
+  starts; turn it off in *Multiplayer › Options › Check for updates*.
 - **New guests see the opening cinematic** (skippable) before joining the host's world.
 - **Room objects**: levers, switches, doors, breakable walls and floors, geo rocks, breakables, grass, vines, grub jars,
   stalactites, signs and props with their own logic.

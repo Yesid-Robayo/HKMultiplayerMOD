@@ -9,6 +9,24 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.53.0 (not released yet)
+
+*It will ship with the next published version.*
+
+- **New: waiting room.** Picking a world in *Host a world* no longer loads it right away: a room opens where the host
+  sees the code (hidden until *Show code*), their IP, who joined, everyone's ping and who is ready, and can change the
+  game settings before starting. Friends join with the address and code (or through Steam) and press *I'm ready*. When
+  the host presses *Start* (if someone isn't ready, it warns once and starts on the second press), the world loads and
+  each guest gets it as soon as the host is playing. *Back* closes the room for the host and takes a guest out of it. If
+  you join through Steam with the menu closed, the room opens by itself.
+- **Joining later still works:** once the game has started you can still join with the same code; the room says it
+  already started and you go straight into the host's world.
+- **Tidier Multiplayer menu:** the Discord banner no longer covers *Back*. This PC's options (check for updates, revive
+  volume and Steam games) move to their own *Options* page, next to *Report a problem*.
+- **Simpler health bars:** the boss bar and the enemy bars are now a thin light line on a dark background, in the white
+  of the masks, instead of red with a grey frame. The boss name uses the same white.
+- Network protocol 6 (everyone needs the same version): room messages.
+
 ## 0.52.2
 
 - **Vengeful Spirit for everyone:** once a player picked up the Ancestral Mound shaman's spell, she told everyone else

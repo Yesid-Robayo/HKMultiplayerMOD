@@ -414,5 +414,21 @@
  "To end it: Pause › Multiplayer › Partners": "終えるには：ポーズ › マルチプレイ › 仲間",
  "{0} challenges you to a duel": "{0}が決闘を挑んできました",
  "Accept it in Pause › Multiplayer › Partners ({0} s)": "ポーズ › マルチプレイ › 仲間 で受けられます（{0}秒）",
- "Waiting for their answer ({0} s)": "返事を待っています（{0}秒）"
+ "Waiting for their answer ({0} s)": "返事を待っています（{0}秒）",
+ "  ·  host": "  ·  ホスト",
+ "Mark yourself ready. The host starts the game when everyone is here. \"Back\" takes you out of the room.": "準備完了を押してください。全員そろったらホストがゲームを始めます。「戻る」でルームから出ます。",
+ "Options": "オプション",
+ "Start": "開始",
+ "The game has already started: you're entering the host's world.": "ゲームはすでに始まっています：ホストのワールドに入ります。",
+ "There is no open room": "開いているルームがありません",
+ "They apply to everyone and are saved in this world": "全員に適用され、このワールドに保存されます",
+ "They are saved on this PC.": "このPCに保存されます。",
+ "Wait a moment: the game isn't ready yet": "少しお待ちください：ゲームの準備がまだです",
+ "Waiting room": "待機ルーム",
+ "Waiting room: {0}": "待機ルーム：{0}",
+ "Your friends join with your code. When everyone is here, press \"Start\". \"Back\" closes the room.": "フレンドはあなたのコードで参加します。全員そろったら「開始」を押してください。「戻る」でルームを閉じます。",
+ "ready": "準備完了",
+ "waiting": "待機中",
+ "{0} player(s) haven't marked themselves ready. Press \"Start\" again to start anyway.": "{0}人がまだ準備完了を押していません。もう一度「開始」を押すとそのまま始めます。",
+ "I'm ready: {0}": "準備完了：{0}"
 }
