@@ -9,9 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.53.0 (not released yet)
-
-*It will ship with the next published version.*
+## 0.53.0
 
 - **New: waiting room.** Picking a world in *Host a world* no longer loads it right away: a room opens where the host
   sees the code (hidden until *Show code*), their IP, who joined, everyone's ping and who is ready, and can change the

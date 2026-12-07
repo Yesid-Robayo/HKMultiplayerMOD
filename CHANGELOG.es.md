@@ -9,9 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.0 (sin publicar todavía)
-
-*Saldrá con la próxima versión publicada.*
+## 0.53.0
 
 - **Nuevo: sala de espera.** Al elegir un mundo en *Hostear un mundo* ya no se carga de golpe: se abre una sala donde el
   host ve el código (oculto hasta pulsar *Mostrar código*), su IP, quién entró, el ping de cada uno y quién está listo, y
