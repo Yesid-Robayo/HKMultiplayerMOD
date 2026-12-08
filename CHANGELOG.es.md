@@ -14,6 +14,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: el marco vacío del sí/no en pantalla cuando un compañero paga un peaje.** Cuando otro jugador usaba una
   máquina de peaje (como el banco del Abismo Antiguo), a ti te salía el marco del cuadro de sí/no, sin texto, y se
   quedaba en pantalla. Ahora la pregunta solo la ve quien paga; tu caballero tampoco se gira ni mira hacia arriba.
+- **«Desatascar» cierra un cuadro que se quedó en pantalla.** Si un cuadro de diálogo o una pregunta de sí/no se queda
+  abierta sin que nada la cierre, *Desatascar* (panel Multijugador de la pausa, página *Compañeros*) la cierra y te
+  devuelve el control y la pausa, sin tener que reiniciar el juego. Si no hay ninguno, te lleva al último suelo seguro,
+  como siempre.
 
 ## 0.53.0
 

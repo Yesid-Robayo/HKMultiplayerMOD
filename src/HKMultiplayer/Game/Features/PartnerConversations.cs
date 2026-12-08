@@ -334,7 +334,43 @@ internal sealed class PartnerConversations {
         }
 
         Log.Warn($"Cuadro de diálogo abierto en {_boxScene} seguía arriba en {scene}: se cierra y vuelve el HUD");
-        _boxScene = null;
+        CloseBoxes(fsms, _session);
+    }
+
+    /// <summary>
+    /// "Desatascar" del panel: si queda arriba un cuadro del juego (de diálogo, de sí/no o de sueño), se cierra como en
+    /// <see cref="CloseStrandedBoxes"/>, con el HUD, la pausa y el control de vuelta. Para un cuadro que se queda pegado
+    /// sin que nada lo baje (como el sí/no vacío del peaje de un compañero, arreglado en la 0.53.1): antes solo se salía
+    /// reiniciando el juego. Devuelve si había alguno.
+    /// </summary>
+    public static bool CloseOpenBoxes() {
+        var fsms = _active != null ? _active.BoxFsmsOf() : FindBoxFsms();
+        if (fsms == null) {
+            return false;
+        }
+
+        // También la pregunta del sí/no sin su marco (con la 0.53.0 se reprodujo así: el texto, el precio y Sí/No quedaban
+        // en pantalla con "Box Open YN" abajo)
+        var anyUp = YesNoOpen(YesNoPageControl());
+        for (var i = 0; i < fsms.Length; i++) {
+            anyUp |= fsms[i] != null && fsms[i].ActiveStateName == "Box Up";
+        }
+
+        if (!anyUp) {
+            return false;
+        }
+
+        Log.Info("Desatascar: había un cuadro de diálogo arriba; se cierra y vuelven el HUD, la pausa y el control");
+        CloseBoxes(fsms, _active?._session);
+        return true;
+    }
+
+    /// <summary>Baja los cuadros que están arriba, borra su texto y devuelve el HUD, la pausa y el control.</summary>
+    private static void CloseBoxes(PlayMakerFSM[] fsms, GameSession session) {
+        if (_active != null) {
+            _active._boxScene = null;
+        }
+
         foreach (var box in new List<DialogueBox>(Conversations.Keys)) {
             if (box != null) {
                 box.HideText();
@@ -345,6 +381,13 @@ internal sealed class PartnerConversations {
         var pageControl = dialogueText != null ? PlayMakerFSM.FindFsmOnGameObject(dialogueText, "Dialogue Page Control") : null;
         if (pageControl != null) {
             pageControl.SendEvent("CONVO CANCEL");
+        }
+
+        // La pregunta del sí/no se cierra como cuando golpean al caballero mientras está abierta (su "Hero Damaged": borra
+        // el texto y apaga el precio y los botones de Sí/No)
+        var yesNo = YesNoPageControl();
+        if (YesNoOpen(yesNo)) {
+            yesNo.SendEvent("HERO DAMAGED");
         }
 
         for (var i = 0; i < fsms.Length; i++) {
@@ -358,28 +401,43 @@ internal sealed class PartnerConversations {
         }
 
         var hero = HeroController.instance;
-        if (hero != null && hero.controlReqlinquished && (_session == null || !PartyState.IsDown(_session.LocalId))) {
+        if (hero != null && hero.controlReqlinquished && (session == null || !PartyState.IsDown(session.LocalId))) {
             hero.RegainControl();
             hero.StartAnimationControl();
         }
     }
+
+    /// <summary>"Dialogue Page Control" del texto del sí/no (<c>DialogueManager/Text YN</c>).</summary>
+    private static PlayMakerFSM YesNoPageControl() {
+        var text = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("DialogueTextYN")?.Value;
+        return text != null ? PlayMakerFSM.FindFsmOnGameObject(text, "Dialogue Page Control") : null;
+    }
+
+    /// <summary>Si la pregunta del sí/no está en pantalla: su control salió del reposo ("Idle", o "Init" al empezar).</summary>
+    private static bool YesNoOpen(PlayMakerFSM pageControl) =>
+        pageControl != null && pageControl.ActiveStateName is not ("Idle" or "Init" or "" or null);
 
     private PlayMakerFSM[] BoxFsmsOf() {
         if (_boxFsms != null && _boxFsms[0] != null) {
             return _boxFsms;
         }
 
+        _boxFsms = FindBoxFsms();
+        return _boxFsms;
+    }
+
+    private static PlayMakerFSM[] FindBoxFsms() {
         var dialogueManager = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("DialogueManager")?.Value;
         if (dialogueManager == null) {
             return null;
         }
 
-        _boxFsms = new PlayMakerFSM[BoxFsms.Length];
+        var fsms = new PlayMakerFSM[BoxFsms.Length];
         for (var i = 0; i < BoxFsms.Length; i++) {
-            _boxFsms[i] = PlayMakerFSM.FindFsmOnGameObject(dialogueManager, BoxFsms[i].Fsm);
+            fsms[i] = PlayMakerFSM.FindFsmOnGameObject(dialogueManager, BoxFsms[i].Fsm);
         }
 
-        return _boxFsms;
+        return fsms;
     }
 
     // =====================================================================================================

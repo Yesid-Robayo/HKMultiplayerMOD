@@ -14,6 +14,9 @@ release notes.
 - **Fixed: empty yes/no frame on screen when a partner pays a toll.** When another player used a toll machine (like the
   bench in the Ancient Basin), you got the frame of the yes/no box, with no text, and it stayed on screen. Now only the
   player who pays sees the question; your knight no longer turns or looks up either.
+- **"Unstuck" closes a box left on screen.** If a dialogue box or a yes/no question stays open with nothing closing
+  it, *Unstuck* (Multiplayer panel in the pause menu, *Partners* page) closes it and gives you back control and pause,
+  with no need to restart the game. If there is none, it takes you to the last safe ground, as always.
 
 ## 0.53.0
 

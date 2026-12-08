@@ -220,6 +220,13 @@ internal sealed class PartyActions {
             return;
         }
 
+        // Primero, un cuadro de diálogo o de sí/no que se quedó en pantalla sin que nada lo baje: se cierra y vuelven el
+        // control y la pausa, sin mover al caballero (si además estaba atascado en el suelo, se pulsa otra vez)
+        if (PartnerConversations.CloseOpenBoxes()) {
+            Notice.Show(Lang.T("Se cerró el cuadro que seguía abierto", "The box left on screen was closed"), 3f);
+            return;
+        }
+
         // Al último suelo seguro de la sala (el mismo punto al que devuelven los pinchos)
         var target = PlayerData.instance.hazardRespawnLocation;
         Log.Info($"Desatascar: a ({target.x:0.0}, {target.y:0.0})");
