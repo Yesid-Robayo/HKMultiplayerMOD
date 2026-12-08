@@ -394,6 +394,12 @@ internal sealed class FsmStateSync {
         /// <summary>Estados por los que pasó sola la copia desde el último paso recibido de la cadena de otro PC.</summary>
         public HashSet<string> SelfVisited;
 
+        /// <summary>
+        /// Acciones del estado en que entró sola la copia a mitad de la cadena de otro PC que eran para quien lo usa allí
+        /// (su caballero, el cuadro de diálogo): apagadas mientras siga en ese estado.
+        /// </summary>
+        public List<FsmStateAction> SelfMuted;
+
         /// <summary>Cuándo lo reclamó su controlador (este PC u otro) por última vez: para desempatar dos cruzadas.</summary>
         public float ClaimedAt = -100f;
 
@@ -599,6 +605,10 @@ internal sealed class FsmStateSync {
     }
 
     private void Clear() {
+        foreach (var item in _tracked) {
+            UnmuteSelfStep(item);
+        }
+
         _tracked.Clear();
         _byId.Clear();
         _byFsm.Clear();
@@ -1403,8 +1413,13 @@ internal sealed class FsmStateSync {
 
                 // Lo retenido era del estado que se deja
                 item.HeldTo = null;
+                UnmuteSelfStep(item);
                 if (_applying == null) {
                     if (item.CopyTransitions) {
+                        if (!_executing && FollowsRemoteChain(item, self.ActiveStateName)) {
+                            MuteSelfStep(item, toState);
+                        }
+
                         sync.OnLocalSwitch(item, self.ActiveStateName, toState.Name);
                     } else {
                         sync.OnControlledSwitch(item, toState.Name);
@@ -1944,6 +1959,63 @@ internal sealed class FsmStateSync {
         return TargetsHeroOrDialogue(action, fsm, hero.gameObject);
     }
 
+    /// <summary>
+    /// Si la copia va a mitad de la cadena de un golpe de otro PC (no es un golpe de este jugador desde el reposo, con el
+    /// mismo criterio que <see cref="OnLocalSwitch"/>).
+    /// </summary>
+    private static bool FollowsRemoteChain(Tracked item, string from) =>
+        Time.unscaledTime < item.RemoteChainUntil && !item.LocalChain && (from == null || from != item.RestState);
+
+    /// <summary>
+    /// La copia entra sola en un estado entre dos pasos de la cadena de otro PC (sus esperas acaban aquí antes de que llegue
+    /// el siguiente): lo que ese estado hace al caballero o al cuadro de diálogo era para quien lo usa allí, igual que en
+    /// <see cref="PrepareCopy"/>. Queda apagado mientras siga en el estado (las acciones de cada frame también). Antes,
+    /// cuando el compañero pagaba el banco de peaje del Abismo Antiguo, la copia llegaba sola a "Box Up" y a este jugador le
+    /// salía el marco del sí/no; el paso "Send Text" llegaba después filtrado (sin texto) y el "Yes" también (sin BOX DOWN
+    /// YN), así que el marco vacío se quedaba en pantalla.
+    /// </summary>
+    private static void MuteSelfStep(Tracked item, FsmState state) {
+        foreach (var action in state.Actions) {
+            if (action.Enabled && TouchesHero(action, item.Fsm.Fsm)) {
+                action.Enabled = false;
+                (item.SelfMuted ??= new List<FsmStateAction>()).Add(action);
+            }
+        }
+
+        if (item.SelfMuted is { Count: > 0 } muted) {
+            Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: paso propio en la cadena de otro PC ({state.Name}), " +
+                     $"sin {muted.Count} acciones del caballero o del diálogo");
+        }
+    }
+
+    private static void UnmuteSelfStep(Tracked item) {
+        if (item.SelfMuted == null) {
+            return;
+        }
+
+        foreach (var action in item.SelfMuted) {
+            if (action != null) {
+                action.Enabled = true;
+            }
+        }
+
+        item.SelfMuted.Clear();
+    }
+
+    /// <summary>
+    /// El cuadro de diálogo del HUD (`DialogueManager` y sus cajas, como `Text YN`): poner el precio o quién pregunta en él
+    /// es de quien usa el objeto. Si este jugador estaba en otra conversación de sí/no, le cambiaba a quién responde.
+    /// </summary>
+    private static bool IsDialogueBox(GameObject target) {
+        for (var t = target.transform; t != null; t = t.parent) {
+            if (t.name == "DialogueManager" || t.name.StartsWith("Text YN", StringComparison.Ordinal)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool TargetsHeroOrDialogue(FsmStateAction action, Fsm fsm, GameObject hero) {
         if (action is HutongGames.PlayMaker.Actions.CallMethodProper { methodName.Value: "StartConversation" }) {
             return true;
@@ -1970,7 +2042,7 @@ internal sealed class FsmStateSync {
                 FsmGameObject gameObject => gameObject.Value,
                 _ => null
             };
-            if (target != null && target == hero) {
+            if (target != null && (target == hero || IsDialogueBox(target))) {
                 return true;
             }
         }

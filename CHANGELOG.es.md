@@ -9,6 +9,12 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.53.1 (sin publicar todavía)
+
+- **Arreglado: el marco vacío del sí/no en pantalla cuando un compañero paga un peaje.** Cuando otro jugador usaba una
+  máquina de peaje (como el banco del Abismo Antiguo), a ti te salía el marco del cuadro de sí/no, sin texto, y se
+  quedaba en pantalla. Ahora la pregunta solo la ve quien paga; tu caballero tampoco se gira ni mira hacia arriba.
+
 ## 0.53.0
 
 - **Nuevo: sala de espera.** Al elegir un mundo en *Hostear un mundo* ya no se carga de golpe: se abre una sala donde el

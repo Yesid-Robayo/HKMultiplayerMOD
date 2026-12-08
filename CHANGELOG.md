@@ -9,6 +9,12 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.53.1 (not released yet)
+
+- **Fixed: empty yes/no frame on screen when a partner pays a toll.** When another player used a toll machine (like the
+  bench in the Ancient Basin), you got the frame of the yes/no box, with no text, and it stayed on screen. Now only the
+  player who pays sees the question; your knight no longer turns or looks up either.
+
 ## 0.53.0
 
 - **New: waiting room.** Picking a world in *Host a world* no longer loads it right away: a room opens where the host
