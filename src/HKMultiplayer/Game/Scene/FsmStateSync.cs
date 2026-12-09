@@ -1436,6 +1436,12 @@ internal sealed class FsmStateSync {
                 return;
             }
 
+            // Lo que causa la cadena copiada de otro PC no corta la charla del jugador de este PC con un personaje: espera
+            // a que acabe (ver LocalConversation)
+            if (Features.LocalConversation.Hold(self, fsmEvent, _applying?.Fsm != null ? _applying.Fsm.gameObject : null)) {
+                return;
+            }
+
             if (_active != null && !_active.OnEvent(self, ref fsmEvent, eventData)) {
                 return;
             }

@@ -1,3 +1,4 @@
+using System;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
 using HKMultiplayer.Util;
@@ -73,7 +74,12 @@ internal sealed class ColosseumEntry {
             Reset(scene);
         }
 
-        if (scene != EntryScene || !FindObjects()) {
+        if (scene != EntryScene) {
+            return;
+        }
+
+        UpdateUnlocks();
+        if (!FindObjects()) {
             return;
         }
 
@@ -99,7 +105,52 @@ internal sealed class ColosseumEntry {
         }
     }
 
+    /// <summary>
+    /// Pruebas que se pagan al Pequeño Tonto: dato del mundo que las abre, su cartel y el aviso con el que el cartel se
+    /// suelta. Pagarlas es del mundo desde la 0.53.2 (ver <c>CharacterData.WorldSince0532</c>).
+    /// </summary>
+    private static readonly (Func<PlayerData, bool> Opened, string Board, string Event)[] Trials = {
+        (pd => pd.colosseumBronzeOpened, "Bronze Trial Board", "UNLOCK BRONZE"),
+        (pd => pd.colosseumSilverOpened, "Silver Trial Board", "UNLOCK SILVER"),
+        (pd => pd.colosseumGoldOpened, "Gold Trial Board", "UNLOCK GOLD")
+    };
+
+    private const string UnlockFsm = "Unlock Anim";
+
+    private readonly bool[] _trialOpened = new bool[Trials.Length];
+    private bool _trialsRead;
+
+    /// <summary>
+    /// Un compañero pagó una prueba con este jugador en la sala: su cartel se suelta aquí también (cadenas y sacudida, como
+    /// en el PC que pagó). El dato ya llega por el progreso compartido, pero el cartel solo mira su dibujo al cargar la sala
+    /// y seguía encadenado hasta volver a entrar. Si lo pagó este jugador, el Pequeño Tonto ya lo soltó en el mismo momento
+    /// (su "Unlock Anim" ya no está en reposo) y no se repite.
+    /// </summary>
+    private void UpdateUnlocks() {
+        var pd = PlayerData.instance;
+        if (pd == null) {
+            return;
+        }
+
+        for (var i = 0; i < Trials.Length; i++) {
+            var opened = Trials[i].Opened(pd);
+            if (_trialsRead && opened && !_trialOpened[i]) {
+                var board = GameObject.Find(Trials[i].Board);
+                var unlock = board != null ? FSMUtility.LocateFSM(board, UnlockFsm) : null;
+                if (unlock != null && unlock.ActiveStateName == "Idle") {
+                    unlock.SendEvent(Trials[i].Event);
+                    Log.Info($"{Trials[i].Board}: la pagó otro jugador; se suelta también aquí");
+                }
+            }
+
+            _trialOpened[i] = opened;
+        }
+
+        _trialsRead = true;
+    }
+
     private void Reset(string scene) {
+        _trialsRead = false;
         _scene = scene;
         _gate = null;
         _exit = null;
@@ -129,7 +180,12 @@ internal sealed class ColosseumEntry {
     private void OpenFor(string arena) {
         _announced = true;
         _exit.SetTargetScene(arena);
-        PlayMakerFSM.BroadcastEvent(GateOpenEvent);
+        // Lo causa otro PC: la charla del Pequeño Tonto lo atiende en cualquier estado (GATE OPEN es global en ella) y, si
+        // este jugador estaba hablando con él, lo cortaba y lo dejaba sin control. Ahora le llega al acabar la charla
+        using (LocalConversation.FromOtherPc()) {
+            PlayMakerFSM.BroadcastEvent(GateOpenEvent);
+        }
+
         Log.Info($"Reja del Coliseo abierta por otro jugador hacia {arena}");
     }
 

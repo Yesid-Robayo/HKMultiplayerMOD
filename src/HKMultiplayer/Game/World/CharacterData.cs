@@ -204,6 +204,14 @@ internal static class CharacterData {
         "corn_abyssEncountered", "corn_abyssLeft"
     };
 
+    /// <summary>
+    /// Fueron de cada jugador hasta la 0.53.1 y son del mundo desde la 0.53.2: las pruebas del Coliseo de los Tontos que
+    /// se pagaron al Pequeño Tonto. Las paga uno y quedan abiertas para todos, como un peaje; antes al compañero el cartel le
+    /// seguía cerrado y el Pequeño Tonto le volvía a cobrar. Ganarlas (y su recompensa) sigue siendo de cada uno. Lo que un
+    /// personaje ya había pagado pasa al mundo al unirse (<see cref="MergeWorldProgressInto"/>).
+    /// </summary>
+    private static readonly string[] WorldSince0532 = { "colosseumBronzeOpened", "colosseumSilverOpened", "colosseumGoldOpened" };
+
     /// <summary>Campos de <see cref="PlayerData"/> que son del personaje.</summary>
     private static readonly string[] FieldNames = new[] {
             "playTime",
@@ -257,10 +265,9 @@ internal static class CharacterData {
             // Flor delicada y llave del Menderbug: van con quien las lleva (entregarla, xunFlowerGiven, es del mundo:
             // ver WorldSince049)
             "hasMenderKey", "xunFlowerBroken", "xunFlowerBrokeTimes", "elderbugGaveFlower",
-            // Recompensas de larvas y coliseo
-            "grubRewards", "finalGrubRewardCollected", "seenColosseumTitle", "colosseumBronzeOpened",
-            "colosseumBronzeCompleted", "colosseumSilverOpened", "colosseumSilverCompleted", "colosseumGoldOpened",
-            "colosseumGoldCompleted",
+            // Recompensas de larvas y coliseo (abrir cada prueba es del mundo: ver WorldSince0532)
+            "grubRewards", "finalGrubRewardCollected", "seenColosseumTitle", "colosseumBronzeCompleted",
+            "colosseumSilverCompleted", "colosseumGoldCompleted",
             // Mapas, alfileres y marcadores
             "hasMap", "mapDirtmouth", "mapCrossroads", "mapGreenpath", "mapFogCanyon", "mapRoyalGardens",
             "mapFungalWastes", "mapCity", "mapWaterways", "mapMines", "mapDeepnest", "mapCliffs", "mapOutskirts",
@@ -428,9 +435,10 @@ internal static class CharacterData {
     }
 
     /// <summary>
-    /// El host pasa a su partida (el mundo) lo que el personaje que entra ya había hecho de <see cref="WorldSince049"/>
-    /// cuando era suyo: un rescate o un personaje que ya se fue no vuelve atrás. Solo suma (lo hecho por cualquiera queda
-    /// hecho); la comparación del progreso compartido lo envía después a todos. Devuelve cuántos puso.
+    /// El host pasa a su partida (el mundo) lo que el personaje que entra ya había hecho de <see cref="WorldSince049"/> y
+    /// <see cref="WorldSince0532"/> cuando era suyo: un rescate, un personaje que ya se fue o una prueba pagada no vuelve
+    /// atrás. Solo suma (lo hecho por cualquiera queda hecho); la comparación del progreso compartido lo envía después a
+    /// todos. Devuelve cuántos puso.
     /// </summary>
     public static int MergeWorldProgressInto(PlayerData playerData, JObject character) {
         if (character == null || playerData == null) {
@@ -438,7 +446,7 @@ internal static class CharacterData {
         }
 
         var added = 0;
-        foreach (var name in WorldSince049) {
+        foreach (var name in WorldSince049.Concat(WorldSince0532)) {
             if (character[name] is not JValue { Type: JTokenType.Boolean } value || !(bool) value) {
                 continue;
             }

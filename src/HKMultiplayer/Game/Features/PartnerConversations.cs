@@ -361,6 +361,8 @@ internal sealed class PartnerConversations {
         }
 
         Log.Info("Desatascar: había un cuadro de diálogo arriba; se cierra y vuelven el HUD, la pausa y el control");
+        // Primero el personaje de la charla cortada: si no, quedaba sin volver a hablar y con su nombre en pantalla
+        LocalConversation.ReleaseTalkingNpcs();
         CloseBoxes(fsms, _active?._session);
         return true;
     }

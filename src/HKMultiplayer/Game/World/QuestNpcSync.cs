@@ -469,9 +469,18 @@ internal sealed class QuestNpcSync {
         return false;
     }
 
+    /// <summary>
+    /// Sí/no que en el PC del compañero los personajes de la sala ya leen nuevos sin volver a cargarla, así que aquí también:
+    /// las pruebas pagadas al Pequeño Tonto (sus carteles lo miran al hablarles). Leídas como antes, al pagarla el
+    /// compañero el cartel le decía a este jugador que estaba sin pagar.
+    /// </summary>
+    private static readonly HashSet<string> ReadLiveInRoom = new() {
+        "colosseumBronzeOpened", "colosseumSilverOpened", "colosseumGoldOpened"
+    };
+
     /// <summary>Apunta el cambio de un compañero (el primero: el valor de antes es el de cuando entró en la sala).</summary>
     private void NotePartnerRoomChange(string field, bool before, ushort origin) {
-        if (_session == null || origin == 0 || origin == _session.LocalId) {
+        if (_session == null || origin == 0 || origin == _session.LocalId || ReadLiveInRoom.Contains(field)) {
             return;
         }
 

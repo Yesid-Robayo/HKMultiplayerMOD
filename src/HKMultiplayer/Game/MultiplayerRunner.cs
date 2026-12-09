@@ -486,6 +486,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Stag.Update(scene);
             DreamGateTravel.Update(scene);
             Colosseum.Update(scene);
+            Features.LocalConversation.Update();
             PartnerMap.Update(scene);
             QuickChat.Update(scene);
             Chat.Update();
@@ -1018,6 +1019,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Stag.Detach(); }, "Stag.Detach");
         Safely(() => { DreamGateTravel.Detach(); }, "DreamGateTravel.Detach");
         Safely(() => { Colosseum.Detach(); }, "Colosseum.Detach");
+        Safely(Features.LocalConversation.Clear, "LocalConversation.Clear");
         Safely(() => { Pantheons.Detach(); }, "Pantheons.Detach");
         Safely(() => { MenderBug.Detach(); }, "MenderBug.Detach");
         Safely(() => { Scene.DropSeeds.Enabled = false; }, "Scene.DropSeeds.Enabled");

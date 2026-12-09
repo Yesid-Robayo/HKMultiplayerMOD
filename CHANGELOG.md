@@ -9,6 +9,20 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.53.2 (not released yet)
+
+- **Fixed: stuck while talking to the Little Fool in the Colosseum when a partner started a trial.** If your partner
+  accepted a trial while you were talking to the Little Fool (for example, paying him to unlock another one), the
+  conversation was cut halfway: the box stayed on screen, with no HUD, and your knight couldn't move. Now the
+  conversation goes on normally and the gate still opens. The same goes for any character you are talking to: what a
+  partner does no longer cuts your conversation.
+- **Colosseum trials are paid once for everyone.** If anyone pays the Little Fool for a trial, it is open for everyone:
+  its board unlocks on the other players' screens too and they can accept it without paying again. What someone had
+  already paid before this version counts for everyone too. Winning each trial and its reward are still each player's
+  own.
+- **"Unstuck" leaves the character ready to talk again.** When it closes a box left on screen, it also removes the
+  character's name and you can talk to them again without leaving the room.
+
 ## 0.53.1
 
 - **Fixed: empty yes/no frame on screen when a partner pays a toll.** When another player used a toll machine (like the

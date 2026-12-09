@@ -9,6 +9,20 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.53.2 (sin publicar todavía)
+
+- **Arreglado: atascado al hablar con el Pequeño Tonto del Coliseo mientras un compañero entraba en una prueba.** Si tu
+  compañero aceptaba una prueba mientras tú hablabas con el Pequeño Tonto (por ejemplo, pagándole para abrir otra), la
+  charla se cortaba a medias: el cuadro se quedaba en pantalla, sin HUD, y tu caballero sin poder moverse. Ahora la
+  charla sigue normal y la reja se abre igual. Lo mismo vale para cualquier personaje con el que estés hablando: lo que
+  hace un compañero ya no corta tu conversación.
+- **Las pruebas del Coliseo se pagan una vez para todos.** Si cualquiera paga una prueba al Pequeño Tonto, queda abierta
+  para todos: su cartel se suelta también en la pantalla de los demás y pueden aceptarla sin volver a pagar. Lo que
+  alguien ya hubiera pagado antes de esta versión también cuenta para todos. Ganar cada prueba y su recompensa siguen
+  siendo de cada uno.
+- **«Desatascar» deja al personaje listo para hablar otra vez.** Si cierra un cuadro que se quedó en pantalla, también
+  quita el nombre del personaje y puedes volver a hablarle sin salir de la sala.
+
 ## 0.53.1
 
 - **Arreglado: el marco vacío del sí/no en pantalla cuando un compañero paga un peaje.** Cuando otro jugador usaba una
