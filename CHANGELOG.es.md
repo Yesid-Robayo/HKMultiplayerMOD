@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.1 (sin publicar todavía)
+## 0.53.1
 
 - **Arreglado: el marco vacío del sí/no en pantalla cuando un compañero paga un peaje.** Cuando otro jugador usaba una
   máquina de peaje (como el banco del Abismo Antiguo), a ti te salía el marco del cuadro de sí/no, sin texto, y se
