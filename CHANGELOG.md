@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.53.2 (not released yet)
+## 0.53.2
 
 - **Fixed: stuck while talking to the Little Fool in the Colosseum when a partner started a trial.** If your partner
   accepted a trial while you were talking to the Little Fool (for example, paying him to unlock another one), the

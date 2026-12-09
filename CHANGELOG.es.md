@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.2 (sin publicar todavía)
+## 0.53.2
 
 - **Arreglado: atascado al hablar con el Pequeño Tonto del Coliseo mientras un compañero entraba en una prueba.** Si tu
   compañero aceptaba una prueba mientras tú hablabas con el Pequeño Tonto (por ejemplo, pagándole para abrir otra), la
