@@ -9,10 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.53.3 (not released yet)
+## 0.53.4 (not released yet)
 
-*The latest available version is 0.53.2; this fix comes out with the next one.*
+*The latest available version is 0.53.2; 0.53.3 was never released and its fix is included here.*
 
+- **Fixed: the world lost progress when a guest left the game.** Sometimes, when a guest went back to the main menu,
+  part of the world's progress went back to how it was at the start and was saved like that: Sly's and Iselda's shops
+  closed again, stag stations to open again, doors and bosses as if nothing had happened. It didn't happen every time,
+  which made it hard to spot. It no longer happens, and a guest who leaves can't leave their character blank either.
 - **Fixed: the second player couldn't get the King's Brand.** Once a partner had the King's Brand, the other player was
   thrown out of its room as soon as they walked in: the cave-in after picking it up played for them, without the brand,
   and the way back stayed blocked. Now each player picks up their own King's Brand, like any other item.

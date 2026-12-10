@@ -226,10 +226,26 @@ internal sealed partial class SharedProgress {
         Diff(playerData);
     }
 
+    /// <summary>La partida que se compara se va a vaciar (ver <see cref="InstallHooks"/>).</summary>
+    private void OnReset(PlayerData playerData) {
+        if (playerData == null || playerData != _snapshotOwner) {
+            return;
+        }
+
+        if (_active) {
+            Diff(playerData);
+        }
+
+        _snapshotOwner = null;
+        _active = false;
+        Log.Info("La partida se vació (vuelta al menú o mundo nuevo): no se envía al mundo");
+    }
+
     private bool IsActive() {
         var session = _session;
-        if (session == null || CoopSaves.ActiveWorld == null || HeroController.instance == null ||
-            PlayerData.instance == null) {
+        // Volviendo al menú: la partida se vacía en cualquier momento
+        if (session == null || CoopSaves.ActiveWorld == null || QuitToMenu.IsQuitting ||
+            HeroController.instance == null || PlayerData.instance == null) {
             return false;
         }
 
@@ -341,6 +357,15 @@ internal sealed partial class SharedProgress {
         }
 
         _hookInstalled = true;
+        // El juego vacía la partida en el mismo objeto al volver al menú (`QuitToMenu`) y al borrar una ranura; el mod, al
+        // crear un mundo nuevo. Comparado con la copia de antes, todo lo del mundo había "cambiado" a su valor inicial y se
+        // enviaba: el host lo aplicaba y lo guardaba (reporte de Discord del 10/12 y issue #33: al irse un invitado, la
+        // tienda de Sly, la de Iselda, los ciervos... volvían a estar cerrados). Lo pendiente se envía antes y la copia se
+        // olvida: la siguiente comparación toma lo vaciado como punto de partida y no envía nada.
+        On.PlayerData.Reset += (orig, self) => {
+            _hooked?.OnReset(self);
+            orig(self);
+        };
         On.SceneData.SaveMyState_PersistentBoolData += (orig, self, data) => {
             _hooked?.KeepActivated(data);
             orig(self, data);

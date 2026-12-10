@@ -267,7 +267,14 @@ internal static class CoopSaves {
             return;
         }
 
-        // Nunca se llama al guardado original durante un mundo coop
+        // Nunca se llama al guardado original durante un mundo coop. Volviendo al menú, la partida ya está vacía: guardarla
+        // así dejaría el mundo (o el personaje del invitado) en blanco
+        if (QuitToMenu.IsQuitting) {
+            Log.Warn("Guardado pedido volviendo al menú: no se guarda la partida vacía");
+            callback?.Invoke(false);
+            return;
+        }
+
         try {
             SharedProgress.FlushNow();
             self.SaveLevelState();

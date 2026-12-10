@@ -9,10 +9,14 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.3 (sin publicar todavía)
+## 0.53.4 (sin publicar todavía)
 
-*La última disponible es la 0.53.2; este arreglo sale con la próxima.*
+*La última disponible es la 0.53.2; la 0.53.3 no llegó a publicarse y su arreglo va en esta.*
 
+- **Arreglado: el mundo perdía progreso cuando un invitado salía de la partida.** A veces, al salir un invitado al menú
+  principal, parte del progreso del mundo volvía a como estaba al empezar y se guardaba así: la tienda de Sly y la de
+  Iselda cerradas otra vez, estaciones del ciervo por abrir, puertas y jefes como si nada. No pasaba siempre, por eso
+  era difícil de ver. Ya no pasa, y un invitado que sale tampoco puede dejar su personaje en blanco.
 - **Arreglado: el segundo jugador no podía conseguir la Marca del Rey.** Cuando un compañero ya tenía la Marca del Rey,
   al otro lo sacaba de su sala nada más entrar: le pasaba el derrumbe de después de recogerla, sin la Marca, y el camino
   quedaba bloqueado. Ahora cada jugador recoge su propia Marca del Rey, como cualquier otro objeto.

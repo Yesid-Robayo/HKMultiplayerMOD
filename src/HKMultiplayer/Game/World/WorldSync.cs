@@ -220,6 +220,12 @@ internal sealed class WorldSync {
             return;
         }
 
+        // Volviendo al menú el juego vacía la partida: enviada así, el host guardaba un personaje en blanco
+        if (QuitToMenu.IsQuitting) {
+            Log.Warn("Volviendo al menú: el personaje ya se envió y no se envía otra vez");
+            return;
+        }
+
         // En un Panteón los amuletos atados dejan `equippedCharms` vacío: guardarlo ahora le quitaría los amuletos
         if (BossSequenceController.IsInSequence) {
             Log.Info("Dentro de un Panteón: el personaje no se envía al host");
