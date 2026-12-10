@@ -9,9 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.53.4 (not released yet)
-
-*The latest available version is 0.53.2; 0.53.3 was never released and its fix is included here.*
+## 0.53.4
 
 - **Fixed: the world lost progress when a guest left the game.** Sometimes, when a guest went back to the main menu,
   part of the world's progress went back to how it was at the start and was saved like that: Sly's and Iselda's shops

@@ -9,9 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.4 (sin publicar todavía)
-
-*La última disponible es la 0.53.2; la 0.53.3 no llegó a publicarse y su arreglo va en esta.*
+## 0.53.4
 
 - **Arreglado: el mundo perdía progreso cuando un invitado salía de la partida.** A veces, al salir un invitado al menú
   principal, parte del progreso del mundo volvía a como estaba al empezar y se guardaba así: la tienda de Sly y la de
