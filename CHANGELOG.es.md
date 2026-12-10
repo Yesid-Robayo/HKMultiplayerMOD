@@ -9,6 +9,14 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.53.3 (sin publicar todavía)
+
+*La última disponible es la 0.53.2; este arreglo sale con la próxima.*
+
+- **Arreglado: el segundo jugador no podía conseguir la Marca del Rey.** Cuando un compañero ya tenía la Marca del Rey,
+  al otro lo sacaba de su sala nada más entrar: le pasaba el derrumbe de después de recogerla, sin la Marca, y el camino
+  quedaba bloqueado. Ahora cada jugador recoge su propia Marca del Rey, como cualquier otro objeto.
+
 ## 0.53.2
 
 - **Arreglado: atascado al hablar con el Pequeño Tonto del Coliseo mientras un compañero entraba en una prueba.** Si tu

@@ -36,14 +36,18 @@ internal sealed class PartyAbilities {
     /// <summary>
     /// Objetos de sala cuya FSM mira una habilidad para preparar la sala misma (y su FSM): con las del grupo, la sala queda
     /// igual en todos los PCs. La pared del Falso Caballero se ve reparada si se tiene el primer hechizo (y si no, sigue la
-    /// pared de antes: en un PC sólida y en otro no), la puerta del Abismo y el alud del Borde del Reino miran la Marca del
-    /// Rey y el puente del Pico de Cristal, el Corazón de Cristal. El viento de la sala de las Alas de Monarca
-    /// (`Abyss_19`) para cuando se tiene el doble salto: en un PC soplaba y en otro no. Las demás lecturas de habilidades
-    /// (el ácido, los diálogos, lo que da la habilidad) siguen siendo de cada uno.
+    /// pared de antes: en un PC sólida y en otro no), la puerta del Abismo mira la Marca del Rey y el puente del Pico de
+    /// Cristal, el Corazón de Cristal. El viento de la sala de las Alas de Monarca (`Abyss_19`) para cuando se tiene el
+    /// doble salto: en un PC soplaba y en otro no. Las demás lecturas de habilidades (el ácido, los diálogos, lo que da la
+    /// habilidad) siguen siendo de cada uno.
+    /// <para>El alud de la sala de la Marca del Rey (`Room_Wyrm`, `Avalanche`) no está: es el final de recogerla, no algo
+    /// de la sala. Con la Marca del grupo caía en cuanto entraba quien no la tenía y lo sacaba a la escena de después sin
+    /// ella (con la ventisca ya terminada): el segundo jugador no podía conseguir la suya. Cada uno la recoge por su cuenta,
+    /// como el resto de los objetos brillantes.</para>
     /// </summary>
     private static readonly (string Name, string Fsm)[] RoomFsms = {
         ("Fk Break Wall", "Control"), ("abyss_door", "Control"), ("mine_break_bridge", "Bridge Control"),
-        ("Avalanche", "Activate"), ("Windy_Set", "Set Windy")
+        ("Windy_Set", "Set Windy")
     };
 
     /// <summary>Cada cuánto se mira si cambiaron las propias (se envían solo al cambiar o al entrar alguien).</summary>

@@ -9,6 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.53.3 (not released yet)
+
+*The latest available version is 0.53.2; this fix comes out with the next one.*
+
+- **Fixed: the second player couldn't get the King's Brand.** Once a partner had the King's Brand, the other player was
+  thrown out of its room as soon as they walked in: the cave-in after picking it up played for them, without the brand,
+  and the way back stayed blocked. Now each player picks up their own King's Brand, like any other item.
+
 ## 0.53.2
 
 - **Fixed: stuck while talking to the Little Fool in the Colosseum when a partner started a trial.** If your partner
