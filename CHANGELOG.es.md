@@ -31,6 +31,13 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   un aplastador se le podía parar abajo, en el pasillo, en vez de arriba en el techo: un bloque oscuro que casi no se
   veía, que golpeaba o cerraba el paso y en el que se rebotaba, mientras el otro jugador veía el camino libre. Ahora se
   paran todos arriba, igual para todos.
+- **Arreglado: el Señor Desleal no aparecía.** Si un jugador volvía a su sala (o llegaba tarde) con el combate ya
+  empezado, al entrar en la arena la reiniciaba para todos: volvía a esperar a mantis ya vencidas y el Señor Desleal no
+  salía nunca, o, si ya estaba peleando, las rejas no se abrían al vencerlo. Ahora quien llega se une a la oleada en
+  curso.
+- **Arreglado: trampillas del suelo que se veían cerradas pero dejaban pasar.** En arenas cuya entrada es una
+  trampilla en el suelo, como la del Señor Desleal, se podía caer por ella y salir aunque estuviera cerrada. Ahora frena
+  como en el juego.
 
 ## 0.53.4
 

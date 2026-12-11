@@ -57,6 +57,9 @@ internal sealed class FsmStateSync {
     /// <summary>Tiempo en un estado para considerar el objeto quieto (o de reposo, para las palancas).</summary>
     private const float StillSeconds = 1f;
 
+    /// <summary>Lo que hace falta haber dejado un estado de la arena para que una cadena que salga de él sea de alguien atrasado.</summary>
+    private const float ArenaBehindSeconds = 1.5f;
+
     /// <summary>
     /// Posiciones por mensaje (12 bytes cada una). El Coliseo tiene más de cien objetos con controlador: cuando un PC
     /// los toma todos a la vez no caben en un mensaje y van en varios.
@@ -393,6 +396,15 @@ internal sealed class FsmStateSync {
 
         /// <summary>Estados por los que pasó sola la copia desde el último paso recibido de la cadena de otro PC.</summary>
         public HashSet<string> SelfVisited;
+
+        /// <summary>
+        /// Arena de oleadas que se copia por cadena ("Battle Control"): cuándo dejó este PC cada estado. Una cadena de otro
+        /// PC que arranca de uno ya dejado hace rato es de alguien que va por detrás (ver <see cref="IsBehind"/>).
+        /// </summary>
+        public Dictionary<string, float> ArenaLeftAt;
+
+        /// <summary>Último estado visto de la arena (para apuntar cuándo se deja).</summary>
+        public string ArenaSeen;
 
         /// <summary>
         /// Acciones del estado en que entró sola la copia a mitad de la cadena de otro PC que eran para quien lo usa allí
@@ -779,6 +791,14 @@ internal sealed class FsmStateSync {
             }
 
             var state = item.Fsm.ActiveStateName;
+            if (item.ArenaLeftAt != null && state != item.ArenaSeen) {
+                if (!string.IsNullOrEmpty(item.ArenaSeen)) {
+                    item.ArenaLeftAt[item.ArenaSeen] = now;
+                }
+
+                item.ArenaSeen = state;
+            }
+
             if (state != item.LastState) {
                 item.LastState = state;
                 item.LastStateTime = now;
@@ -980,7 +1000,9 @@ internal sealed class FsmStateSync {
                 CurrentPosition = target ? fsm.FsmVariables.FindFsmInt("Current Position") : null,
                 Gate = target && IsGate(fsm) ? fsm.GetComponent<BoxCollider2D>() : null,
                 Battle = target && fsm.FsmName != LiftFsm && !IsGate(fsm),
-                Encounter = target && IsEncounter(fsm)
+                Encounter = target && IsEncounter(fsm),
+                ArenaLeftAt = !target && fsm.FsmName == "Battle Control" ? new Dictionary<string, float>() : null,
+                ArenaSeen = fsm.ActiveStateName
             };
             if (item.Encounter) {
                 Log.Info($"{fsm.gameObject.name}/{fsm.FsmName}: encuentro con diálogo (los dos lo ven y esperan a leerlo)");
@@ -2092,6 +2114,16 @@ internal sealed class FsmStateSync {
         // que mande un enemigo que mueve este PC (su lógica solo va aquí): la arena del Campeón Fallido, copiada de otro
         // PC, despierta al jefe de este PC y su DREAM GATE CLOSE no cerraba las puertas en ningún PC
         if (_applying != null && (_applying == item || sender == null || !EnemySync.IsRealEnemyFsm(sender))) {
+            // Salvo la apertura de una reja que lleva este PC: allí la reja es copia y puede no atenderla (la que se puso
+            // al día en "Close 1" solo abre desde "Close 2"). Si el jefe del Señor Desleal moría en el PC de quien llegó
+            // tarde, su arena acababa allí, aquí solo se copiaba y la reja no se abría en ningún PC
+            if (_applying != item && item.Gate != null && IsController(item) &&
+                fsmEvent.Name.IndexOf("OPEN", StringComparison.Ordinal) >= 0 && Handles(fsm, fsmEvent.Name)) {
+                Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: {fsmEvent.Name} de la cadena copiada de " +
+                         $"{_applying.Fsm.gameObject.name}; la abre este PC, que la lleva");
+                return true;
+            }
+
             return _applying == item;
         }
 
@@ -2701,9 +2733,7 @@ internal sealed class FsmStateSync {
         }
 
         var gate = item.Gate;
-        var scale = gate.transform.lossyScale;
-        var width = Mathf.Abs(gate.size.x * scale.x);
-        var height = Mathf.Abs(gate.size.y * scale.y);
+        GateExtent(gate, out var width, out var height);
         var vertical = height >= width;
         var center = gate.transform.TransformPoint(gate.offset);
         if (IsController(item)) {
@@ -2817,8 +2847,8 @@ internal sealed class FsmStateSync {
             }
 
             var gate = item.Gate;
-            var scale = gate.transform.lossyScale;
-            var vertical = Mathf.Abs(gate.size.y * scale.y) >= Mathf.Abs(gate.size.x * scale.x);
+            GateExtent(gate, out var width, out var height);
+            var vertical = height >= width;
             var center = gate.transform.TransformPoint(gate.offset);
             var along = vertical ? position.x - center.x : position.y - center.y;
             if (along * item.InsideSign < 0f) {
@@ -2827,6 +2857,19 @@ internal sealed class FsmStateSync {
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Ancho y alto de la caja de la reja en el mundo, con su giro (sirve también con la colisión apagada, cuando sus
+    /// límites quedan en cero). Las trampillas del suelo son la misma reja girada 90° (la entrada de la arena del Señor
+    /// Desleal): solo con su escala se tomaban por verticales, el caballero de dentro contaba como de fuera y la trampilla
+    /// le dejaba de frenar, así que se veía cerrada y se podía salir por ella.
+    /// </summary>
+    private static void GateExtent(BoxCollider2D gate, out float width, out float height) {
+        var across = gate.transform.TransformVector(new Vector3(gate.size.x, 0f, 0f));
+        var up = gate.transform.TransformVector(new Vector3(0f, gate.size.y, 0f));
+        width = Mathf.Abs(across.x) + Mathf.Abs(up.x);
+        height = Mathf.Abs(across.y) + Mathf.Abs(up.y);
     }
 
     /// <summary>
@@ -3148,6 +3191,24 @@ internal sealed class FsmStateSync {
             return;
         }
 
+        if (item.ArenaLeftAt != null) {
+            var active = item.Fsm.ActiveStateName;
+            // Puesta al día (de un estado a sí mismo) cuando aquí ya se está en él: repetirlo volvería a sacar la oleada
+            if (fromState == state && active == state) {
+                return;
+            }
+
+            // Quien vuelve a la sala (o llega tarde) y pisa la zona de la arena la arrancaba de nuevo en todos: las oleadas
+            // ya vencidas volvían y se quedaban esperando enemigos muertos, y el Señor Desleal no salía nunca (o, en su
+            // oleada, las rejas no se abrían al vencerlo). Su cadena no se sigue: se le contesta con el estado de aquí
+            if (fromState != state && IsBehind(item, fromState)) {
+                Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: {from.Name} va por detrás ({fromState} → {state}, " +
+                         $"aquí {active}); se le pone al día");
+                SendArenaCatchUp(item, active);
+                return;
+            }
+        }
+
         // Se sigue la cadena del otro PC paso a paso (también si aquí ya volvió al reposo o va por otro paso). Un estado
         // que vuelve a sí mismo (un segundo golpe aún en "Hit") también: antes se saltaba y los contadores se desviaban
         item.RemoteChainUntil = Time.unscaledTime + 3f;
@@ -3173,6 +3234,28 @@ internal sealed class FsmStateSync {
         }
 
         ApplyRemoteState(item, state);
+    }
+
+    /// <summary>
+    /// Si la cadena que llega arranca de un estado de la arena que este PC dejó hace rato (no en el mismo instante, que
+    /// sería solo el retraso de la red): quien la manda va por detrás.
+    /// </summary>
+    private static bool IsBehind(Tracked item, string fromState) =>
+        item.Fsm.ActiveStateName != fromState && item.ArenaLeftAt.TryGetValue(fromState, out var left) &&
+        Time.unscaledTime - left >= ArenaBehindSeconds;
+
+    /// <summary>El estado de la arena de aquí, como paso a sí mismo: quien va por detrás salta a él (ver <see cref="OnTransition"/>).</summary>
+    private void SendArenaCatchUp(Tracked item, string state) {
+        if (_session == null || !_session.CanSend || string.IsNullOrEmpty(state)) {
+            return;
+        }
+
+        var writer = _session.Begin(Transition);
+        writer.WriteUShort(_sceneHash);
+        writer.WriteUInt(item.Id);
+        writer.WriteString(state);
+        writer.WriteString(state);
+        _session.End();
     }
 
     /// <summary>

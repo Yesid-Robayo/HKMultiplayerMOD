@@ -30,6 +30,13 @@ release notes.
   down in the corridor instead of up in the ceiling: a dark block that was hard to see, that hit or blocked the way
   and that you could bounce on, while for the other player the path was clear. Now they all stop up top, the same for
   everyone.
+- **Fixed: the Traitor Lord didn't show up.** If a player came back to his room (or arrived late) with the fight
+  already started, walking into the arena restarted it for everyone: it waited again for mantises already beaten and
+  the Traitor Lord never came out, or, if he was already fighting, the gates didn't open after beating him. Now whoever
+  arrives joins the wave in progress.
+- **Fixed: floor hatches that looked closed but let you through.** In arenas entered through a hatch in the floor, like
+  the Traitor Lord's, you could drop through it and leave even while it was closed. Now it blocks you like in the base
+  game.
 
 ## 0.53.4
 
