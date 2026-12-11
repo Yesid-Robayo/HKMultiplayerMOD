@@ -36,18 +36,18 @@ internal sealed class PartyAbilities {
     /// <summary>
     /// Objetos de sala cuya FSM mira una habilidad para preparar la sala misma (y su FSM): con las del grupo, la sala queda
     /// igual en todos los PCs. La pared del Falso Caballero se ve reparada si se tiene el primer hechizo (y si no, sigue la
-    /// pared de antes: en un PC sólida y en otro no), la puerta del Abismo mira la Marca del Rey y el puente del Pico de
-    /// Cristal, el Corazón de Cristal. El viento de la sala de las Alas de Monarca (`Abyss_19`) para cuando se tiene el
-    /// doble salto: en un PC soplaba y en otro no. Las demás lecturas de habilidades (el ácido, los diálogos, lo que da la
-    /// habilidad) siguen siendo de cada uno.
-    /// <para>El alud de la sala de la Marca del Rey (`Room_Wyrm`, `Avalanche`) no está: es el final de recogerla, no algo
-    /// de la sala. Con la Marca del grupo caía en cuanto entraba quien no la tenía y lo sacaba a la escena de después sin
-    /// ella (con la ventisca ya terminada): el segundo jugador no podía conseguir la suya. Cada uno la recoge por su cuenta,
-    /// como el resto de los objetos brillantes.</para>
+    /// pared de antes: en un PC sólida y en otro no) y la puerta del Abismo mira la Marca del Rey. El viento de la sala de
+    /// las Alas de Monarca (`Abyss_19`) para cuando se tiene el doble salto: en un PC soplaba y en otro no. Las demás
+    /// lecturas de habilidades (el ácido, los diálogos, lo que da la habilidad) siguen siendo de cada uno.
+    /// <para>No están las partes que son el final de recoger una habilidad, porque con la del grupo el segundo jugador ya
+    /// no puede conseguir la suya. El alud de la sala de la Marca del Rey (`Room_Wyrm`, `Avalanche`) caía en cuanto entraba
+    /// quien no la tenía y lo sacaba a la escena de después sin ella. El puente de la sala del Corazón de Cristal
+    /// (`Mines_31`, `mine_break_bridge`) se rompe al recogerlo y ya no está si se entra teniéndolo: con el del grupo, quien
+    /// no lo tenía entraba con el suelo ya roto y no llegaba al objeto (issue #34). Cada uno los recoge por su cuenta, como
+    /// el resto de los objetos brillantes.</para>
     /// </summary>
     private static readonly (string Name, string Fsm)[] RoomFsms = {
-        ("Fk Break Wall", "Control"), ("abyss_door", "Control"), ("mine_break_bridge", "Bridge Control"),
-        ("Windy_Set", "Set Windy")
+        ("Fk Break Wall", "Control"), ("abyss_door", "Control"), ("Windy_Set", "Set Windy")
     };
 
     /// <summary>Cada cuánto se mira si cambiaron las propias (se envían solo al cambiar o al entrar alguien).</summary>

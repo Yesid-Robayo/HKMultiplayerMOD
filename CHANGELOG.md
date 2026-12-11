@@ -9,6 +9,17 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.53.5 (not released yet)
+
+- **Fixed: the second player couldn't get the Crystal Heart.** Once a partner had the Crystal Heart, the bridge in its
+  room was already broken when the other player walked in, so they couldn't reach it. Now the bridge stays in place for
+  whoever doesn't have it yet, and each player picks up their own Crystal Heart, like the King's Brand.
+- **Fixed: Soul Twisters frozen in place.** In the Soul Sanctum, a Soul Twister could stop moving and attacking for
+  good when the other player's PC took over moving it. Now it keeps teleporting and firing on every screen.
+- **Fixed: Soul Master's orbiting orbs duplicated.** If the player whose PC moved Soul Master died while his orbs were
+  spinning, those orbs stayed spinning forever and the next spin showed 8. Now they vanish for everyone and each spin
+  has its 4 orbs.
+
 ## 0.53.4
 
 - **Fixed: the world lost progress when a guest left the game.** Sometimes, when a guest went back to the main menu,

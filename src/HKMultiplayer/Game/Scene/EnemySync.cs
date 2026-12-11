@@ -401,6 +401,9 @@ internal sealed class EnemySync {
         /// <summary>Creado durante el combate (no es de la sala); si vino del pool, vuelve a él al desaparecer.</summary>
         public bool Spawned;
 
+        /// <summary>Enemigo de este PC cuya lógica lo creó (solo lo creado aquí; ver <see cref="DissolveAttachedSpawns()"/>).</summary>
+        public Enemy Creator;
+
         public bool Pooled;
 
         /// <summary>Enemigo de jaula fuera de ella (null si no lo es): al volver a su jaula desaparece como lo creado.</summary>
@@ -1298,10 +1301,12 @@ internal sealed class EnemySync {
                     TakeOver(enemy);
                 } else if (!local && !enemy.Puppet && now - enemy.ScannedAt >= PuppetDelay) {
                     SetPuppet(enemy, true);
+                    _released.Add(enemy);
                 }
             }
         }
 
+        DissolveAttachedSpawns();
         UpdateReal(isOwner);
         UpdatePuppets();
         UpdateClimbers();
@@ -4232,8 +4237,46 @@ internal sealed class EnemySync {
             // El traspaso lleva el número de la asignación en la que este PC lo movía: la anterior a la que acaba de empezar
             SendHandover(enemy, enemy.Ownership.PreviousKnown, enemy.Ownership.Previous);
             SetPuppet(enemy, true);
+            _released.Add(enemy);
         }
     }
+
+    /// <summary>
+    /// Este PC deja de mover un enemigo: lo que su lógica creó aquí y sigue enganchado a algo (sin vida propia y con padre)
+    /// se quita, aquí y en los demás. Su lógica lo quitaba al acabar el ataque y ya no lo hará aquí, y la del PC que lo toma
+    /// no lo tiene enganchado: los orbes que el Maestro de Almas hace girar (`Orb Spinner`, que los suelta con `DISSIPATE` a
+    /// sus hijos) se quedaban girando para siempre si el anfitrión moría a mitad del giro, y en el siguiente eran 8 (issue
+    /// #34). Lo que va suelto (un disparo en el aire) sigue con quien lo creó, como siempre.
+    /// <para>Se hace después de recorrer los enemigos, no al soltarlo: quitar a mitad del recorrido movía la lista.</para>
+    /// </summary>
+    private void DissolveAttachedSpawns() {
+        if (_released.Count == 0) {
+            return;
+        }
+
+        for (var i = _enemies.Count - 1; i >= 0; i--) {
+            if (i >= _enemies.Count) {
+                continue;
+            }
+
+            var spawned = _enemies[i];
+            if (!spawned.Spawned || spawned.Puppet || spawned.Creator == null || !_released.Contains(spawned.Creator) ||
+                spawned.Health != null || spawned.Root == null || !spawned.Root.activeInHierarchy ||
+                spawned.Transform == null || spawned.Transform.parent == null) {
+                continue;
+            }
+
+            var creatorName = spawned.Creator.Root != null ? spawned.Creator.Root.name : "-";
+            Log.Info($"{creatorName}: pasa a otro PC; se quita {spawned.Root.name}, que su lógica tenía enganchado");
+            SendDespawn(spawned.Id);
+            RemoveSpawned(spawned);
+        }
+
+        _released.Clear();
+    }
+
+    /// <summary>Enemigos que este PC acaba de soltar (ver <see cref="DissolveAttachedSpawns"/>).</summary>
+    private readonly HashSet<Enemy> _released = new();
 
     /// <summary>
     /// Este jugador sale de la sala (cambia de sala, muere y reaparece en otra): aún dentro, deja dicho cómo iba cada
@@ -4639,6 +4682,8 @@ internal sealed class EnemySync {
                 KeepWaited(fsm.Fsm.ActiveState, data.Waited);
                 RestartAnimationWaits(enemy, fsm.Fsm.ActiveState);
             }
+
+            RestoreAnimationCallback(enemy, fsm);
         }
 
         var last = handover[handover.Length - 1];
@@ -5444,6 +5489,57 @@ internal sealed class EnemySync {
         }
     }
 
+    private static readonly System.Reflection.MethodInfo AnimationCompleteMethod =
+        typeof(HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEvents).GetMethod("AnimationCompleteDelegate",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+    /// <summary>
+    /// Al retomarlo, el aviso de «animación terminada» que su lógica deja puesto en el animador. Una animación con eventos
+    /// lo pone y no lo quita al salir de su estado, y hay estados que cuentan con él: el Soul Twister apunta con una
+    /// animación sin eventos (`Attack Antic`) y sale de ahí cuando termina, por el aviso que dejó su disparo anterior. En el
+    /// PC que lo retomaba siempre había sido marioneta, nunca había disparado, y se quedaba quieto para siempre sin atacar
+    /// (issue #34). Se pone el de su lógica solo si el animador no tiene ninguno y todas sus animaciones con eventos avisan
+    /// con el mismo, para no mandarle uno que no esperaba.
+    /// </summary>
+    private static void RestoreAnimationCallback(Enemy enemy, PlayMakerFSM fsm) {
+        if (AnimationCompleteMethod == null || fsm == null) {
+            return;
+        }
+
+        var animator = fsm.GetComponent<tk2dSpriteAnimator>();
+        if (animator == null || animator.AnimationCompleted != null) {
+            return;
+        }
+
+        HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEvents chosen = null;
+        foreach (var state in fsm.Fsm.States) {
+            foreach (var action in state.Actions) {
+                if (action is not HutongGames.PlayMaker.Actions.Tk2dPlayAnimationWithEvents { Enabled: true } play ||
+                    fsm.Fsm.GetOwnerDefaultTarget(play.gameObject) != fsm.gameObject) {
+                    continue;
+                }
+
+                var name = play.animationCompleteEvent?.Name;
+                if (string.IsNullOrEmpty(name) || chosen != null && chosen.animationCompleteEvent.Name != name) {
+                    return;
+                }
+
+                chosen ??= play;
+            }
+        }
+
+        if (chosen == null) {
+            return;
+        }
+
+        try {
+            animator.AnimationCompleted = (Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip>) Delegate.CreateDelegate(
+                typeof(Action<tk2dSpriteAnimator, tk2dSpriteAnimationClip>), chosen, AnimationCompleteMethod);
+        } catch (Exception e) {
+            Log.Warn($"{enemy.Root.name}/{fsm.FsmName}: no se pudo poner el aviso de fin de animación ({e.Message})");
+        }
+    }
+
     private static void KeepWaited(HutongGames.PlayMaker.FsmState state, float waited) {
         if (state == null || waited <= 0f) {
             return;
@@ -5601,7 +5697,7 @@ internal sealed class EnemySync {
             }
 
             id = NextSpawnedId();
-            Track(spawned, id, pooled, puppet: false, _session.LocalId);
+            Track(spawned, id, pooled, puppet: false, _session.LocalId).Creator = creator.Enemy;
         }
 
         // Se envía al acabar el estado (o el frame): las acciones siguientes de su estado le ponen tamaño, giro o

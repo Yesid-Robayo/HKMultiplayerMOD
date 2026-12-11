@@ -9,6 +9,18 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.53.5 (sin publicar todavía)
+
+- **Arreglado: el segundo jugador no podía conseguir el Corazón de Cristal.** Cuando un compañero ya tenía el Corazón
+  de Cristal, el puente de su sala ya estaba roto al entrar el otro jugador y no llegaba hasta él. Ahora el puente sigue
+  ahí para quien aún no lo tiene, y cada jugador recoge su propio Corazón de Cristal, como la Marca del Rey.
+- **Arreglado: Soul Twisters quietos.** En el Santuario de Almas, un Soul Twister podía quedarse quieto, sin moverse ni
+  atacar, cuando pasaba a moverlo el PC del otro jugador. Ahora sigue teletransportándose y disparando en todas las
+  pantallas.
+- **Arreglado: los orbes del Maestro de Almas se duplicaban.** Si moría el jugador cuyo PC movía al Maestro de Almas
+  mientras sus orbes giraban, esos orbes se quedaban girando para siempre y en el siguiente giro eran 8. Ahora
+  desaparecen para todos y cada giro tiene sus 4 orbes.
+
 ## 0.53.4
 
 - **Arreglado: el mundo perdía progreso cuando un invitado salía de la partida.** A veces, al salir un invitado al menú
