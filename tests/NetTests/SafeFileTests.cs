@@ -12,8 +12,10 @@ public static partial class Program {
         Run("Guardado seguro: sustituye un archivo dañado y lo deja como .bak", SafeFileReplacesDamaged);
     }
 
+    // Junto al ejecutable de las pruebas (bin/, fuera de git) y no en la carpeta temporal del sistema: en algunos PCs
+    // Windows no deja crear carpetas ahí a un ejecutable recién compilado y las dos pruebas fallaban sin culpa del código
     private static string TempDir() {
-        var dir = Path.Combine(Path.GetTempPath(), "hkm-safefile-" + Guid.NewGuid().ToString("N"));
+        var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-temp", "hkm-safefile-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         return dir;
     }
