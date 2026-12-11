@@ -44,6 +44,12 @@ public sealed class GlobalSettings {
     /// </summary>
     public bool CheckForUpdates { get; set; } = true;
 
+    /// <summary>
+    /// Otra lista de versiones con el mismo formato que la de GitHub (vacía: la de GitHub). Solo https, o http en este
+    /// mismo PC (127.0.0.1). Sirve para una réplica; lo que se instale desde ella tiene que venir firmado igual.
+    /// </summary>
+    public string ReleasesFeed { get; set; } = string.Empty;
+
     /// <summary>La versión del mod de la última vez que se abrió el juego (para avisar de que se actualizó).</summary>
     public string LastRunVersion { get; set; } = string.Empty;
 

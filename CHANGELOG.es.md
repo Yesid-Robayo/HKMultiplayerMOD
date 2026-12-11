@@ -9,8 +9,14 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.53.5 (sin publicar todavía)
+## 0.54.0 (sin publicar todavía)
 
+- **Nuevo: actualizar desde el juego.** Cuando sale una versión nueva, Multijugador muestra **Actualizar a la …**: baja
+  siempre la última, y solo lo que cambió (del mod, alrededor de 1,5 MB, y de la Modding API si cambia), comprueba que
+  viene firmado por el mod y la instala para la próxima vez que abras el juego. Si al unirte el host tiene una versión
+  más nueva, el aviso te lo dice. Nunca se actualiza solo, y si algo falla (sin conexión, el antivirus bloquea la
+  descarga...) tu versión sigue igual. El instalador solo hace falta si Steam actualiza Hollow Knight. Esta 0.54.0
+  todavía se instala con el paquete completo; las siguientes ya se pueden poner con el botón.
 - **Arreglado: el segundo jugador no podía conseguir el Corazón de Cristal.** Cuando un compañero ya tenía el Corazón
   de Cristal, el puente de su sala ya estaba roto al entrar el otro jugador y no llegaba hasta él. Ahora el puente sigue
   ahí para quien aún no lo tiene, y cada jugador recoge su propio Corazón de Cristal, como la Marca del Rey.

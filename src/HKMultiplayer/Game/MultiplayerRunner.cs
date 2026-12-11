@@ -795,7 +795,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
             if (version != HKMultiplayerMod.Version) {
                 steam.LeaveLobby();
-                SetStatus(Lang.F("El host tiene la versión {0} y tú la {1}: todos necesitan la misma", "The host has version {0} and you have {1}: everyone needs the same one", version, HKMultiplayerMod.Version));
+                SetStatus(Updater.Available && version == UpdateCheck.Latest
+                    ? Lang.F("El host tiene la versión {0} y tú la {1}: pulsa «Actualizar a la {0}» en Multijugador", "The host has version {0} and you have {1}: press \"Update to {0}\" in Multiplayer", version, HKMultiplayerMod.Version)
+                    : Lang.F("El host tiene la versión {0} y tú la {1}: todos necesitan la misma", "The host has version {0} and you have {1}: everyone needs the same one", version, HKMultiplayerMod.Version));
                 return;
             }
 
@@ -1277,7 +1279,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         DisconnectReason.Closed => Lang.T("El host cerró la partida", "The host closed the game"),
         DisconnectReason.Timeout => Lang.T("Se perdió la conexión con el host", "Lost connection to the host"),
         DisconnectReason.WrongCode => Lang.T("Código incorrecto o host no encontrado", "Wrong code or host not found"),
-        DisconnectReason.VersionMismatch => Lang.T("El host tiene otra versión del mod", "The host has a different version of the mod"),
+        DisconnectReason.VersionMismatch => Updater.Available
+            ? Lang.F("El host tiene otra versión del mod. Si es la {0}, pulsa «Actualizar a la {0}» en Multijugador", "The host has a different version of the mod. If it's {0}, press \"Update to {0}\" in Multiplayer", UpdateCheck.Latest)
+            : Lang.T("El host tiene otra versión del mod", "The host has a different version of the mod"),
         DisconnectReason.Full => Lang.T("La partida está llena", "The game is full"),
         DisconnectReason.Kicked => Lang.T("El host te expulsó de la partida", "The host kicked you from the game"),
         _ => Lang.T("El host rechazó la conexión", "The host refused the connection")

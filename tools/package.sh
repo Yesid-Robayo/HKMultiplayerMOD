@@ -6,8 +6,11 @@
 #   LEEME.txt, README.txt                      instrucciones en español y en inglés (con la instalación a mano)
 #   LICENSE.txt, THIRD_PARTY_NOTICES.txt       licencia del mod y avisos de los componentes de terceros
 #   files/hollow_knight_Data/Managed/          la Modding API compilada (vendor/modding-api/OutputFinal) y
-#                                              Mods/HKMultiplayer (el mod y su cifrado, BouncyCastle)
+#                                              Mods/HKMultiplayer (el mod y su cifrado, BouncyCastle, y
+#                                              HKMultiplayer.api: la revisión de la Modding API)
 #   SHA256SUMS.txt                             hashes de files/: el instalador comprueba el paquete y lo copiado
+# Y al lado, out/package/HKMultiplayer-<versión>-update/: lo del botón «Actualizar» del juego (tools/make-update.py; el
+# manifiesto se firma antes de publicarlo).
 # Nada más del juego de Team Cherry: solo los dos ensamblados que parchea la Modding API (Assembly-CSharp.dll y
 # TeamCherry.Localization.dll), que forman parte de ella.
 # Uso: bash tools/package.sh   (compila el mod en Release antes de empaquetar)
@@ -32,6 +35,10 @@ PACKAGE_DIR="$ROOT/out/package"
 STAGE="$PACKAGE_DIR/$NAME"
 ZIP="$PACKAGE_DIR/$NAME.zip"
 MANAGED="$STAGE/files/hollow_knight_Data/Managed"
+
+# Sin la clave pública de las actualizaciones, el botón «Actualizar» de esta versión no aceptaría ninguna
+UPDATE_KEY="$(grep -oE 'const string PublicKey = "[^"]*"' "$ROOT/src/$MOD_NAME/Game/Updater.cs" | cut -d'"' -f2)"
+[ ${#UPDATE_KEY} -eq 44 ] || fail "falta la clave pública de las actualizaciones en src/$MOD_NAME/Game/Updater.cs"
 
 [ -f "$API_DIR/Assembly-CSharp.dll" ] || fail "falta la Modding API compilada en vendor/modding-api/OutputFinal (solo en local)"
 
@@ -76,8 +83,19 @@ sed 's/$/\r/' "$ROOT/THIRD_PARTY_NOTICES.txt" > "$STAGE/THIRD_PARTY_NOTICES.txt"
 # compilada aquí la llevaba)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$ROOT/tools/strip-pdb-paths.ps1")" "$(cygpath -w "$STAGE")"
 
+# Revisión de la Modding API (el último commit que la cambió), junto al mod: dice qué API se instaló
+API_REVISION="$(git -C "$ROOT" log -1 --format=%H -- modding-api)"
+[ -n "$API_REVISION" ] || fail "no se pudo saber la revisión de la Modding API (git log -- modding-api)"
+printf '%s\n' "$API_REVISION" > "$MANAGED/Mods/$MOD_NAME/HKMultiplayer.api"
+
 # Inventario con hashes
 (cd "$STAGE" && find ./files -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+
+# Archivos para actualizar desde el juego (el mod suelto y la Modding API en uno) y su manifiesto, sin firmar: se firma
+# aparte, con la clave que no está en este repositorio. Son los mismos bytes que los del paquete completo
+UPDATE_DIR="$PACKAGE_DIR/$NAME-update"
+rm -rf "$UPDATE_DIR"
+python -I "$ROOT/tools/make-update.py" "$MANAGED" "$UPDATE_DIR" windows "$VERSION" || fail "no se armó la actualización"
 
 # Zip con la carpeta del paquete dentro (tar.exe de Windows: rutas con "/", las lee cualquier descompresor)
 WIN_TAR="/c/Windows/System32/tar.exe"
@@ -89,3 +107,4 @@ fi
 rm -rf "$STAGE"
 [ -f "$ZIP" ] || fail "no se creó el zip"
 echo "out/package/$NAME.zip ($(( $(stat -c %s "$ZIP") / 1024 )) KB)"
+echo "out/package/$NAME-update/ (para actualizar desde el juego; falta firmar $MOD_NAME-update-windows.json)"

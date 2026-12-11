@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using HKMultiplayer.UI;
 using HKMultiplayer.Util;
 using Newtonsoft.Json;
@@ -19,6 +20,9 @@ namespace HKMultiplayer.Game;
 internal static class UpdateCheck {
     /// <summary>Página de las versiones (para descargar a mano).</summary>
     public const string ReleasesPage = "https://github.com/Yesid-Robayo/HKMultiplayerMOD/releases";
+
+    /// <summary>Tope de la lista de versiones (20 releases con sus notas ocupan unos 100 KB).</summary>
+    private const int MaxListBytes = 4 * 1024 * 1024;
 
     // Todas se publican como pre-release, así que no sirve "latest": se mira la lista
     private const string ReleasesApi = "https://api.github.com/repos/Yesid-Robayo/HKMultiplayerMOD/releases?per_page=20";
@@ -72,6 +76,7 @@ internal static class UpdateCheck {
         }
 
         _begun = true;
+        Updater.CleanUp();
         var settings = HKMultiplayerMod.Settings;
         var previous = settings.LastRunVersion ?? string.Empty;
         // Sin versión apuntada pero con ajustes de antes: viene de una versión anterior a esto (0.23.0 o menos)
@@ -102,9 +107,28 @@ internal static class UpdateCheck {
         }
     }
 
+    /// <summary>Archivos publicados con la versión más nueva (nombre → dirección de descarga), para <see cref="Updater"/>.</summary>
+    public static IReadOnlyDictionary<string, string> LatestAssets { get; private set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// La lista de versiones: la de GitHub o la de <see cref="Settings.GlobalSettings.ReleasesFeed"/> si es válida (https, o
+    /// http solo en este PC).
+    /// </summary>
+    public static string Feed {
+        get {
+            var custom = HKMultiplayerMod.Settings.ReleasesFeed?.Trim();
+            return !string.IsNullOrEmpty(custom) && IsAllowedUrl(custom) ? custom : ReleasesApi;
+        }
+    }
+
+    /// <summary>Dirección que se puede descargar: https, o http a este mismo PC.</summary>
+    public static bool IsAllowedUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp && uri.Host == "127.0.0.1");
+
     private static IEnumerator Fetch() {
         _checking = true;
-        using var request = UnityWebRequest.Get(ReleasesApi);
+        using var request = UnityWebRequest.Get(Feed);
         request.SetRequestHeader("User-Agent", "HKMultiplayer/" + HKMultiplayerMod.Version);
         request.SetRequestHeader("Accept", "application/vnd.github+json");
         request.timeout = TimeoutSeconds;
@@ -116,9 +140,15 @@ internal static class UpdateCheck {
             yield break;
         }
 
+        if (request.downloadHandler.data == null || request.downloadHandler.data.Length > MaxListBytes) {
+            Log.Info("No se pudo buscar actualizaciones: respuesta vacía o demasiado grande");
+            yield break;
+        }
+
         try {
             string best = null;
             string bestUrl = null;
+            JToken bestRelease = null;
             foreach (var release in JArray.Parse(request.downloadHandler.text)) {
                 if (release["draft"]?.Value<bool>() == true) {
                     continue;
@@ -128,11 +158,25 @@ internal static class UpdateCheck {
                 if (tag != null && Version.TryParse(tag, out _) && (best == null || IsNewer(tag, best))) {
                     best = tag;
                     bestUrl = release["html_url"]?.Value<string>();
+                    bestRelease = release;
                 }
             }
 
+            var assets = new Dictionary<string, string>();
+            if (bestRelease?["assets"] is JArray list) {
+                foreach (var asset in list) {
+                    var name = asset["name"]?.Value<string>();
+                    var url = asset["browser_download_url"]?.Value<string>();
+                    if (!string.IsNullOrEmpty(name) && url != null && IsAllowedUrl(url)) {
+                        assets[name] = url;
+                    }
+                }
+            }
+
+            LatestAssets = assets;
             Latest = best;
-            LatestUrl = string.IsNullOrEmpty(bestUrl) ? ReleasesPage : bestUrl;
+            // El botón «Descargar» solo abre la página de releases del mod, venga de donde venga la lista
+            LatestUrl = bestUrl != null && bestUrl.StartsWith(ReleasesPage + "/", StringComparison.Ordinal) ? bestUrl : ReleasesPage;
             Log.Info(best == null ? "Sin versiones publicadas en GitHub"
                 : NewerAvailable ? $"Hay una versión nueva de HKMultiplayer: {best} (instalada {HKMultiplayerMod.Version})"
                 : $"HKMultiplayer {HKMultiplayerMod.Version} es la versión más nueva");
@@ -177,7 +221,9 @@ internal static class UpdateCheck {
 
         if (!_announcedNewer && NewerAvailable) {
             _announcedNewer = true;
-            Notice.Show(Lang.F("Hay una versión nueva de HKMultiplayer: {0} (tienes la {1}). Descárgala en Multijugador.", "A new HKMultiplayer version is out: {0} (you have {1}). Get it in Multiplayer.", Latest, HKMultiplayerMod.Version), 10f);
+            Notice.Show(Updater.Available
+                ? Lang.F("Hay una versión nueva de HKMultiplayer: {0} (tienes la {1}). Actualízala desde Multijugador.", "A new HKMultiplayer version is out: {0} (you have {1}). Update from Multiplayer.", Latest, HKMultiplayerMod.Version)
+                : Lang.F("Hay una versión nueva de HKMultiplayer: {0} (tienes la {1}). Descárgala en Multijugador.", "A new HKMultiplayer version is out: {0} (you have {1}). Get it in Multiplayer.", Latest, HKMultiplayerMod.Version), 10f);
         }
     }
 

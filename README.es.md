@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.53.5-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.54.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -206,9 +206,12 @@ escrito desde cero sobre la Modding API de Hollow Knight.
   de él van con él. En el ascensor grande entre Cruces y la Ciudad viajan todos los que van dentro.
 - **Bancos compartidos**: hasta 4 jugadores sentados uno al lado del otro en el mismo banco, nunca dentro de la
   pared.
-- **Avisos de versión**: en el menú principal sale un aviso si hay una versión nueva (y *Multijugador* ofrece
-  descargarla) o si el mod se acaba de actualizar (con sus novedades). Es una consulta a la lista pública de versiones
-  de GitHub al abrir el juego; se desactiva en *Multijugador › Opciones › Buscar actualizaciones*.
+- **Avisos de versión y actualizar desde el juego**: en el menú principal sale un aviso si hay una versión nueva o si
+  el mod se acaba de actualizar (con sus novedades). Con una versión nueva, *Multijugador › Actualizar* baja siempre la
+  última, solo los archivos que cambiaron (del mod y de la Modding API), desde las releases de GitHub; comprueba la firma
+  y el hash de cada archivo antes de cambiar nada y se usa al volver a abrir el juego. Si la versión nueva es para otra
+  versión de Hollow Knight (Steam actualizó el juego), ofrece el instalador en su lugar. Es una consulta a la lista pública de versiones de GitHub al abrir el juego; se desactiva en
+  *Multijugador › Opciones › Buscar actualizaciones*.
 - **Los invitados nuevos ven la cinemática del principio** (se puede saltar) antes de entrar al mundo del host.
 - **Objetos de sala**: palancas, interruptores, puertas, paredes y suelos que se rompen, piedras de geo, rompibles,
   pasto, enredaderas, tarros de larva, estalactitas, letreros y decorados con su propia lógica.

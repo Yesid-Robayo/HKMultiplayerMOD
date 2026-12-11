@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.53.5-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.54.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -206,9 +206,12 @@ API.
 - **Travel together** (host option): when one player rides the stag or warps to their Dreamgate, partners standing
   near them go along. In the big lift between the Crossroads and the City, everyone inside rides it.
 - **Shared benches**: up to 4 players sit side by side on the same bench, never inside a wall.
-- **Version notices**: the main menu tells you when a new version is out (and *Multiplayer* offers to download it)
-  or when the mod was just updated (with what's new). It is one request to GitHub's public release list when the game
-  starts; turn it off in *Multiplayer › Options › Check for updates*.
+- **Version notices and updating from the game**: the main menu tells you when a new version is out or when the mod
+  was just updated (with what's new). With a new version, *Multiplayer › Update* always fetches the latest one, only the
+  files that changed (the mod's and the Modding API's), from GitHub's releases; it checks the signature and each file's
+  hash before changing anything, and the new version is used the next time the game opens. If the new version is for a
+  different Hollow Knight version (Steam updated the game), it offers the installer instead. It is one request to GitHub's public release list when the game starts; turn it off in
+  *Multiplayer › Options › Check for updates*.
 - **New guests see the opening cinematic** (skippable) before joining the host's world.
 - **Room objects**: levers, switches, doors, breakable walls and floors, geo rocks, breakables, grass, vines, grub jars,
   stalactites, signs and props with their own logic.

@@ -55,6 +55,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
     private MenuButton _updateButton;
     private MenuOptionHorizontal _reviveVolume;
     private string _updateUrl;
+    private UpdateAction _updateAction;
 
     private static readonly string[] YesNo = { "Sí", "No" };
     private static readonly string[] YesNoEnglish = { "Yes", "No" };
@@ -120,8 +121,8 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         FitWidth(AddButton(more, Lang.T("Reportar un problema", "Report a problem"), () => ShowReportPage(ReportPage), 34));
         AddSpace(start, 10);
         // La versión: una línea, o el botón de la nueva o de las novedades (ver RefreshUpdate)
-        _updateText = AddText(start, string.Empty, 28);
-        _updateButton = AddButton(start, string.Empty, OpenUpdatePage, 34);
+        _updateText = AddText(start, string.Empty, 40);
+        _updateButton = AddButton(start, string.Empty, OnUpdateButton, 44);
         AddSpace(start, 16);
         // El servidor de Discord del proyecto, al final de la página. En una fila centrada: suelto en la página se estiraba
         // a todo el ancho
@@ -129,6 +130,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             Lang.T("Ayuda, gente con quien jugar y aviso de cada versión nueva",
                 "Help, people to play with and a ping for every new version"), () => BugReport.OpenDiscord());
         UpdateCheck.Changed += RefreshUpdate;
+        Updater.Changed += RefreshUpdate;
 
         BuildOptionsPage();
 
@@ -639,7 +641,28 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         string text;
         string button = null;
         _updateUrl = null;
-        if (UpdateCheck.NewerAvailable) {
+        _updateAction = UpdateAction.OpenPage;
+        var target = Updater.TargetVersion ?? UpdateCheck.Latest;
+        if (Updater.Current == Updater.Stage.Downloading) {
+            // Sin botón mientras baja: el texto dice cuánto lleva
+            text = Lang.F("Actualizando a la {0}… {1} %", "Updating to {0}… {1}%", target, Mathf.RoundToInt(Updater.Progress * 100f));
+        } else if (Updater.Current == Updater.Stage.Ready) {
+            text = Lang.F("La {0} está instalada: se usará al volver a abrir el juego.", "Version {0} is installed: it'll be used the next time you open the game.", target);
+            button = Lang.T("Cerrar el juego", "Close the game");
+            _updateAction = UpdateAction.Quit;
+        } else if (Updater.Current == Updater.Stage.NeedsInstaller) {
+            text = Lang.F("La {0} es para otra versión de Hollow Knight: hace falta el instalador.", "Version {0} is for a different Hollow Knight version: it needs the installer.", target);
+            button = Lang.F("Descargar la {0}", "Download {0}", target);
+            _updateUrl = UpdateCheck.LatestUrl;
+        } else if (Updater.Current == Updater.Stage.Failed) {
+            text = Lang.F("No se pudo actualizar: {0}. Tu versión sigue igual.", "Couldn't update: {0}. Your version is unchanged.", Updater.Error);
+            button = Lang.F("Descargar la {0}", "Download {0}", target);
+            _updateUrl = UpdateCheck.LatestUrl;
+        } else if (UpdateCheck.NewerAvailable && Updater.Available) {
+            text = Lang.F("Hay una versión nueva: la {0} (tienes la {1}). Para jugar juntos, todos necesitan la misma.", "A new version is out: {0} (you have {1}). To play together, everyone needs the same one.", UpdateCheck.Latest, current);
+            button = Lang.F("Actualizar a la {0}", "Update to {0}", UpdateCheck.Latest);
+            _updateAction = UpdateAction.Install;
+        } else if (UpdateCheck.NewerAvailable) {
             text = Lang.F("Hay una versión nueva: la {0} (tienes la {1}). Para jugar juntos, todos necesitan la misma.", "A new version is out: {0} (you have {1}). To play together, everyone needs the same one.", UpdateCheck.Latest, current);
             button = Lang.F("Descargar la {0}", "Download {0}", UpdateCheck.Latest);
             _updateUrl = UpdateCheck.LatestUrl;
@@ -655,7 +678,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         // Recién actualizado basta el botón de las novedades (dice ya la versión): una línea menos en la portada
         _updateText.text = text;
-        var showText = !UpdateCheck.JustUpdated || UpdateCheck.NewerAvailable;
+        var showText = !UpdateCheck.JustUpdated || UpdateCheck.NewerAvailable || Updater.Current != Updater.Stage.Idle;
         if (_updateText.gameObject.activeSelf != showText) {
             _updateText.gameObject.SetActive(showText);
         }
@@ -666,6 +689,31 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         if (_updateButton.gameObject.activeSelf != (button != null)) {
             _updateButton.gameObject.SetActive(button != null);
+        }
+    }
+
+    private enum UpdateAction {
+        OpenPage,
+        Install,
+        Quit
+    }
+
+    private void OnUpdateButton() {
+        switch (_updateAction) {
+            case UpdateAction.Install:
+                // En el que no se apaga: el menú se esconde al cerrarlo y cortaría la descarga
+                if (MultiplayerRunner.Instance != null) {
+                    Updater.Begin(MultiplayerRunner.Instance);
+                }
+
+                break;
+            case UpdateAction.Quit:
+                Log.Info("Actualizar: se cierra el juego para usar la versión nueva");
+                Application.Quit();
+                break;
+            default:
+                OpenUpdatePage();
+                break;
         }
     }
 

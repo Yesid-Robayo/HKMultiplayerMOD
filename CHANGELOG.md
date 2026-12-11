@@ -9,8 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.53.5 (not released yet)
+## 0.54.0 (not released yet)
 
+- **New: update from the game.** When a new version comes out, Multiplayer shows **Update to …**: it always fetches
+  the latest one, and only what changed (the mod, about 1.5 MB, and the Modding API if it changes), checks that it's
+  signed by the mod and installs it for the next time you open the game. If the host has a newer version when you join,
+  the message tells you. It never updates on its own, and if something fails (no connection, your antivirus blocks the
+  download...) your version stays the same. You only need the installer if Steam updates Hollow Knight. This 0.54.0
+  still installs with the full package; the next ones can be installed with the button.
 - **Fixed: the second player couldn't get the Crystal Heart.** Once a partner had the Crystal Heart, the bridge in its
   room was already broken when the other player walked in, so they couldn't reach it. Now the bridge stays in place for
   whoever doesn't have it yet, and each player picks up their own Crystal Heart, like the King's Brand.
