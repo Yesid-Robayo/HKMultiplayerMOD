@@ -590,7 +590,53 @@ internal sealed class HazardSync {
                 continue;
             }
 
+            var clips = animator.GetCurrentAnimatorClipInfo(0);
             animator.Play(stateHash, 0, expected);
+            KeepStopWindow(animator, clips, expected);
+        }
+    }
+
+    private static readonly System.Reflection.FieldInfo CanStopField = typeof(StopAnimatorsAtPoint).GetField("canStop", Private);
+
+    /// <summary>
+    /// Los aplastadores del Pico de Cristal se paran con la palanca solo dentro de una ventana de su animación, que abren y
+    /// cierran eventos de la propia animación (`SetCanStop`, `SetCannotStop`). Al saltar a la vez del dueño esos eventos
+    /// se saltaban y la ventana se quedaba como estaba antes del salto: al tirar de la palanca el aplastador se paraba
+    /// en cualquier punto, abajo en el pasillo de Mines_37, oscuro, cerrando el paso o golpeando solo en ese PC (issue
+    /// #34). Tras el salto, la
+    /// ventana queda como la deja el último de esos eventos antes del punto nuevo (o el último de la vuelta anterior).
+    /// </summary>
+    private static void KeepStopWindow(Animator animator, AnimatorClipInfo[] clips, float normalized) {
+        if (CanStopField == null || clips.Length == 0 || clips[0].clip == null) {
+            return;
+        }
+
+        var stopper = animator.GetComponent<StopAnimatorsAtPoint>();
+        if (stopper == null) {
+            return;
+        }
+
+        var clip = clips[0].clip;
+        var at = Mathf.Repeat(normalized, 1f) * clip.length;
+        AnimationEvent before = null, last = null;
+        foreach (var animationEvent in clip.events) {
+            if (animationEvent.functionName != nameof(StopAnimatorsAtPoint.SetCanStop) &&
+                animationEvent.functionName != nameof(StopAnimatorsAtPoint.SetCannotStop)) {
+                continue;
+            }
+
+            if (last == null || animationEvent.time >= last.time) {
+                last = animationEvent;
+            }
+
+            if (animationEvent.time <= at && (before == null || animationEvent.time >= before.time)) {
+                before = animationEvent;
+            }
+        }
+
+        var window = before ?? last;
+        if (window != null) {
+            CanStopField.SetValue(stopper, window.functionName == nameof(StopAnimatorsAtPoint.SetCanStop));
         }
     }
 

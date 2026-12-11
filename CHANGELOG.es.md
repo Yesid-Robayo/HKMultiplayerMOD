@@ -27,6 +27,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   a mover un Oblobble mientras entraba volando en la arena, volvía a subir y podía quedarse atascado por encima, donde
   no se le podía golpear y la oleada no terminaba. Ahora termina de bajar desde donde iba. Esto también evita que otros
   enemigos repitan su ataque cuando cambia el PC que los mueve.
+- **Arreglado: aplastadores del Pico de Cristal parados a medio camino tras tirar de la palanca.** Al segundo jugador
+  un aplastador se le podía parar abajo, en el pasillo, en vez de arriba en el techo: un bloque oscuro que casi no se
+  veía, que golpeaba o cerraba el paso y en el que se rebotaba, mientras el otro jugador veía el camino libre. Ahora se
+  paran todos arriba, igual para todos.
 
 ## 0.53.4
 

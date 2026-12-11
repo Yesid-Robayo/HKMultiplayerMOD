@@ -26,6 +26,10 @@ release notes.
   took over an Oblobble while it was flying into the arena, it went back up and could stay stuck above the arena,
   where it couldn't be hit and the wave never ended. Now it finishes coming down from where it was. This also stops
   other enemies from repeating their attack when their PC changes.
+- **Fixed: Crystal Peak crushers stopped halfway after pulling the lever.** For the second player, a crusher could stop
+  down in the corridor instead of up in the ceiling: a dark block that was hard to see, that hit or blocked the way
+  and that you could bounce on, while for the other player the path was clear. Now they all stop up top, the same for
+  everyone.
 
 ## 0.53.4
 
