@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.54.0 (not released yet)
+## 0.54.0
 
 - **New: update from the game.** When a new version comes out, Multiplayer shows **Update to …**: it always fetches
   the latest one, and only what changed (the mod, about 1.5 MB, and the Modding API if it changes), checks that it's

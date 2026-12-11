@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.54.0 (sin publicar todavía)
+## 0.54.0
 
 - **Nuevo: actualizar desde el juego.** Cuando sale una versión nueva, Multijugador muestra **Actualizar a la …**: baja
   siempre la última, y solo lo que cambió (del mod, alrededor de 1,5 MB, y de la Modding API si cambia), comprueba que
