@@ -20,6 +20,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: los orbes del Maestro de Almas se duplicaban.** Si moría el jugador cuyo PC movía al Maestro de Almas
   mientras sus orbes giraban, esos orbes se quedaban girando para siempre y en el siguiente giro eran 8. Ahora
   desaparecen para todos y cada giro tiene sus 4 orbes.
+- **Arreglado: golpes invisibles del Mawlek Incubador.** Mientras el Mawlek seguía dormido esperando a que llegaran
+  todos, el jugador que se ponía debajo recibía golpes de algo que no se veía. Ahora no daña a nadie hasta que
+  despierta.
 
 ## 0.53.4
 

@@ -1616,7 +1616,9 @@ internal sealed class EnemySync {
             Visible = enemy.Root.activeInHierarchy,
             Rotation = (ushort) Mathf.RoundToInt(Mathf.Repeat(transform.eulerAngles.z, 360f) * 100f),
             Extra = (byte) extra,
-            Damage = enemy.Damage != null ? (byte) Mathf.Clamp(enemy.Damage.damageDealt, 0, 255) : (byte) 0
+            // Retenido dormido (esperando a que lleguen todos) no daña: duerme al fondo, pero su caja está en el plano del
+            // caballero y, sin despertar, golpeaba sin verse (issue #34, Mawlek)
+            Damage = enemy.Damage != null && !enemy.WaitingWake ? (byte) Mathf.Clamp(enemy.Damage.damageDealt, 0, 255) : (byte) 0
         };
 
         var animator = enemy.Animator;
@@ -4399,7 +4401,10 @@ internal sealed class EnemySync {
             }
 
             writer.WriteByte(look);
-            writer.WriteByte(now.Damage);
+            // El daño de verdad, no el 0 de la espera (ver Capture): el que lo toma lo dejaba sin dañar para siempre
+            writer.WriteByte(enemy.WaitingWake && enemy.Damage != null
+                ? (byte) Mathf.Clamp(enemy.Damage.damageDealt, 0, 255)
+                : now.Damage);
             writer.WriteBool(enemy.Root != null && enemy.Transform.parent == null);
             // Si ya despertó: el que lo toma a mitad del combate no apunta su estado de ahora como el de dormido (si no, su
             // siguiente cambio de estado esperaba a todos y el jefe se paraba invulnerable)
@@ -5007,6 +5012,20 @@ internal sealed class EnemySync {
                 enemy.Health.IsInvincible = enemy.WasInvincible;
             }
         }
+    }
+
+    /// <summary>
+    /// Si lo que golpea al caballero es (o cuelga de) un jefe que este PC retiene dormido. Duerme al fondo, fuera del plano
+    /// del juego, pero su caja choca igual: sin despertar, el Mawlek golpeaba sin verse al que se ponía debajo mientras
+    /// se esperaba a los demás (issue #34).
+    /// </summary>
+    private bool HeldDormant(GameObject source) {
+        if (source == null || _session == null) {
+            return false;
+        }
+
+        var health = source.GetComponentInParent<HealthManager>();
+        return health != null && _byHealth.TryGetValue(health, out var enemy) && enemy.WaitingWake && !enemy.Puppet;
     }
 
     /// <summary>Jefes retenidos: despiertan cuando están todos cerca (o si ya no los mueve este PC, lo decide el otro).</summary>
@@ -7192,7 +7211,8 @@ internal sealed class EnemySync {
                     frame = (byte) Mathf.Clamp(animator.CurrentFrame, 0, 255);
                 }
 
-                var damage = part.Damage != null ? (byte) Mathf.Clamp(part.Damage.damageDealt, 0, 255) : (byte) 0;
+                // Las piezas de un jefe retenido dormido tampoco dañan (ver Capture)
+                var damage = part.Damage != null && !enemy.WaitingWake ? (byte) Mathf.Clamp(part.Damage.damageDealt, 0, 255) : (byte) 0;
                 if (!keepAlive && !enemy.SendFull && flags == part.Flags && local.x == part.X && local.y == part.Y && local.z == part.Z &&
                     scale.x == part.ScaleX && scale.y == part.ScaleY &&
                     rotation == part.Rotation &&
@@ -9009,6 +9029,15 @@ internal sealed class EnemySync {
         On.GameManager.BeginSceneTransition += (orig, self, info) => {
             _active?.ReleaseAll();
             orig(self, info);
+        };
+
+        // Un jefe retenido dormido no golpea al caballero de este PC (en los demás, su marioneta recibe daño 0: ver Capture)
+        On.HeroController.TakeDamage += (orig, self, source, side, amount, hazard) => {
+            if (_active?.HeldDormant(source) == true) {
+                return;
+            }
+
+            orig(self, source, side, amount, hazard);
         };
 
         // Daño recibido por un enemigo real: los demás de la sala lo ven
