@@ -22,6 +22,10 @@ release notes.
 - **Fixed: Brooding Mawlek asleep, invisible and hitting.** Sometimes Brooding Mawlek didn't wake up even with both
   players next to it: it stayed asleep, invisible, and hit whoever stood under it. Now it wakes up when a player walks
   in, and it doesn't hurt anyone while it waits for the others.
+- **Fixed: an Oblobble stuck at the top of the Colosseum.** In the Trial of the Conqueror, if another player's PC
+  took over an Oblobble while it was flying into the arena, it went back up and could stay stuck above the arena,
+  where it couldn't be hit and the wave never ended. Now it finishes coming down from where it was. This also stops
+  other enemies from repeating their attack when their PC changes.
 
 ## 0.53.4
 

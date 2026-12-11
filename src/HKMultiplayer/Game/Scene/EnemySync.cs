@@ -3698,6 +3698,12 @@ internal sealed class EnemySync {
             return false;
         }
 
+        // Mientras su lógica lo desplaza (la entrada del Oblobble desde arriba) no: el que lo tomara tendría que seguir el
+        // desplazamiento a medias (ver ResumeOwnTween)
+        if (enemy.Root != null && RunningMoveBy(enemy.Root) != null) {
+            return false;
+        }
+
         // Sin despertar aún no ataca: cambiarlo de PC no corta nada
         var state = enemy.Fsms[index] != null ? enemy.Fsms[index].Fsm.ActiveState : null;
         return !enemy.Awake || state != null && CalmStateName.IsMatch(state.Name) ||
@@ -4612,6 +4618,9 @@ internal sealed class EnemySync {
         }
 
         PrepareUnstarted(enemy);
+        // Lo que siguió moviéndose allí desde que mandó el traspaso (sale de la sala y lo sigue moviendo hasta cargar la
+        // otra): un desplazamiento propio sigue desde ahí, no desde cuando lo mandó
+        var since = Mathf.Max(0f, Time.unscaledTime - enemy.HandoverAt);
         for (var i = 0; i < handover.Length && i < enemy.Fsms.Length; i++) {
             var data = handover[i];
             var fsm = enemy.Fsms[i];
@@ -4667,9 +4676,12 @@ internal sealed class EnemySync {
                 // Lo que crea ese estado al entrar ya lo creó el PC que lo movía (sus disparos siguen en el aire): si se
                 // repetía, el enemigo atacaba dos veces cada vez que cambiaba de PC a mitad de un ataque
                 MuteSpawns(states[data.State]);
+                var before = enemy.Transform.position;
                 try {
                     FillStartLookups(enemy, fsm);
+                    MarkStarted(fsm);
                     fsm.Fsm.SetState(states[data.State].Name);
+                    ResumeOwnTween(enemy, fsm.Fsm.ActiveState, data.Waited + since, before);
                 } catch (Exception e) {
                     // A medias en ese estado podría quedarse parado: vuelve al principio de su lógica
                     Log.Warn($"No se pudo seguir {enemy.Root.name}/{fsm.FsmName} desde {states[data.State].Name} " +
@@ -4691,6 +4703,7 @@ internal sealed class EnemySync {
                 // desde que se paró, aunque los dos PCs lo tengan en el mismo estado (la espera del Rey Vengamosca)
                 KeepWaited(fsm.Fsm.ActiveState, data.Waited);
                 RestartAnimationWaits(enemy, fsm.Fsm.ActiveState);
+                RestartOwnTween(enemy, fsm, data.Waited + since);
             }
 
             RestoreAnimationCallback(enemy, fsm);
@@ -5508,7 +5521,128 @@ internal sealed class EnemySync {
             }
         }
 
-        return 0f;
+        // Sin espera: lo que lleva su desplazamiento (ver ResumeOwnTween)
+        var owner = state.Fsm?.GameObject;
+        return owner != null && OwnMoveBy(state, owner) != null && RunningMoveBy(owner) is { } tween &&
+               TweenRunningTimeField?.GetValue(tween) is float running ? running : 0f;
+    }
+
+    private static readonly System.Reflection.FieldInfo TweenRunningTimeField =
+        typeof(iTween).GetField("runningTime", AnyInstance);
+
+    private static readonly System.Reflection.FieldInfo TweenArgumentsField =
+        typeof(iTween).GetField("tweenArguments", AnyInstance);
+
+    /// <summary>
+    /// El desplazamiento (<c>iTweenMoveBy</c> con tiempo y aviso al acabar) con el que el estado mueve al propio enemigo, o
+    /// null. La entrada del Oblobble en el Coliseo es así: sube 15, baja 15 en 2 s y al acabar se enciende su caja.
+    /// </summary>
+    private static HutongGames.PlayMaker.Actions.iTweenMoveBy OwnMoveBy(HutongGames.PlayMaker.FsmState state, GameObject owner) {
+        foreach (var action in state.Actions) {
+            if (action is HutongGames.PlayMaker.Actions.iTweenMoveBy { Enabled: true } move && move.finishEvent != null &&
+                move.speed.IsNone && !move.time.IsNone && move.time.Value > 0f && move.loopType == iTween.LoopType.none &&
+                (move.delay.IsNone || move.delay.Value <= 0f) && state.Fsm.GetOwnerDefaultTarget(move.gameObject) == owner) {
+                return move;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>El iTween que desplaza ahora al objeto (MoveBy), o null.</summary>
+    private static iTween RunningMoveBy(GameObject owner) {
+        foreach (var tween in owner.GetComponents<iTween>()) {
+            if (tween != null && tween.type == "move" && tween.method == "by") {
+                return tween;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Al retomarlo en un estado que lo desplaza con <see cref="OwnMoveBy"/>: entrar otra vez repetía el desplazamiento
+    /// entero desde donde iba (el Oblobble volvía a subir 15 y solo bajaba 15), y tomado al principio de la bajada se
+    /// quedaba por encima del techo de la arena, sin bajar nunca y sin poder pegarle (Coliseo de Plata). Aquí sigue desde
+    /// donde lo dejó el otro PC (su posición antes de entrar, <paramref name="before"/>) y recorre solo lo que le faltaba,
+    /// en el tiempo que le faltaba; al acabar llega el aviso de siempre.
+    /// </summary>
+    private static void ResumeOwnTween(Enemy enemy, HutongGames.PlayMaker.FsmState state, float waited, Vector3 before) {
+        if (state == null || enemy.Root == null) {
+            return;
+        }
+
+        var move = OwnMoveBy(state, enemy.Root);
+        var tween = move != null ? RunningMoveBy(enemy.Root) : null;
+        if (tween == null || TweenArgumentsField?.GetValue(tween) is not System.Collections.Hashtable args ||
+            args["amount"] is not Vector3 amount) {
+            return;
+        }
+
+        var total = move.time.Value;
+        var done = Mathf.Clamp01(waited / total);
+        enemy.Transform.position = before;
+        args["amount"] = amount * (1f - Eased(move.easeType, done));
+        tween.time = Mathf.Max(0.05f, total - waited);
+        args["time"] = tween.time;
+        Log.Info($"{enemy.Root.name}: retomado a mitad de su desplazamiento ({state.Name}, {done:P0}): sigue lo que le faltaba");
+    }
+
+    /// <summary>
+    /// Retomado en el mismo estado en que su lógica se quedó parada aquí, a mitad de un desplazamiento propio. Si ya había
+    /// acabado, su aviso llegó con la lógica parada y se perdió: se quedaba en ese estado para siempre (el Oblobble, en
+    /// `Swoop In`: arriba, sin caja e invencible). Si sigue, va por su cuenta desde donde lo dejó la marioneta y acaba en
+    /// otro sitio (a ras de suelo o por encima del techo). Se vuelve a entrar en el estado y sigue lo que le faltaba al del
+    /// otro PC (ver <see cref="ResumeOwnTween"/>).
+    /// </summary>
+    private static void RestartOwnTween(Enemy enemy, PlayMakerFSM fsm, float waited) {
+        var state = fsm.Fsm.ActiveState;
+        if (state == null || enemy.Root == null || OwnMoveBy(state, enemy.Root) == null) {
+            return;
+        }
+
+        var before = enemy.Transform.position;
+        MuteSpawns(state);
+        try {
+            MarkStarted(fsm);
+            fsm.Fsm.SetState(state.Name);
+            ResumeOwnTween(enemy, fsm.Fsm.ActiveState, waited, before);
+        } catch (Exception e) {
+            Log.Warn($"{enemy.Root.name}/{fsm.FsmName}: no se pudo volver a entrar en {state.Name} ({e.GetType().Name})");
+        } finally {
+            UnmuteSpawns();
+        }
+    }
+
+    private static readonly System.Reflection.MethodInfo FsmStartedSetter =
+        typeof(HutongGames.PlayMaker.Fsm).GetProperty("Started")?.GetSetMethod(true);
+
+    /// <summary>
+    /// Antes de ponerle a mano el estado del otro PC a una FSM que nunca arrancó aquí (el enemigo era marioneta desde que
+    /// apareció, con la lógica apagada): al encenderla, su primer `Start` de Unity volvía a entrar en el estado activo y
+    /// repetía todo lo de entrar, ya sin silenciar lo que crea y con la espera desde cero. El Oblobble del Coliseo de
+    /// Plata, retomado a mitad de su entrada, volvía a subir 15 y bajaba entero otra vez desde ahí.
+    /// </summary>
+    private static void MarkStarted(PlayMakerFSM fsm) {
+        if (!fsm.Fsm.Started && FsmStartedSetter != null) {
+            FsmStartedSetter.Invoke(fsm.Fsm, new object[] { true });
+        }
+    }
+
+    /// <summary>La curva de las animaciones de iTween más usadas (las demás, como lineal).</summary>
+    private static float Eased(iTween.EaseType type, float t) {
+        switch (type) {
+            case iTween.EaseType.easeInQuad: return t * t;
+            case iTween.EaseType.easeOutQuad: return 1f - (1f - t) * (1f - t);
+            case iTween.EaseType.easeInOutQuad: return t < 0.5f ? 2f * t * t : 1f - 2f * (1f - t) * (1f - t);
+            case iTween.EaseType.easeInCubic: return t * t * t;
+            case iTween.EaseType.easeOutCubic: return 1f - (1f - t) * (1f - t) * (1f - t);
+            case iTween.EaseType.easeInOutCubic: return t < 0.5f ? 4f * t * t * t : 1f - 4f * (1f - t) * (1f - t) * (1f - t);
+            case iTween.EaseType.easeInSine: return 1f - Mathf.Cos(t * Mathf.PI / 2f);
+            case iTween.EaseType.easeOutSine: return Mathf.Sin(t * Mathf.PI / 2f);
+            case iTween.EaseType.easeInOutSine: return (1f - Mathf.Cos(t * Mathf.PI)) / 2f;
+            default: return t;
+        }
     }
 
     /// <summary>

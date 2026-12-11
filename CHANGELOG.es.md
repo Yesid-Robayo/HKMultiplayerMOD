@@ -23,6 +23,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: el Mawlek Incubador dormido, invisible y golpeando.** A veces el Mawlek no despertaba aunque los dos
   jugadores estuvieran a su lado: seguía dormido, sin verse, y golpeaba al que se ponía debajo. Ahora despierta al
   entrar un jugador, y no daña a nadie mientras espera a los demás.
+- **Arreglado: un Oblobble atascado arriba del Coliseo.** En la Prueba del Conquistador, si el PC de otro jugador pasaba
+  a mover un Oblobble mientras entraba volando en la arena, volvía a subir y podía quedarse atascado por encima, donde
+  no se le podía golpear y la oleada no terminaba. Ahora termina de bajar desde donde iba. Esto también evita que otros
+  enemigos repitan su ataque cuando cambia el PC que los mueve.
 
 ## 0.53.4
 
