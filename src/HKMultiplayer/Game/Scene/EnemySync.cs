@@ -511,6 +511,8 @@ internal sealed class EnemySync {
         public bool Awake;
         public HutongGames.PlayMaker.FsmState HeldWake;
         public bool WaitingWake;
+        /// <summary>Cuándo se le volvió a avisar de que el caballero estaba en su zona de alerta (ver RefireAlertZone).</summary>
+        public float AlertRefiredAt = -100f;
 
         /// <summary>Desde cuándo retiene su despertar (para el límite de <see cref="RegroupHoldSeconds"/>).</summary>
         public float WaitingSince;
@@ -887,6 +889,9 @@ internal sealed class EnemySync {
 
     /// <summary>Tiempo tras encontrar un enemigo en que lo que crea es de su preparación (no se replica).</summary>
     private const float PreparationSeconds = 1.5f;
+
+    /// <summary>Cada cuánto, como mucho, se vuelve a avisar a un jefe dormido de que el caballero está en su zona.</summary>
+    private const float AlertRefireSeconds = 2f;
 
     private readonly List<Enemy> _enemies = new();
 
@@ -4788,6 +4793,35 @@ internal sealed class EnemySync {
     }
 
     /// <summary>
+    /// Un jefe que aún duerme despierta cuando el caballero entra en su zona de alerta, y solo al entrar. Si el caballero
+    /// de este PC entró mientras el jefe era aquí una marioneta (su lógica parada no oyó nada) y luego pasa a moverlo este
+    /// PC, ya está dentro y no vuelve a entrar: el Mawlek se quedaba dormido para siempre con los dos debajo, invisible y
+    /// golpeando (issue #34). Mientras siga dormido aquí con el caballero dentro, se le vuelve a avisar de la entrada
+    /// (como mucho cada <see cref="AlertRefireSeconds"/>).
+    /// </summary>
+    private static void RefireAlertZone(Enemy enemy, float now) {
+        if (enemy.Awake || enemy.WaitingWake || enemy.Puppet || enemy.DormantState == null || enemy.Root == null ||
+            enemy.Fsms == null || enemy.WakeFsm >= enemy.Fsms.Length || enemy.Fsms[enemy.WakeFsm] == null ||
+            enemy.Fsms[enemy.WakeFsm].ActiveStateName != enemy.DormantState || now - enemy.AlertRefiredAt < AlertRefireSeconds) {
+            return;
+        }
+
+        var hero = HeroController.instance;
+        var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
+        var zone = AlertZone(enemy);
+        if (heroCollider == null || zone == null || !zone.enabled || !zone.gameObject.activeInHierarchy ||
+            !zone.IsTouching(heroCollider)) {
+            return;
+        }
+
+        // Apagar y encender la caja: en el siguiente paso de la física el juego vuelve a avisar de que el caballero entró
+        enemy.AlertRefiredAt = now;
+        zone.enabled = false;
+        zone.enabled = true;
+        Log.Info($"{enemy.Root.name}: sigue dormido con el caballero de aquí dentro de su zona de alerta; se le vuelve a avisar");
+    }
+
+    /// <summary>
     /// Zonas del enemigo que apuntan si el caballero está dentro (una FSM hija que al entrar y salir pone una variable
     /// de otra, como el "Hero Saver" de los Mage Blob del Coliseo: no salen mientras el caballero esté donde
     /// aparecerían). Lo que llega del anterior es su caballero; aquí se pone según si el de este PC está dentro. Si no,
@@ -5033,6 +5067,7 @@ internal sealed class EnemySync {
         var now = Time.unscaledTime;
         foreach (var enemy in _enemies) {
             NoteDormant(enemy);
+            RefireAlertZone(enemy, now);
             if (!enemy.WaitingWake) {
                 continue;
             }

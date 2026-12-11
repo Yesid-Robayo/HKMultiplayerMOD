@@ -19,9 +19,9 @@ release notes.
 - **Fixed: Soul Master's orbiting orbs duplicated.** If the player whose PC moved Soul Master died while his orbs were
   spinning, those orbs stayed spinning forever and the next spin showed 8. Now they vanish for everyone and each spin
   has its 4 orbs.
-- **Fixed: invisible Brooding Mawlek hits.** While Brooding Mawlek was still asleep waiting for everyone to arrive,
-  a player standing under it took hits from something that couldn't be seen. Now it doesn't hurt anyone until it wakes
-  up.
+- **Fixed: Brooding Mawlek asleep, invisible and hitting.** Sometimes Brooding Mawlek didn't wake up even with both
+  players next to it: it stayed asleep, invisible, and hit whoever stood under it. Now it wakes up when a player walks
+  in, and it doesn't hurt anyone while it waits for the others.
 
 ## 0.53.4
 
