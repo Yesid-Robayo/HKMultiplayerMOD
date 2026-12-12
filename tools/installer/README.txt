@@ -50,13 +50,15 @@ Windows may warn you when opening "HKMultiplayer Setup.exe" ("Do you want to run
 If Windows won't let the installer write to the game folder, right-click "HKMultiplayer Setup.exe"
 and choose "Run as administrator".
 
-To update to a new version of the mod, open the installer of the new package and click "Update":
-it keeps the game backup from the first install.
+To update to a new version of the mod, the easiest way is from the game: open "Multiplayer" and click
+"Update to ...". It downloads only what changed, checks that it's signed by the mod and installs it for the
+next time you open the game (you can turn the check off right there, in "Check for updates"). You only
+need a new package if Steam updates Hollow Knight: then open the installer of the new package and click
+"Update"; it keeps the game backup from the first install.
 
-Is there a new version? The installer checks GitHub when it opens and, if there is one, a notice at
-the top links to its download; "What's new" (bottom right) shows what it brings. The game also tells you on the
-main menu, and "Multiplayer" shows a button to download it (you can turn this off right there, in
-"Check for updates"). To play together, everyone needs the same version.
+Is there a new version? The game tells you on the main menu, and the installer checks GitHub when it
+opens: if there is one, a notice at the top links to its download, and "What's new" (bottom right)
+shows what it brings. To play together, everyone needs the same version.
 
 
 2. INSTALL BY HAND (without the installer)

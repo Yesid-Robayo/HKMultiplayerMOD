@@ -53,13 +53,16 @@ abierto: su código está en GitHub (tools/installer/launcher). Si prefieres no 
 Si Windows no deja escribir en la carpeta del juego, haz clic derecho en "HKMultiplayer Setup.exe"
 y elige "Ejecutar como administrador".
 
-Para actualizar a una versión nueva del mod, abre el instalador del paquete nuevo y pulsa
-"Actualizar": conserva la copia del juego de la primera instalación.
+Para actualizar a una versión nueva del mod, lo más fácil es desde el juego: abre "Multijugador" y
+pulsa "Actualizar a la ...". Baja solo lo que cambió, comprueba que viene firmado por el mod y la
+instala para la próxima vez que abras el juego (se puede desactivar ahí mismo, en "Buscar
+actualizaciones"). Solo hace falta un paquete nuevo si Steam actualiza Hollow Knight: entonces abre
+el instalador del paquete nuevo y pulsa "Actualizar"; conserva la copia de seguridad de la primera
+instalación.
 
-¿Hay una versión nueva? El instalador lo mira en GitHub al abrirse y, si la hay, sale un cartel
-arriba con un enlace para descargarla; "Novedades" (abajo a la derecha) enseña lo que trae. El juego también avisa
-en el menú principal, y en "Multijugador" sale un botón para descargarla (se puede desactivar ahí
-mismo, en "Buscar actualizaciones"). Para jugar juntos, todos necesitan la misma versión.
+¿Hay una versión nueva? El juego avisa en el menú principal, y el instalador lo mira en GitHub al
+abrirse: si la hay, sale un cartel arriba con un enlace para descargarla, y "Novedades" (abajo a la
+derecha) enseña lo que trae. Para jugar juntos, todos necesitan la misma versión.
 
 
 2. INSTALAR A MANO (sin el instalador)

@@ -334,6 +334,12 @@ Más detalle en [docs/arquitectura.md](docs/arquitectura.md#limitaciones-conocid
 > tienen que tener **la misma versión** de HKMultiplayer, y los de sistemas distintos pueden jugar juntos. La versión de
 > Xbox/Game Pass no está probada.
 
+> [!TIP]
+> **¿Ya tienes la 0.54.0 o una más nueva? Actualiza desde el juego.** Cuando sale una versión nueva, abre
+> *Multijugador* y pulsa **Actualizar a la …**: baja solo lo que cambió, comprueba que viene firmado por el mod y la
+> instala para la próxima vez que abras el juego. El paquete de abajo solo hace falta para instalarlo la primera vez, o
+> de nuevo si Steam actualiza Hollow Knight.
+
 ### Windows
 
 1. Descarga `HKMultiplayer-<versión>.zip` de la página de [*Releases*](../../releases).

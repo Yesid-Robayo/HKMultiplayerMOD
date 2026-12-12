@@ -35,7 +35,9 @@ Si el juego no está en la carpeta habitual de Steam, el instalador te la pide: 
 derecho en Hollow Knight > Administrar > Ver archivos locales, y arrastra esa carpeta a la ventana
 de Terminal.
 
-Para actualizar a una versión nueva, instala el paquete nuevo encima. Si Steam actualiza Hollow
+Para actualizar a una versión nueva, lo más fácil es desde el juego: abre "Multijugador" y pulsa
+"Actualizar a la ...", y se instala para la próxima vez que abras el juego. También vale instalar el
+paquete nuevo encima. Si Steam actualiza Hollow
 Knight, el mod desaparece: vuelve a instalar el paquete (cuando haya una versión para la nueva
 versión del juego).
 

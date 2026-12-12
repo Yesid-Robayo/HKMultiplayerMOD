@@ -333,6 +333,11 @@ More detail (in Spanish) in [docs/arquitectura.md](docs/arquitectura.md#limitaci
 > version** of HKMultiplayer, and players on different systems can play together. The Xbox/Game Pass version is not
 > tested.
 
+> [!TIP]
+> **Already have 0.54.0 or newer? Update from the game.** When a new version is out, open *Multiplayer* and click
+> **Update to …**: it downloads only what changed, checks it's signed by the mod and installs it for the next time you
+> open the game. You only need the package below for the first install, or again if Steam updates Hollow Knight.
+
 ### Windows
 
 1. Download `HKMultiplayer-<version>.zip` from the [*Releases*](../../releases) page.
