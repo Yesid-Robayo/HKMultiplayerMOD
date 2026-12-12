@@ -425,6 +425,14 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Log.Error($"Error en la sala: {e}");
         }
 
+        // Los enemigos también pasan a la sala nueva antes de recibir: lo que el dueño contesta al aviso de arriba puede
+        // llegar en este mismo frame (ver EnemySync.SetScene)
+        try {
+            Enemies.SetScene(scene);
+        } catch (Exception e) {
+            ReportFailure("los enemigos al cambiar de sala", e);
+        }
+
         FrameCost.Lap(FrameCost.Part.Room);
 
         // En bloques: un fallo en una parte no salta las demás (antes uno solo para todo: si fallaba el estado local, ni

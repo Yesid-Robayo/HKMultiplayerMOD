@@ -9,6 +9,15 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.55.0 (not released yet)
+
+- **Fixed: enemies alive for whoever walked in later.** If one player cleared a room alone, the partner who came in
+  afterwards still saw those enemies: they hit them, couldn't be killed, and after a few seconds vanished mid-fight. Now
+  whoever walks in finds the room as the other player left it.
+- **Fixed: Hoppers frozen in place.** In Kingdom's Edge, a Hopper (and other enemies that wake up when you get close,
+  like the flies there) could freeze for good right when you touched or hit it, if your partner had been near it
+  before. Now it wakes up and keeps jumping. The same goes for the Gluttonous Husk in the City of Tears houses.
+
 ## 0.54.0
 
 - **New: update from the game.** When a new version comes out, Multiplayer shows **Update to …**: it always fetches

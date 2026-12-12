@@ -9,6 +9,15 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.55.0 (sin publicar todavía)
+
+- **Arreglado: enemigos vivos para quien entraba después.** Si un jugador limpiaba una sala solo, el compañero que
+  entraba luego seguía viendo esos enemigos: le pegaban, no se les podía matar y a los pocos segundos desaparecían a
+  mitad de pelea. Ahora quien entra encuentra la sala como la dejó el otro.
+- **Arreglado: Saltarines quietos.** En el Borde del Reino, un Saltarín (y otros enemigos que despiertan al acercarse,
+  como las moscas de allí) podía quedarse congelado para siempre justo al tocarlo o pegarle, si antes había estado cerca
+  el compañero. Ahora despierta y sigue saltando. Lo mismo con el Husk Glotón de las casas de la Ciudad de las Lágrimas.
+
 ## 0.54.0
 
 - **Nuevo: actualizar desde el juego.** Cuando sale una versión nueva, Multijugador muestra **Actualizar a la …**: baja

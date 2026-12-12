@@ -514,6 +514,14 @@ internal sealed class EnemySync {
         /// <summary>Cuándo se le volvió a avisar de que el caballero estaba en su zona de alerta (ver RefireAlertZone).</summary>
         public float AlertRefiredAt = -100f;
 
+        /// <summary>
+        /// Zonas del juego que lo despiertan cuando entra el caballero (<c>EnemyWakeRegion</c>: los Saltarines del Borde del
+        /// Reino); null hasta que se buscan (ver RefireWakeRegions).
+        /// </summary>
+        public List<EnemyWakeRegion> WakeRegions;
+        public float WakeRefiredAt = -100f;
+        public bool WakeRefireLogged;
+
         /// <summary>Desde cuándo retiene su despertar (para el límite de <see cref="RegroupHoldSeconds"/>).</summary>
         public float WaitingSince;
 
@@ -1138,6 +1146,7 @@ internal sealed class EnemySync {
         _enemyFsms.Clear();
         _pendingHealth.Clear();
         _pendingControl.Clear();
+        _wakeRegionCache = null;
         _scene = string.Empty;
         _sceneHash = 0;
     }
@@ -1146,48 +1155,60 @@ internal sealed class EnemySync {
     // Cada frame
     // =====================================================================================================
 
+    /// <summary>
+    /// Pasa a la sala nueva (vacía: fuera de una partida). <see cref="MultiplayerRunner"/> lo llama antes de recibir lo
+    /// del frame, justo después de avisar del cambio: en el frame en que se cambia de sala se tarda (los objetos de la sala
+    /// se preparan), y lo que el dueño contestaba al aviso en ese mismo frame, los muertos de la sala, llegaba con la sala
+    /// vieja aún puesta y se descartaba. Quien entraba después veía vivos los enemigos que el otro ya había matado, le
+    /// pegaban, y a los 10 s (la siguiente foto) desaparecían sin morir (issue #35).
+    /// </summary>
+    public void SetScene(string scene) {
+        if (_session == null || scene == _scene) {
+            return;
+        }
+
+        SaveWonArenaDeaths();
+        var hash = PlayerSnapshot.HashScene(scene);
+        ClearPendingSpawns();
+        RemoveSpawnedCopies();
+        _enemies.Clear();
+        _byId.Clear();
+        _byHealth.Clear();
+        _caged.Clear();
+        _cagedByPath.Clear();
+        _soundFsms.Clear();
+        _runningEffects.Clear();
+        _delayedSends.Clear();
+        _enemyFsms.Clear();
+        _pendingControl.Clear();
+        if (hash != _sceneHash) {
+            _pendingHealth.Clear();
+        }
+
+        _scene = scene;
+        _sceneHash = hash;
+        if (scene.Length == 0) {
+            return;
+        }
+
+        // El host sabe qué murió aquí antes (aunque la sala estuviera vacía)
+        if (_session.IsHost && _deadByScene.TryGetValue(scene, out var dead)) {
+            foreach (var id in dead) {
+                _pendingHealth[id] = (HealthKind.AlreadyDead, 0);
+            }
+        }
+
+        Scan();
+        _rescanAt = Time.unscaledTime + 1.5f;
+    }
+
     public void Update(string scene) {
         if (_session == null) {
             return;
         }
 
         SaveWonArenaDeaths();
-
-        if (scene != _scene) {
-            var hash = PlayerSnapshot.HashScene(scene);
-            ClearPendingSpawns();
-            RemoveSpawnedCopies();
-            _enemies.Clear();
-            _byId.Clear();
-            _byHealth.Clear();
-            _caged.Clear();
-            _cagedByPath.Clear();
-            _soundFsms.Clear();
-            _runningEffects.Clear();
-            _delayedSends.Clear();
-            _enemyFsms.Clear();
-            _pendingControl.Clear();
-            if (hash != _sceneHash) {
-                _pendingHealth.Clear();
-            }
-
-            _scene = scene;
-            _sceneHash = hash;
-            if (scene.Length == 0) {
-                return;
-            }
-
-            // El host sabe qué murió aquí antes (aunque la sala estuviera vacía)
-            if (_session.IsHost && _deadByScene.TryGetValue(scene, out var dead)) {
-                foreach (var id in dead) {
-                    _pendingHealth[id] = (HealthKind.AlreadyDead, 0);
-                }
-            }
-
-            Scan();
-            _rescanAt = Time.unscaledTime + 1.5f;
-        }
-
+        SetScene(scene);
         if (scene.Length == 0) {
             return;
         }
@@ -2015,6 +2036,8 @@ internal sealed class EnemySync {
     /// <summary>Busca los enemigos de la sala, también los aún inactivos (solo crea memoria al entrar en una sala).</summary>
     private void Scan() {
         _creatorIds = null;
+        // Las zonas de despertar se vuelven a buscar: la sala cambió o cargó otra parte
+        _wakeRegionCache = null;
         ScanScenes();
         _creatorIds = null;
     }
@@ -4558,6 +4581,8 @@ internal sealed class EnemySync {
 
         ApplyPendingEvents(enemy);
         ApplyPendingHits(enemy);
+        RefireWakeRegions(enemy, Time.unscaledTime, true);
+        RefireEnterZones(enemy);
     }
 
     /// <summary>Los avisos reenviados que llegaron mientras este PC esperaba a tomarlo: ahora los atiende su lógica.</summary>
@@ -4835,6 +4860,118 @@ internal sealed class EnemySync {
     }
 
     /// <summary>
+    /// Los enemigos comunes que el juego despierta con una zona (<c>EnemyWakeRegion</c>, que manda <c>WAKE</c> al entrar el
+    /// caballero y <c>SLEEP</c> al salir; los Saltarines del Borde del Reino) tienen el mismo problema que
+    /// <see cref="RefireAlertZone"/>: si el caballero de este PC entró mientras aquí era marioneta, su lógica no lo oyó, y al
+    /// pasar a moverlo este PC (en cuanto le pega o se acerca) sigue dormido para siempre aunque lo golpeen (issue #35). Si
+    /// su lógica espera ese aviso en el estado en que está y el caballero ya está dentro, se le vuelve a dar entrando de
+    /// nuevo en la zona. Con <paramref name="now"/> recién tomado (<paramref name="force"/>) no se espera al intervalo.
+    /// </summary>
+    private void RefireWakeRegions(Enemy enemy, float now, bool force) {
+        if (enemy.Puppet || enemy.Root == null || enemy.Health == null || enemy.Health.isDead ||
+            !force && now - enemy.WakeRefiredAt < AlertRefireSeconds) {
+            return;
+        }
+
+        enemy.WakeRefiredAt = now;
+        enemy.WakeRegions ??= FindWakeRegions(enemy);
+        if (enemy.WakeRegions.Count == 0) {
+            return;
+        }
+
+        var hero = HeroController.instance;
+        var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
+        if (heroCollider == null) {
+            return;
+        }
+
+        foreach (var region in enemy.WakeRegions) {
+            if (region == null || region.fsm == null || !region.fsm.enabled || string.IsNullOrEmpty(region.enterEvent)) {
+                continue;
+            }
+
+            // Solo si el estado de ahora atiende el aviso (dormido): despierto, otro WAKE no le hace nada
+            var state = region.fsm.Fsm.ActiveState;
+            if (state == null || !Array.Exists(state.Transitions, t => t.EventName == region.enterEvent)) {
+                continue;
+            }
+
+            var zone = region.GetComponent<Collider2D>();
+            if (zone == null || !zone.enabled || !zone.gameObject.activeInHierarchy || !zone.IsTouching(heroCollider)) {
+                continue;
+            }
+
+            // Apagar y encender la caja: en el siguiente paso de la física el juego vuelve a avisar de que el caballero entró
+            zone.enabled = false;
+            zone.enabled = true;
+            if (!enemy.WakeRefireLogged) {
+                enemy.WakeRefireLogged = true;
+                Log.Info($"{enemy.Root.name}: dormido ({region.fsm.FsmName}: {state.Name}) con el caballero de aquí dentro de " +
+                         "su zona de despertar; se le vuelve a avisar");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Al pasar a moverlo este PC, sus zonas con FSM (hijos con caja que atraviesa) que esperan a que entre el caballero
+    /// y ya lo tienen dentro: entró mientras aquí era marioneta y no lo oyeron. El Husk Glotón de las casas de la Ciudad
+    /// mira con su «Attack Range» si ve al caballero solo desde que entra en ella: retomado con el caballero ya dentro, se
+    /// quedaba quieto mientras le pegaban (issue #35). Se le vuelve a dar la entrada, como en
+    /// <see cref="RefireWakeRegions"/>.
+    /// </summary>
+    private static void RefireEnterZones(Enemy enemy) {
+        if (enemy.Puppet || enemy.Fsms == null || enemy.Root == null) {
+            return;
+        }
+
+        var hero = HeroController.instance;
+        var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
+        if (heroCollider == null) {
+            return;
+        }
+
+        foreach (var fsm in enemy.Fsms) {
+            // Solo zonas hijas: la caja del propio enemigo es su cuerpo
+            if (fsm == null || fsm.gameObject == enemy.Root || !fsm.enabled || fsm.Fsm.ActiveState == null) {
+                continue;
+            }
+
+            var zone = fsm.GetComponent<Collider2D>();
+            if (zone == null || !zone.isTrigger || !zone.enabled || !zone.gameObject.activeInHierarchy) {
+                continue;
+            }
+
+            var waitsEnter = Array.Exists(fsm.Fsm.ActiveState.Actions, action =>
+                action is HutongGames.PlayMaker.Actions.Trigger2dEvent { Enabled: true } trigger &&
+                trigger.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D);
+            if (!waitsEnter || !zone.IsTouching(heroCollider)) {
+                continue;
+            }
+
+            zone.enabled = false;
+            zone.enabled = true;
+            Log.Info($"{enemy.Root.name}/{fsm.FsmName}: al retomarlo el caballero ya estaba dentro ({fsm.ActiveStateName}); " +
+                     "se le vuelve a avisar");
+        }
+    }
+
+    private EnemyWakeRegion[] _wakeRegionCache;
+
+    /// <summary>Las zonas de despertar de la sala que avisan a la lógica de ese enemigo (la suya o la de un hijo).</summary>
+    private List<EnemyWakeRegion> FindWakeRegions(Enemy enemy) {
+        _wakeRegionCache ??= UnityEngine.Object.FindObjectsByType<EnemyWakeRegion>(FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+        var found = new List<EnemyWakeRegion>();
+        foreach (var region in _wakeRegionCache) {
+            if (region != null && region.fsm != null && region.fsm.transform.IsChildOf(enemy.Transform)) {
+                found.Add(region);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
     /// Zonas del enemigo que apuntan si el caballero está dentro (una FSM hija que al entrar y salir pone una variable
     /// de otra, como el "Hero Saver" de los Mage Blob del Coliseo: no salen mientras el caballero esté donde
     /// aparecerían). Lo que llega del anterior es su caballero; aquí se pone según si el de este PC está dentro. Si no,
@@ -5081,6 +5218,7 @@ internal sealed class EnemySync {
         foreach (var enemy in _enemies) {
             NoteDormant(enemy);
             RefireAlertZone(enemy, now);
+            RefireWakeRegions(enemy, now, false);
             if (!enemy.WaitingWake) {
                 continue;
             }
