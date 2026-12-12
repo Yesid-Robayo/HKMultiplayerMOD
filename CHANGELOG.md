@@ -23,6 +23,11 @@ release notes.
 - **Fixed: floors that wouldn't break with Desolate Dive.** In Kingdom's Edge, when both players dove at about the
   same time, the floor broke for one and stayed whole for the other. Your partner's dive also no longer makes those
   floors go soft under your feet for a moment.
+- **Fixed: joining a Colosseum trial halfway.** Whoever walked into the arena after the trial had started (through the
+  gate, or coming back after dying) didn't see the ceiling and walls where they had moved: they could climb through a
+  ceiling that was solid for the other player, and the enemies their game moved went through it. Also, if they had left
+  and came back, an enemy of the current wave could disappear for both and the wave never ended. Now they find the
+  arena as it is.
 
 ## 0.54.0
 

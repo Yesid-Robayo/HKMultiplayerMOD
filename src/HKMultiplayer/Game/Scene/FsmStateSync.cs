@@ -97,6 +97,9 @@ internal sealed class FsmStateSync {
     private const string ColosseumGateName = "Colosseum Gate";
 
     private const string ColosseumGateFsm = "Rise";
+    private const string ColosseumWallName = "Colosseum Wall";
+    private const string ColosseumWallFsm = "Control";
+    private const string ColosseumWallBody = "Wall";
 
     /// <summary>"Dream Gate", "Dream Gate (1)", "Dream Gate Phase 2 (2)"...; no "Dream Gate Set Lock" (no es una puerta).</summary>
     private static bool IsDreamGate(string name) =>
@@ -152,6 +155,11 @@ internal sealed class FsmStateSync {
         ("Colosseum Cage", "Spawn"),
         ("Colosseum Cage Zote", "Control"),
         (ColosseumGateName, ColosseumGateFsm),
+        // El techo y las paredes que se mueven en las pruebas del Coliseo (`Colosseum Wall C`, `L` y `R`): los mueve el
+        // combate con avisos solo a ellos, y quien entraba a mitad (por la reja o al volver tras morir) saltaba a la oleada
+        // de ahora sin el aviso: allí el techo seguía arriba y su caballero lo atravesaba, y los enemigos que movía su PC
+        // pasaban por donde el otro tenía techo (issue #35). Ahora siguen al PC que los lleva, con su posición
+        (ColosseumWallName, ColosseumWallFsm),
         ("Hornet Outskirts Battle Encounter", "Encounter"),
         // La Radiancia: la desafía uno en su cartel y su presentación (y la Radiancia, que enciende) va en todos
         ("Boss Control", "Control"),
@@ -339,6 +347,12 @@ internal sealed class FsmStateSync {
         public float LastSentX = float.NaN;
         public float LastSentY = float.NaN;
         public uint LastSentTick;
+
+        /// <summary>
+        /// Lo que se mueve, si no es el propio objeto: el hijo `Wall` de las paredes y el techo móviles del Coliseo (su
+        /// objeto tiembla en el sitio). Va en coordenadas locales, así el temblor de cada PC no se suma.
+        /// </summary>
+        public Transform Body;
 
         // Quién va subido (ascensores): la orden de moverlo la ejecuta alguien que vaya encima
         public Collider2D Platform;
@@ -902,6 +916,11 @@ internal sealed class FsmStateSync {
 
             // Copia: su posición es la del controlador, interpolada (después de que su FSM se haya movido este frame)
             if (item.Positions.Sample(Time.unscaledTimeAsDouble, out var pose)) {
+                if (item.Body != null) {
+                    item.Body.localPosition = new Vector3(pose.X, pose.Y, item.Body.localPosition.z);
+                    continue;
+                }
+
                 var transform = item.Fsm.transform;
                 var position = transform.position;
                 var y = pose.Y;
@@ -939,7 +958,7 @@ internal sealed class FsmStateSync {
                 continue;
             }
 
-            var position = item.Fsm.transform.position;
+            var position = item.Body != null ? item.Body.localPosition : item.Fsm.transform.position;
             var moved = Mathf.Abs(position.x - item.LastSentX) > 0.001f || Mathf.Abs(position.y - item.LastSentY) > 0.001f;
             if (!moved && tick - item.LastSentTick < 30) {
                 continue;
@@ -1027,6 +1046,7 @@ internal sealed class FsmStateSync {
                 Gate = target && IsGate(fsm) ? fsm.GetComponent<BoxCollider2D>() : null,
                 Battle = target && fsm.FsmName != LiftFsm && !IsGate(fsm),
                 Encounter = target && IsEncounter(fsm),
+                Body = target && IsColosseumWall(fsm) ? fsm.transform.Find(ColosseumWallBody) : null,
                 ArenaLeftAt = !target && fsm.FsmName == "Battle Control" ? new Dictionary<string, float>() : null,
                 ArenaSeen = fsm.ActiveStateName
             };
@@ -3386,6 +3406,9 @@ internal sealed class FsmStateSync {
         var target = remoteClosed ? HasState(item, "Close 1") ? "Close 1" : "Close" : "Open";
         return HasState(item, target) ? target : null;
     }
+
+    private static bool IsColosseumWall(PlayMakerFSM fsm) =>
+        fsm.FsmName == ColosseumWallFsm && fsm.gameObject.name.StartsWith(ColosseumWallName, StringComparison.Ordinal);
 
     private static bool HasState(Tracked item, string name) => Array.Exists(item.Fsm.FsmStates, s => s.Name == name);
 

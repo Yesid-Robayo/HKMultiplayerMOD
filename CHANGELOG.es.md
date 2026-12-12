@@ -23,6 +23,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: suelos que no se rompían con el Desolate Dive.** En el Borde del Reino, si los dos caían en picado casi a
   la vez, el suelo se rompía para uno y seguía entero para el otro. Además, el picado del compañero ya no ablanda un
   momento esos suelos bajo tus pies.
+- **Arreglado: entrar en una prueba del Coliseo ya empezada.** Quien entraba en la arena con la prueba en marcha (por la
+  reja, o al volver después de morir) no veía el techo ni las paredes donde se habían movido: podía subir a través de un
+  techo que para el otro era sólido, y los enemigos que movía su juego lo atravesaban. Además, si había salido y volvía,
+  un enemigo de la oleada podía desaparecer para los dos y la oleada no terminaba. Ahora encuentra la arena como está.
 
 ## 0.54.0
 

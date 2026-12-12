@@ -3434,6 +3434,16 @@ internal sealed class EnemySync {
                 continue;
             }
 
+            // Quien lo movía se fue de la sala: ya lo mueve el dueño, y ahora también en el reparto. Si no, el reparto
+            // seguía diciendo que era suyo y al volver lo recuperaba sin traspaso, con su sala recién cargada: un enemigo
+            // de una oleada del Coliseo que allí no había salido se apagaba en todos y la oleada no acababa (issue #35)
+            if (!enemy.Spawned && enemy.Controller != 0 && enemy.Controller != roomOwner && !InScene(enemy.Controller)) {
+                enemy.Ownership.Advance();
+                enemy.PreviousController = enemy.Controller;
+                enemy.Controller = roomOwner;
+                _controlOut.Add((enemy.Id, roomOwner, enemy.Ownership.Current));
+            }
+
             // Lo creado en combate sigue con quien lo creó, salvo los bichos con vida (crías, los de los tarros) si ese
             // está caído o en pausa: antes se quedaban quietos o persiguiendo al caído y en los demás PCs no hacían nada
             if (enemy.Spawned && !Features.PartyState.IsInactive(ControllerOf(enemy, roomOwner))) {
@@ -9104,9 +9114,12 @@ internal sealed class EnemySync {
         On.HealthManager.Hit += (orig, self, hit) => {
             var sync = _active;
             // Lo que golpea la copia de un objeto compartido que mueve otro PC (Cloth) ya lo golpeó el original allí, y
-            // de allí llega reenviado si hace falta: aquí, a un enemigo real o a una marioneta, contaba otra vez
+            // de allí llega reenviado si hace falta: aquí, a un enemigo real o a una marioneta, contaba otra vez. Las trampas
+            // no: los pinchos del Coliseo siguen al PC que los lleva y están igual en todos, pero solo dañan al enemigo real
+            // (la marioneta descarta su golpe, ver abajo). Descartados también aquí, un enemigo que movía el PC que no lleva
+            // los pinchos no moría con ellos en ninguno: los guardias de pico seguían vivos sobre los pinchos (issue #35)
             if (sync != null && !_playingFx && hit.Source != null && sync._byHealth.ContainsKey(self) &&
-                FsmStateSync.IsRemoteCopy(hit.Source)) {
+                !IsWorldHazard(hit) && FsmStateSync.IsRemoteCopy(hit.Source)) {
                 return;
             }
 
