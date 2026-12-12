@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
 using HKMultiplayer.UI;
@@ -64,6 +66,7 @@ internal sealed class GrimmchildGift {
             return;
         }
 
+        CheckFlames(pd);
         var has = pd.GetBool(GotCharm) ? 1 : 0;
         if (_had == -1 && World.CoopSaves.ActiveWorld != null) {
             // Hasta la 0.52.0 se daba a todos al entrar, porque una partida nueva ya empieza con grimmChildLevel = 1. Sin
@@ -101,6 +104,71 @@ internal sealed class GrimmchildGift {
         }
 
         _had = has;
+    }
+
+    /// <summary>
+    /// Salas con llama de Grimmkin de cada fase (el «Level» de su «Spawn Control»), las que el juego apunta en
+    /// <c>scenesFlameCollected</c> al cobrarla.
+    /// </summary>
+    private static readonly string[][] FlameScenes = {
+        new[] { "Fungus1_10", "Mines_10", "Ruins1_28" },
+        new[] { "Deepnest_East_03", "RestingGrounds_06", "Tutorial_01" },
+        new[] { "Abyss_02", "Fungus2_30", "Hive_03" }
+    };
+
+    /// <summary>Cuántas comprobaciones seguidas (de medio segundo) lleva el contador sin cuadrar con las salas cobradas.</summary>
+    private int _flamesOff;
+
+    /// <summary>
+    /// El contador de llamas (<c>flamesCollected</c>) cuadra con las salas cobradas de la fase. Es del mundo y se comparte
+    /// como valor: si dos PCs cobraban la misma llama, uno sumaba sobre el valor que ya le había llegado del otro y pasaba
+    /// de 3. El juego solo dibuja las llamas del amuleto con 0 a 3 (con más, las tres vacías), el mapa las da por
+    /// cobradas y la carpa solo sigue con exactamente 3: la misión de la Compañía se quedaba parada (reporte de un
+    /// jugador tras vencer a Grimm). Y si dos cobraban a la vez llamas distintas, se perdía una. Lo arregla el host,
+    /// también en un mundo que ya se rompió: la lista de salas cobradas se comparte sumando y no falla. Se espera a que
+    /// el desajuste dure un par de segundos, porque el valor y la sala llegan de otro PC en mensajes separados.
+    /// </summary>
+    private void CheckFlames(PlayerData pd) {
+        if (!_session.IsHost || World.CoopSaves.ActiveWorld == null) {
+            _flamesOff = 0;
+            return;
+        }
+
+        var level = pd.GetInt("grimmChildLevel");
+        var required = pd.GetInt("flamesRequired");
+        var collected = pd.GetInt("flamesCollected");
+        var scenes = pd.GetVariable<List<string>>("scenesFlameCollected");
+        if (level < 1 || level > FlameScenes.Length || required <= 0 || scenes == null) {
+            _flamesOff = 0;
+            return;
+        }
+
+        var expected = 0;
+        foreach (var scene in FlameScenes[level - 1]) {
+            if (scenes.Contains(scene)) {
+                expected++;
+            }
+        }
+
+        // La llama que da Brumm en la tercera fase no tiene sala
+        if (level == 3 && pd.GetBool("gotBrummsFlame")) {
+            expected++;
+        }
+
+        expected = Math.Min(expected, required);
+        if (collected == expected) {
+            _flamesOff = 0;
+            return;
+        }
+
+        if (++_flamesOff < 4) {
+            return;
+        }
+
+        _flamesOff = 0;
+        Log.Warn($"Llamas de Grimmchild: el contador tenía {collected} y las salas cobradas de la fase {level} son {expected}; " +
+                 "se corrige");
+        pd.SetInt("flamesCollected", expected);
     }
 
     private void Grant(PlayerData pd) {

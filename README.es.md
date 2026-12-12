@@ -478,7 +478,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 
 | Ajuste | Valores | Por defecto |
 |---|---|---|
-| Vida de los jefes | 1× · 1,25× · 1,5× · 2× · 2,5× · 3× · 4× | 1,5× |
+| Vida de los jefes | 1× · 1,25× · 1,5× · 1,75× · 2× · 2,5× · 3× · 4× | 1,5× |
 | Vida de los enemigos | 1× · 1,25× · 1,5× · 2× | 1× |
 | Más vida solo con compañero en la sala (si la de abajo está en No) | Sí · No | Sí |
 | Vida extra igual para toda la partida | Sí · No | Sí |

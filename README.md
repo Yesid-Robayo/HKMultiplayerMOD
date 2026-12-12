@@ -476,7 +476,7 @@ travel and game.
 
 | Setting | Values | Default |
 |---|---|---|
-| Boss health | 1× · 1.25× · 1.5× · 2× · 2.5× · 3× · 4× | 1.5× |
+| Boss health | 1× · 1.25× · 1.5× · 1.75× · 2× · 2.5× · 3× · 4× | 1.5× |
 | Enemy health | 1× · 1.25× · 1.5× · 2× | 1× |
 | Extra health only with a partner in the room (if the next one is No) | Yes · No | Yes |
 | Same extra health for the whole party | Yes · No | Yes |

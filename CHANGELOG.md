@@ -11,6 +11,8 @@ release notes.
 
 ## 0.55.0 (not released yet)
 
+- **Fixed: Grimm's flames stuck after defeating him.** In the Troupe quest the flame counter is shared by the world, and if a flame was counted twice it went past 3: the Grimmchild charm showed its three flames empty, the map showed none and nothing happened in the tent. The host now keeps the counter in line with the flames really collected in the current phase, and it also repairs worlds that already got stuck.
+- **1.75× boss health**: new value for the *Boss health* option, between 1.5× and 2×.
 - **Fixed: enemies alive for whoever walked in later.** If one player cleared a room alone, the partner who came in
   afterwards still saw those enemies: they hit them, couldn't be killed, and after a few seconds vanished mid-fight. Now
   whoever walks in finds the room as the other player left it.

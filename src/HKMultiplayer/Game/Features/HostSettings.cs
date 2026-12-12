@@ -72,7 +72,8 @@ internal sealed class HostSettings {
     /// barras de enemigos y "ir con un compañero" (y cambió el orden); la 3, los compañeros en el mapa; la 4, viajar
     /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
-    private const byte FormatVersion = 6;
+    // 7: la vida de los jefes gana 1,75× entre 1,5× y 2× (las posiciones de la lista cambian; se guardan por valor)
+    private const byte FormatVersion = 7;
 
     private const string FileName = "settings.json";
 
@@ -82,8 +83,8 @@ internal sealed class HostSettings {
 
     // ---- Dificultad ----
     public static readonly HostOption BossHealthOption = new(0, "bossHealth", "Vida de los jefes", "Boss health",
-        new[] { 1f, 1.25f, 1.5f, 2f, 2.5f, 3f, 4f }, new[] { "1×", "1,25×", "1,5×", "2×", "2,5×", "3×", "4×" },
-        new[] { "1×", "1.25×", "1.5×", "2×", "2.5×", "3×", "4×" }, 2);
+        new[] { 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f }, new[] { "1×", "1,25×", "1,5×", "1,75×", "2×", "2,5×", "3×", "4×" },
+        new[] { "1×", "1.25×", "1.5×", "1.75×", "2×", "2.5×", "3×", "4×" }, 2);
 
     public static readonly HostOption EnemyHealthOption = new(1, "enemyHealth", "Vida de los enemigos", "Enemy health",
         new[] { 1f, 1.25f, 1.5f, 2f }, new[] { "1×", "1,25×", "1,5×", "2×" }, new[] { "1×", "1.25×", "1.5×", "2×" }, 0);

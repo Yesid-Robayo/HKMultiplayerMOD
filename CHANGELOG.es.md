@@ -11,6 +11,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 
 ## 0.55.0 (sin publicar todavía)
 
+- **Arreglado: llamas de Grimm atascadas tras vencerlo.** En la misión de la Compañía el contador de llamas es del mundo y, si una llama se contaba dos veces, pasaba de 3: el amuleto Grimmchild mostraba sus tres llamas vacías, el mapa no mostraba ninguna y en la carpa no pasaba nada. Ahora el anfitrión mantiene el contador igual a las llamas cobradas de verdad en la fase, y también repara los mundos que ya se atascaron.
+- **Vida de los jefes 1,75×**: nuevo valor en la opción *Vida de los jefes*, entre 1,5× y 2×.
 - **Arreglado: enemigos vivos para quien entraba después.** Si un jugador limpiaba una sala solo, el compañero que
   entraba luego seguía viendo esos enemigos: le pegaban, no se les podía matar y a los pocos segundos desaparecían a
   mitad de pelea. Ahora quien entra encuentra la sala como la dejó el otro.
