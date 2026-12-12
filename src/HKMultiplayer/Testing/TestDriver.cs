@@ -1945,8 +1945,8 @@ internal sealed class TestDriver : MonoBehaviour {
                 var position = health.transform.position;
                 var animator = health.GetComponent<tk2dSpriteAnimator>();
                 Log.Info($"{Tag}traza {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} {health.name} " +
-                         $"pos=({position.x:0.00};{position.y:0.00}) ve={(renderer != null && renderer.enabled)} " +
-                         $"anim={animator?.CurrentClip?.name} {states}");
+                         $"pos=({position.x:0.00};{position.y:0.00}) escala={health.transform.localScale.x:0.##} " +
+                         $"ve={(renderer != null && renderer.enabled)} anim={animator?.CurrentClip?.name} {states}");
             }
 
             yield return new WaitForSecondsRealtime(0.1f);

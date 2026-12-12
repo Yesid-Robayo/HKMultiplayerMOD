@@ -102,6 +102,28 @@ internal sealed class HeroEffectTemplates {
 
     public string WallSlideCollection { get; private set; }
 
+    /// <summary>
+    /// Sprites de las animaciones de curarse del caballero (las que llevan "Focus" en el nombre, y las de babosa de
+    /// Shape of Unn), por colección: si el avatar no enseña ninguno, sus rayos de curarse no pueden seguir encendidos.
+    /// </summary>
+    public readonly Dictionary<string, HashSet<int>> FocusSprites = new();
+
+    /// <summary>
+    /// Lo que enciende Spell Control al curarse, bajo "Focus Effects" del caballero: los rayos, el polvo de los lados y
+    /// el sonido de carga. Puede faltar.
+    /// </summary>
+    public GameObject FocusLines { get; private set; }
+
+    public GameObject FocusDustL { get; private set; }
+
+    public GameObject FocusDustR { get; private set; }
+
+    public GameObject FocusChargeAudio { get; private set; }
+
+    public bool IsFocusSprite(tk2dSprite sprite) =>
+        sprite != null && sprite.Collection != null &&
+        FocusSprites.TryGetValue(sprite.Collection.spriteCollectionName, out var ids) && ids.Contains(sprite.spriteId);
+
     /// <summary>Efectos de amuletos que crean objetos aparte (rayos, nubes, moscas, onda del grito); puede faltar.</summary>
     public CharmTemplates Charms { get; private set; }
 
@@ -188,6 +210,33 @@ internal sealed class HeroEffectTemplates {
                 }
             }
         }
+
+        var clips = hero.GetComponent<tk2dSpriteAnimator>()?.Library?.clips;
+        foreach (var clip in clips ?? System.Array.Empty<tk2dSpriteAnimationClip>()) {
+            if (clip?.frames == null || clip.name == null ||
+                !(clip.name.Contains("Focus") || clip.name.StartsWith("Slug", System.StringComparison.Ordinal))) {
+                continue;
+            }
+
+            foreach (var frame in clip.frames) {
+                var collection = frame?.spriteCollection?.spriteCollectionName;
+                if (collection == null) {
+                    continue;
+                }
+
+                if (!FocusSprites.TryGetValue(collection, out var ids)) {
+                    FocusSprites[collection] = ids = new HashSet<int>();
+                }
+
+                ids.Add(frame.spriteId);
+            }
+        }
+
+        var focusEffects = hero.transform.Find("Focus Effects");
+        FocusLines = focusEffects?.Find("Lines Anim")?.gameObject;
+        FocusDustL = focusEffects?.Find("Dust L")?.gameObject;
+        FocusDustR = focusEffects?.Find("Dust R")?.gameObject;
+        FocusChargeAudio = focusEffects?.Find("Charge Audio")?.gameObject;
 
         var death = hero.heroDeathPrefab != null ? FSMUtility.LocateFSM(hero.heroDeathPrefab, "Hero Death Anim") : null;
         foreach (var state in death != null ? death.FsmStates : System.Array.Empty<FsmState>()) {

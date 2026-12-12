@@ -70,6 +70,14 @@ internal sealed class RemoteEffects {
     private readonly Transform[][] _nodes;
     private readonly bool[][] _activeAtStart;
     private readonly Transform[][] _parentAtStart;
+
+    /// <summary>
+    /// El MeshRenderer de cada nodo (nulo si no tiene) y si estaba encendido: sus FSM los encienden y apagan sin
+    /// desactivar el objeto, y al soltar el avatar se dejan como al principio.
+    /// </summary>
+    private readonly MeshRenderer[][] _renderers;
+
+    private readonly bool[][] _rendererOnAtStart;
     private readonly List<PlayMakerFSM> _fsms = new();
     private readonly Fireball[] _fireballs = new Fireball[FireballsPerLevel * 2];
     private readonly GameObject[] _blasts = new GameObject[2];
@@ -102,6 +110,21 @@ internal sealed class RemoteEffects {
     private bool _wallDustResolved;
     private bool _wallSliding;
     private int _wallDustStarts;
+
+    /// <summary>
+    /// Rayos, polvo y sonido de curarse de la copia. Si los rayos siguen encendidos y el avatar lleva un rato sin una
+    /// animación de curarse, se apagan: el estado que los apaga pudo no llegar (se fue de la sala a mitad).
+    /// </summary>
+    private MeshRenderer _focusLines;
+
+    private ParticleSystem _focusDustL;
+    private ParticleSystem _focusDustR;
+    private AudioSource _focusCharge;
+    private bool _focusResolved;
+    private float _focusLostAt = -1f;
+    private int _focusStuckFixes;
+
+    private const float FocusStuckDelay = 0.5f;
 
     /// <summary>Polvo al correr: pegado al avatar mientras corre; al parar se suelta, deja de emitir y se apaga a los 2 s.</summary>
     private GameObject _run;
@@ -151,6 +174,8 @@ internal sealed class RemoteEffects {
         _nodes = new Transform[folders][];
         _activeAtStart = new bool[folders][];
         _parentAtStart = new Transform[folders][];
+        _renderers = new MeshRenderer[folders][];
+        _rendererOnAtStart = new bool[folders][];
         for (var f = 0; f < folders; f++) {
             var template = templates.Template(f);
             if (template == null) {
@@ -163,9 +188,13 @@ internal sealed class RemoteEffects {
             _nodes[f] = nodes;
             _activeAtStart[f] = new bool[nodes.Length];
             _parentAtStart[f] = new Transform[nodes.Length];
+            _renderers[f] = new MeshRenderer[nodes.Length];
+            _rendererOnAtStart[f] = new bool[nodes.Length];
             for (var i = 0; i < nodes.Length; i++) {
                 _activeAtStart[f][i] = nodes[i].gameObject.activeSelf;
                 _parentAtStart[f][i] = nodes[i].parent;
+                _renderers[f][i] = nodes[i].GetComponent<MeshRenderer>();
+                _rendererOnAtStart[f][i] = _renderers[f][i] != null && _renderers[f][i].enabled;
             }
         }
 
@@ -239,6 +268,7 @@ internal sealed class RemoteEffects {
         $" aura={_dungAuraOn} corre={_running}" +
         $" polvoPared={(_wallDust != null ? (_wallSliding ? "emite" : "parado") + $"({_wallDustStarts} veces)" : _wallDustResolved ? "sin copia" : "sin mirar")}" +
         $" spritesPared={_templates.WallSlideSprites.Count}" +
+        $" rayosCurar={(_focusLines != null ? (_focusLines.enabled ? "encendidos" : "apagados") + $"({_focusStuckFixes} apagados a la fuerza)" : _focusResolved ? "sin copia" : "sin mirar")}" +
         (_run != null && _run.activeSelf ? $" polvo en {_runTransform.position}" : string.Empty);
 
     /// <summary>
@@ -293,6 +323,7 @@ internal sealed class RemoteEffects {
         HideFireballs();
         _charms?.Hide();
         Companions?.Hide();
+        StopFocusEffects();
         for (var f = 0; f < _nodes.Length; f++) {
             var nodes = _nodes[f];
             if (nodes == null) {
@@ -308,6 +339,12 @@ internal sealed class RemoteEffects {
 
                 if (node.gameObject.activeSelf != _activeAtStart[f][i]) {
                     node.gameObject.SetActive(_activeAtStart[f][i]);
+                }
+
+                // Los rayos de curarse se encienden así: si se fue a mitad, al volver seguían encendidos
+                var renderer = _renderers[f][i];
+                if (renderer != null && renderer.enabled != _rendererOnAtStart[f][i]) {
+                    renderer.enabled = _rendererOnAtStart[f][i];
                 }
             }
         }
@@ -441,6 +478,7 @@ internal sealed class RemoteEffects {
 
         SetDungAura(_avatar != null && _avatar.DungAura, force: false);
         UpdateWallDust();
+        UpdateFocusLines();
         if (_runOffAt >= 0f && Time.time >= _runOffAt) {
             HideRun();
         }
@@ -988,6 +1026,73 @@ internal sealed class RemoteEffects {
         emission.enabled = sliding;
         if (sliding && !_wallDust.isPlaying) {
             _wallDust.Play();
+        }
+    }
+
+    private void ResolveFocus() {
+        if (_focusResolved) {
+            return;
+        }
+
+        _focusResolved = true;
+        _focusLines = Component<MeshRenderer>(Resolve(_templates.FocusLines));
+        _focusDustL = Component<ParticleSystem>(Resolve(_templates.FocusDustL));
+        _focusDustR = Component<ParticleSystem>(Resolve(_templates.FocusDustR));
+        _focusCharge = Component<AudioSource>(Resolve(_templates.FocusChargeAudio));
+    }
+
+    /// <summary>
+    /// Red de seguridad de los rayos de curarse: si siguen encendidos y el avatar no enseña una animación de curarse
+    /// desde hace <see cref="FocusStuckDelay"/>, se apaga todo lo de curarse, como hace "Cancel All".
+    /// </summary>
+    private void UpdateFocusLines() {
+        ResolveFocus();
+        if (_focusLines == null || !_focusLines.enabled) {
+            _focusLostAt = -1f;
+            return;
+        }
+
+        if (_avatar != null && _avatar.Visible && _templates.IsFocusSprite(_avatar.Sprite)) {
+            _focusLostAt = -1f;
+            return;
+        }
+
+        if (_focusLostAt < 0f) {
+            _focusLostAt = Time.time;
+            return;
+        }
+
+        if (Time.time - _focusLostAt < FocusStuckDelay) {
+            return;
+        }
+
+        _focusStuckFixes++;
+        if (_focusStuckFixes == 1) {
+            Log.Info("Rayos de curarse del compañero encendidos sin que se esté curando: se apagan");
+        }
+
+        StopFocusEffects();
+    }
+
+    /// <summary>Apaga los rayos, el polvo y el sonido de curarse de la copia, como los estados que cancelan el foco.</summary>
+    private void StopFocusEffects() {
+        ResolveFocus();
+        _focusLostAt = -1f;
+        if (_focusLines != null) {
+            _focusLines.enabled = false;
+        }
+
+        StopEmitting(_focusDustL);
+        StopEmitting(_focusDustR);
+        if (_focusCharge != null && _focusCharge.isPlaying) {
+            _focusCharge.Stop();
+        }
+    }
+
+    private static void StopEmitting(ParticleSystem particles) {
+        if (particles != null) {
+            var emission = particles.emission;
+            emission.rateOverTime = 0f;
         }
     }
 

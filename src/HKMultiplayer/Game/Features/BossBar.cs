@@ -34,6 +34,10 @@ internal sealed class BossBar {
         public Renderer Renderer;
         public int MaxHealth;
         public string Name;
+
+        /// <summary>De dónde salió el nombre (para el resumen de prueba): título, diario u objeto, con la clave.</summary>
+        public string NameSource;
+
         public Vector3 StartPosition;
 
         /// <summary>Ya se movió o recibió daño: está peleando (ver <see cref="Engaged"/>).</summary>
@@ -112,8 +116,8 @@ internal sealed class BossBar {
         }
 
         _tracked.Add(new Tracked {
-            Health = health, Renderer = health.GetComponent<Renderer>(), MaxHealth = health.hp, Name = BossName(health),
-            StartPosition = health.transform.position
+            Health = health, Renderer = health.GetComponent<Renderer>(), MaxHealth = health.hp, Name = BossName(health, out var source),
+            NameSource = source, StartPosition = health.transform.position
         });
     }
 
@@ -255,8 +259,8 @@ internal sealed class BossBar {
     /// el de su entrada del diario (hay jefes con la entrada de otro: el Rey de las Pesadillas lleva la de Hornet); y si
     /// tampoco, el del objeto limpio.
     /// </summary>
-    private static string BossName(HealthManager health) {
-        var title = TitleName(health);
+    private static string BossName(HealthManager health, out string source) {
+        var title = TitleName(health, out source);
         if (title != null) {
             return title;
         }
@@ -277,6 +281,7 @@ internal sealed class BossBar {
             if (_journalNames.TryGetValue(dataName, out var convoName) && GameText.Has("NAME_" + convoName, "Journal")) {
                 var localized = GameText.Get("NAME_" + convoName, "Journal");
                 if (!string.IsNullOrEmpty(localized) && !localized.Contains("#!#")) {
+                    source = $"diario NAME_{convoName}";
                     return localized.Replace("<br>", " ").Trim();
                 }
             }
@@ -288,6 +293,7 @@ internal sealed class BossBar {
             builder.Append(c == '_' ? ' ' : c);
         }
 
+        source = "objeto";
         return builder.ToString().Trim();
     }
 
@@ -299,22 +305,31 @@ internal sealed class BossBar {
     /// con "_SUPER" (la parte pequeña de encima), "_MAIN" (la grande) y "_SUB" (la de debajo) en la hoja "Titles". Null
     /// si no se encuentra.
     /// </summary>
-    private static string TitleName(HealthManager health) {
+    private static string TitleName(HealthManager health, out string source) {
         foreach (var fsm in health.GetComponentsInChildren<PlayMakerFSM>(true)) {
             foreach (var variable in fsm.FsmVariables.StringVariables) {
                 var found = TitleFor(variable.Value);
                 if (found != null) {
+                    source = $"título {variable.Value} (variable {variable.Name} de {fsm.gameObject.name}/{fsm.FsmName})";
                     return found;
                 }
             }
 
             foreach (var state in fsm.FsmStates) {
                 foreach (var action in state.Actions) {
+                    // Las comprobaciones de zona llevan el nombre de una zona, que también está en la hoja "Titles": el
+                    // cadáver del Rey Vengamosca de Sendero Verde mira si está en el Coliseo y su barra se llamaba así
+                    if (action.GetType().Name.Contains("MapZone")) {
+                        continue;
+                    }
+
                     foreach (var field in action.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance)) {
                         if (field.FieldType == typeof(HutongGames.PlayMaker.FsmString) &&
                             field.GetValue(action) is HutongGames.PlayMaker.FsmString text) {
                             var found = TitleFor(text.Value);
                             if (found != null) {
+                                source = $"título {text.Value} ({action.GetType().Name}.{field.Name} en " +
+                                         $"{fsm.gameObject.name}/{fsm.FsmName}:{state.Name})";
                                 return found;
                             }
                         }
@@ -329,13 +344,16 @@ internal sealed class BossBar {
             .Split(new[] { ' ', '_', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
         for (var length = words.Length; length > 0; length--) {
             for (var start = 0; start + length <= words.Length; start++) {
-                var found = TitleFor(string.Join("_", words, start, length));
+                var key = string.Join("_", words, start, length);
+                var found = TitleFor(key);
                 if (found != null) {
+                    source = $"título {key} (nombre del objeto)";
                     return found;
                 }
             }
         }
 
+        source = null;
         return null;
     }
 
@@ -367,7 +385,7 @@ internal sealed class BossBar {
                 var health = tracked.Health;
                 var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : null;
                 var path = health.transform.parent != null ? $"{health.transform.parent.name}/{health.name}" : health.name;
-                text.Append($"{tracked.Name} {health.hp}/{tracked.MaxHealth} [{path} id={health.GetInstanceID()} " +
+                text.Append($"{tracked.Name} ({tracked.NameSource}) {health.hp}/{tracked.MaxHealth} [{path} id={health.GetInstanceID()} " +
                             $"activo={health.gameObject.activeInHierarchy} muerto={health.isDead} " +
                             $"visible={(camera != null && OnScreen(camera, tracked))} " +
                             $"pos=({health.transform.position.x:0.0},{health.transform.position.y:0.0})]; ");

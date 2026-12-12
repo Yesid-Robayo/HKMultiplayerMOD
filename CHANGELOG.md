@@ -9,6 +9,20 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.56.0 (not released yet)
+
+_The latest available version is 0.55.0._
+
+- **Fixed: Durandoos walking backwards and stuck in place.** In Greenpath, a Durandoo that passed from one player's game
+  to the other's right as it turned around kept walking the wrong way, facing backwards, until it walked into the rock
+  and stayed there walking on the spot. Now it keeps the direction it was facing, and turns at walls and other enemies
+  as usual. The same applies to other enemies that turn around as they walk.
+- **Fixed: the Vengefly King's health bar was called "Colosseum of Fools".** In Greenpath (the fight where Zote is
+  rescued) the bar now shows his name.
+- **Fixed: a partner stuck with the healing effect.** If you left the room while your partner was focusing, the white
+  healing lines could stay over their head when you came back, even while they jumped and ran. Now they go away when
+  the healing ends.
+
 ## 0.55.0
 
 - **Fixed: Grimm's flames stuck after defeating him.** In the Troupe quest the flame counter is shared by the world, and if a flame was counted twice it went past 3: the Grimmchild charm showed its three flames empty, the map showed none and nothing happened in the tent. The host now keeps the counter in line with the flames really collected in the current phase, and it also repairs worlds that already got stuck.

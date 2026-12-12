@@ -9,6 +9,21 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.56.0 (sin publicar todavía)
+
+_La última versión disponible es la 0.55.0._
+
+- **Arreglado: Durandoos que andaban de espaldas y se quedaban atascados.** En Sendero Verde, un Durandoo que pasaba
+  de la partida de un jugador a la del otro justo al darse la vuelta seguía andando hacia el lado equivocado, de
+  espaldas, hasta meterse en la roca y quedarse ahí andando en el sitio. Ahora sigue mirando hacia donde iba y se da la
+  vuelta en las paredes y ante otros enemigos como siempre. Vale también para otros enemigos que se dan la vuelta al
+  andar.
+- **Arreglado: la barra de vida del Rey Vengamosca decía «Coliseo de los Insensatos».** En Sendero Verde (la pelea en
+  la que se rescata a Zote) ahora la barra muestra su nombre.
+- **Arreglado: el compañero se quedaba con el efecto de curarse.** Si salías de la sala mientras tu compañero se curaba,
+  al volver podían seguir los rayos blancos de curarse sobre su cabeza, aunque saltara y corriera. Ahora se van al
+  terminar de curarse.
+
 ## 0.55.0
 
 - **Arreglado: llamas de Grimm atascadas tras vencerlo.** En la misión de la Compañía el contador de llamas es del mundo y, si una llama se contaba dos veces, pasaba de 3: el amuleto Grimmchild mostraba sus tres llamas vacías, el mapa no mostraba ninguna y en la carpa no pasaba nada. Ahora el anfitrión mantiene el contador igual a las llamas cobradas de verdad en la fase, y también repara los mundos que ya se atascaron.

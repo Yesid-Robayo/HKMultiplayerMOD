@@ -795,6 +795,14 @@ internal sealed class EnemySync {
         /// <summary>Cuánto dañaba al tocarlo.</summary>
         public byte Damage;
 
+        /// <summary>
+        /// Hacia dónde miraba allí (escala x negativa). La marioneta de quien lo toma lo dibuja con retraso: si se dio la
+        /// vuelta justo antes, aquí seguía mirando al lado de antes, y su lógica (que no vuelve a girarlo) lo movía hacia
+        /// donde no miraba, con sus zonas de pared y de enemigos detrás. El Durandoo andaba así de espaldas hasta meterse
+        /// en la roca y se quedaba ahí andando en el sitio.
+        /// </summary>
+        public bool FacingRight;
+
         /// <summary>Si su lógica ya lo había soltado de su padre en la sala (los Mage del Coliseo al despertar).</summary>
         public bool Detached;
     }
@@ -4394,7 +4402,7 @@ internal sealed class EnemySync {
                 : Math.Min(variables.GameObjectVariables.Length, MaxHandoverVars);
             // Lo que va detrás de los textos: objetos (hasta 5 bytes cada uno), física, aspecto, si estaba despierto y su
             // Walker. Un jefe con muchos textos pasaba del tamaño del mensaje y el envío fallaba dentro del cambio de sala
-            var reserve = 1 + objectTotal * 5 + 1 + 13 + 6 + 14 + 8 + 2;
+            var reserve = 1 + objectTotal * 5 + 1 + 13 + 7 + 14 + 8 + 2;
             writer.WriteByte((byte) stringCount);
             for (var v = 0; v < stringCount; v++) {
                 // Uno demasiado largo no va (el otro PC deja el suyo): no son los que eligen lados ni ataques
@@ -4446,6 +4454,7 @@ internal sealed class EnemySync {
             }
 
             writer.WriteByte(look);
+            writer.WriteBool(now.FacingRight);
             // El daño de verdad, no el 0 de la espera (ver Capture): el que lo toma lo dejaba sin dañar para siempre
             writer.WriteByte(enemy.WaitingWake && enemy.Damage != null
                 ? (byte) Mathf.Clamp(enemy.Damage.damageDealt, 0, 255)
@@ -4538,6 +4547,7 @@ internal sealed class EnemySync {
 
         var active = reader.ReadBool();
         var look = reader.ReadByte();
+        var facingRight = reader.ReadBool();
         var damage = reader.ReadByte();
         var detached = reader.ReadBool();
         var awake = reader.ReadBool();
@@ -4570,7 +4580,7 @@ internal sealed class EnemySync {
 
         enemy.Handover[index] = new HandoverFsm {
             State = state, Ints = ints, Floats = floats, Bools = bools, Strings = strings, Objects = objects, HasBody = hasBody, Velocity = velocity, Gravity = gravity,
-            BodyType = bodyType, Simulated = simulated, Active = active, Look = look, Damage = damage, Detached = detached, Waited = waited,
+            BodyType = bodyType, Simulated = simulated, Active = active, Look = look, FacingRight = facingRight, Damage = damage, Detached = detached, Waited = waited,
             Awake = awake, HeldWake = heldWake, Walker = walker, Tag = tag, Trigger = trigger, Vectors = vectors
         };
         if (index == count - 1) {
@@ -4794,20 +4804,32 @@ internal sealed class EnemySync {
             return;
         }
 
-        bool active;
+        bool active, facingRight;
         byte look, damage;
         var data = handover != null ? Array.Find(handover, entry => entry != null) : null;
         if (data != null) {
             active = data.Active;
             look = data.Look;
             damage = data.Damage;
+            facingRight = data.FacingRight;
         } else if (enemy.Buffer.TryGetNewest(out var newest)) {
             // Sin cómo iba (el anterior ya no está o tardó): lo último que se supo de él
             active = newest.Visible;
             look = newest.Extra;
             damage = newest.Damage;
+            facingRight = newest.FacingRight;
         } else {
             return;
+        }
+
+        // Mirando y volteado como allí, no como lo dibujaba con retraso la marioneta (ver HandoverFsm.FacingRight)
+        var scale = enemy.Transform.localScale;
+        var flippedY = (look & FlippedYFlag) != 0;
+        if ((scale.x < 0f) != facingRight || (scale.y < 0f) != flippedY) {
+            Log.Info($"{enemy.Root.name}: al retomarlo mira {(facingRight ? "a la derecha" : "a la izquierda")} como en el otro PC");
+            scale.x = facingRight ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);
+            scale.y = flippedY ? -Mathf.Abs(scale.y) : Mathf.Abs(scale.y);
+            enemy.Transform.localScale = scale;
         }
 
         if (enemy.Root.activeSelf != active) {
@@ -5017,15 +5039,16 @@ internal sealed class EnemySync {
     }
 
     /// <summary>
-    /// Zonas del enemigo que apuntan si el caballero está dentro (una FSM hija que al entrar y salir pone una variable
-    /// de otra, como el "Hero Saver" de los Mage Blob del Coliseo: no salen mientras el caballero esté donde
-    /// aparecerían). Lo que llega del anterior es su caballero; aquí se pone según si el de este PC está dentro. Si no,
-    /// el Mage Blob heredaba "dentro" del otro PC, aquí nunca llegaba la salida y no salía nunca (la oleada esperaba).
+    /// Zonas del enemigo que apuntan si algo está dentro (una FSM hija que al entrar y salir pone una variable de otra):
+    /// el "Hero Saver" de los Mage Blob del Coliseo (no salen mientras el caballero esté donde aparecerían), o el
+    /// "Wall Range" y el "Enemy Range" del Durandoo (se da la vuelta al llegar a una pared o a otro enemigo). Lo que llega
+    /// del anterior es lo que tocaba allí; aquí se pone según lo que toca la zona en este PC, con el mismo filtro que su
+    /// aviso de entrada. Unity no repite la entrada de un contacto que ya estaba: el Mage Blob heredaba "dentro" del
+    /// otro PC y no salía nunca (la oleada esperaba), y el Durandoo tomado junto a una pared se quedaba sin ella, seguía
+    /// andando contra la roca y se quedaba ahí andando en el sitio.
     /// </summary>
     private static void RefreshZoneFlags(Enemy enemy) {
-        var hero = HeroController.instance;
-        var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
-        if (heroCollider == null || enemy.Fsms == null) {
+        if (enemy.Fsms == null) {
             return;
         }
 
@@ -5036,6 +5059,7 @@ internal sealed class EnemySync {
             }
 
             string enterEvent = null, exitEvent = null;
+            HutongGames.PlayMaker.FsmString enterTag = null;
             foreach (var state in zone.FsmStates) {
                 foreach (var action in state.Actions) {
                     if (action is not HutongGames.PlayMaker.Actions.Trigger2dEvent trigger) {
@@ -5045,8 +5069,9 @@ internal sealed class EnemySync {
                     var name = trigger.sendEvent?.Name;
                     if (trigger.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerExit2D) {
                         exitEvent ??= name;
-                    } else {
-                        enterEvent ??= name;
+                    } else if (enterEvent == null) {
+                        enterEvent = name;
+                        enterTag = trigger.collideTag;
                     }
                 }
             }
@@ -5055,7 +5080,7 @@ internal sealed class EnemySync {
                 continue;
             }
 
-            var inside = collider.enabled && collider.gameObject.activeInHierarchy && collider.IsTouching(heroCollider);
+            var inside = collider.enabled && collider.gameObject.activeInHierarchy && ZoneOccupied(collider, enterTag);
             var wanted = inside ? enterEvent : exitEvent;
             foreach (var state in zone.FsmStates) {
                 foreach (var transition in state.Transitions) {
@@ -5081,6 +5106,33 @@ internal sealed class EnemySync {
                 }
             }
         }
+    }
+
+    private static readonly Collider2D[] ZoneHits = new Collider2D[16];
+
+    /// <summary>
+    /// Si la zona toca ahora algo que le daría su aviso de entrada: lo que choca con su capa (también otras zonas, como en
+    /// el juego), con la etiqueta que pide (`Trigger2dEvent` no mira la capa ni nada más). No cuenta lo que va en el mismo
+    /// cuerpo que ella (el propio enemigo), que tampoco le da avisos.
+    /// </summary>
+    private static bool ZoneOccupied(Collider2D zone, HutongGames.PlayMaker.FsmString tag) {
+        var filter = new ContactFilter2D { useTriggers = true, useLayerMask = true,
+            layerMask = Physics2D.GetLayerCollisionMask(zone.gameObject.layer) };
+        var count = zone.OverlapCollider(filter, ZoneHits);
+        var wanted = tag == null || tag.IsNone || string.IsNullOrEmpty(tag.Value) || tag.Value == "Untagged" ? null : tag.Value;
+        var own = zone.attachedRigidbody;
+        var found = false;
+        for (var i = 0; i < count; i++) {
+            var hit = ZoneHits[i];
+            if (!found && hit != null && hit != zone && (own == null || hit.attachedRigidbody != own) &&
+                (wanted == null || hit.gameObject.tag == wanted)) {
+                found = true;
+            }
+
+            ZoneHits[i] = null;
+        }
+
+        return found;
     }
 
     // =====================================================================================================
