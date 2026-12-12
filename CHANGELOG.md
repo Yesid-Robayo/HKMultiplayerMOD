@@ -17,6 +17,12 @@ release notes.
 - **Fixed: Hoppers frozen in place.** In Kingdom's Edge, a Hopper (and other enemies that wake up when you get close,
   like the flies there) could freeze for good right when you touched or hit it, if your partner had been near it
   before. Now it wakes up and keeps jumping. The same goes for the Gluttonous Husk in the City of Tears houses.
+- **Fixed: the City of Tears lift sank you into the floor.** If your partner rode a lift down onto you (for example
+  after you dashed under it), it pushed you through the floor. Now it bumps into you and goes back up, as in the game,
+  for both players.
+- **Fixed: floors that wouldn't break with Desolate Dive.** In Kingdom's Edge, when both players dove at about the
+  same time, the floor broke for one and stayed whole for the other. Your partner's dive also no longer makes those
+  floors go soft under your feet for a moment.
 
 ## 0.54.0
 

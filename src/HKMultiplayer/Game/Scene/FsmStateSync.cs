@@ -111,6 +111,15 @@ internal sealed class FsmStateSync {
 
     private const string LiftFsm = "Lift Control";
 
+    /// <summary>Lo que manda el ascensor de la Ciudad al bajar sobre el caballero (su detector de debajo): da la vuelta.</summary>
+    private const string BonkEvent = "BONK";
+
+    private const string BonkDetectorName = "Hero Bonk Detector";
+
+    private const string QuakeFloorFsm = "quake_floor";
+    private const string QuakeFloorSolid = "Solid";
+    private const string QuakeFloorTransient = "Transient";
+
     /// <summary>Cartel para desafiar a un jefe (Señores Mantis) y su estado de reposo.</summary>
     private const string ChallengeFsm = "Challenge Start";
 
@@ -351,6 +360,13 @@ internal sealed class FsmStateSync {
         // Ascensores de la ciudad: sus pisos y el piso actual, para no mandarlo nunca fuera de su recorrido
         public RuinsLift Lift;
         public FsmInt CurrentPosition;
+
+        // Ascensores de la ciudad: su detector de debajo, y hasta dónde baja la copia mientras el caballero de este PC está
+        // debajo (ver HoldLiftOverHero)
+        public Collider2D BonkDetector;
+        public bool BonkSearched;
+        public float? BonkHoldY;
+        public float BonkOrderAt = -100f;
 
         // Rejas de batalla y de jefes: cerradas por otro, se dejan cruzar hacia dentro pero no hacia fuera
         public BoxCollider2D Gate;
@@ -888,7 +904,17 @@ internal sealed class FsmStateSync {
             if (item.Positions.Sample(Time.unscaledTimeAsDouble, out var pose)) {
                 var transform = item.Fsm.transform;
                 var position = transform.position;
-                transform.position = new Vector3(pose.X, pose.Y, position.z);
+                var y = pose.Y;
+                if (item.BonkHoldY is { } hold) {
+                    if (LocalHeroUnder(item)) {
+                        y = Mathf.Max(y, hold);
+                    } else {
+                        item.BonkHoldY = null;
+                        Log.Info($"{item.Fsm.gameObject.name}: el caballero de este PC ya no está debajo; sigue al controlador");
+                    }
+                }
+
+                transform.position = new Vector3(pose.X, y, position.z);
             }
         }
 
@@ -2184,6 +2210,15 @@ internal sealed class FsmStateSync {
             return true;
         }
 
+        // El ascensor de la Ciudad que baja sobre el caballero de este PC: su detector de debajo lo nota (BONK) y en el juego
+        // da la vuelta. En una copia se retenía y seguía al controlador, en cuyo PC debajo solo hay un avatar: el ascensor
+        // aplastaba al caballero contra el suelo y lo hundía (issue #35). Aquí se para y le da la vuelta quien lo controla
+        if ((sender == null || sender == fsm) && fsmEvent.Name == BonkEvent && fsm.Name == LiftFsm && !IsController(item) &&
+            LocalHeroUnder(item)) {
+            HoldLiftOverHero(item);
+            return true;
+        }
+
         // Los propios del objeto (llegadas, esperas...): si es una copia, el cambio de estado que pidan se retiene
         if (sender == null || sender == fsm || fsmEvent.Name == "FINISHED") {
             return true;
@@ -2687,6 +2722,10 @@ internal sealed class FsmStateSync {
 
         // La ejecuta este PC, con su caballero encima, y pasa a controlarlo
         TakeControl(item, "orden de quien no va subido");
+        if (name == BonkEvent) {
+            Log.Info($"{item.Fsm.gameObject.name}: baja sobre el caballero de {from.Id}; da la vuelta (en {item.Fsm.ActiveStateName})");
+        }
+
         _executing = true;
         try {
             item.Fsm.SendEvent(name);
@@ -2705,6 +2744,52 @@ internal sealed class FsmStateSync {
         }
 
         return best;
+    }
+
+    /// <summary>Si el caballero de este PC está en el detector de debajo del ascensor (el que lo hace dar la vuelta).</summary>
+    private static bool LocalHeroUnder(Tracked item) {
+        if (!item.BonkSearched) {
+            item.BonkSearched = true;
+            var detector = item.Fsm.transform.Find(BonkDetectorName);
+            item.BonkDetector = detector != null ? detector.GetComponent<Collider2D>() : null;
+        }
+
+        var hero = HeroController.instance;
+        var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
+        if (item.BonkDetector == null || !item.BonkDetector.isActiveAndEnabled || heroCollider == null) {
+            return false;
+        }
+
+        // Solo en x e y: Bounds.Intersects mira también la z, y el caballero no está en la del ascensor
+        var a = item.BonkDetector.bounds;
+        var b = heroCollider.bounds;
+        return a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y;
+    }
+
+    /// <summary>
+    /// La copia del ascensor no baja más mientras el caballero de este PC siga debajo, y se le pide a quien lo controla que
+    /// dé la vuelta como en el juego (BONK). Si allí ya había llegado al piso, se queda encima hasta que el caballero salga.
+    /// </summary>
+    private void HoldLiftOverHero(Tracked item) {
+        var now = Time.unscaledTime;
+        var target = item.Controller != 0 ? item.Controller : _session.OwnerOf(_scene);
+        if (item.BonkHoldY == null) {
+            item.BonkHoldY = item.Fsm.transform.position.y;
+            Log.Info($"{item.Fsm.gameObject.name}: baja sobre el caballero de este PC; se para aquí y se le pide a {target} " +
+                     "que dé la vuelta");
+        }
+
+        if (now - item.BonkOrderAt < 1f || !_session.CanSend || target == 0 || target == _session.LocalId) {
+            return;
+        }
+
+        item.BonkOrderAt = now;
+        var writer = _session.Begin(Order);
+        writer.WriteUShort(_sceneHash);
+        writer.WriteUInt(item.Id);
+        writer.WriteUShort(target);
+        writer.WriteString(BonkEvent);
+        _session.End();
     }
 
     /// <summary>
@@ -3161,13 +3246,20 @@ internal sealed class FsmStateSync {
         } else if (from != null && from == item.RestState) {
             item.LocalChain = true;
             send = true;
-            Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: golpe en este PC ({from} → {state}), se copia la cadena");
+            if (!IsQuakeFloorToggle(item, from, state)) {
+                Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: golpe en este PC ({from} → {state}), se copia la cadena");
+            }
         } else if (item.LocalChain) {
             send = true;
         }
 
         if (state == item.RestState) {
             item.LocalChain = false;
+        }
+
+        // Lo que solo vale para el caballero de este PC no se copia (ver IsQuakeFloorToggle); la rotura que siga, sí
+        if (IsQuakeFloorToggle(item, from, state)) {
+            send = false;
         }
 
         if (!send || _session == null || !_session.CanSend || from == null) {
@@ -3187,7 +3279,8 @@ internal sealed class FsmStateSync {
         var id = reader.ReadUInt();
         var fromState = reader.ReadName(128);
         var state = reader.ReadName(128);
-        if (sceneHash != _sceneHash || !_byId.TryGetValue(id, out var item) || item.Fsm == null) {
+        if (sceneHash != _sceneHash || !_byId.TryGetValue(id, out var item) || item.Fsm == null ||
+            IsQuakeFloorToggle(item, fromState, state)) {
             return;
         }
 
@@ -3235,6 +3328,17 @@ internal sealed class FsmStateSync {
 
         ApplyRemoteState(item, state);
     }
+
+    /// <summary>
+    /// El suelo que se rompe con el picado (quake_floor) se vuelve atravesable (Solid → Transient) con el QUAKE FALL START
+    /// del caballero que cae en picado y sólido otra vez con su QUAKE FALL END: es de cada caballero, no del suelo. Antes se
+    /// copiaba: si el compañero caía en picado en cualquier sitio, aquí todos esos suelos se volvían atravesables y el
+    /// caballero que estaba encima se caía; y si su Transient → Solid llegaba mientras este caía en picado, el suelo volvía a
+    /// ser sólido a mitad del picado y no se rompía (issue #35, Borde del Reino). La rotura sí se copia.
+    /// </summary>
+    private static bool IsQuakeFloorToggle(Tracked item, string from, string to) =>
+        item.Fsm.FsmName == QuakeFloorFsm &&
+        (from == QuakeFloorSolid && to == QuakeFloorTransient || from == QuakeFloorTransient && to == QuakeFloorSolid);
 
     /// <summary>
     /// Si la cadena que llega arranca de un estado de la arena que este PC dejó hace rato (no en el mismo instante, que

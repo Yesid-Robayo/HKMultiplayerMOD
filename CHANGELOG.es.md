@@ -17,6 +17,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: Saltarines quietos.** En el Borde del Reino, un Saltarín (y otros enemigos que despiertan al acercarse,
   como las moscas de allí) podía quedarse congelado para siempre justo al tocarlo o pegarle, si antes había estado cerca
   el compañero. Ahora despierta y sigue saltando. Lo mismo con el Husk Glotón de las casas de la Ciudad de las Lágrimas.
+- **Arreglado: el ascensor de la Ciudad de las Lágrimas te hundía en el suelo.** Si el compañero bajaba en un ascensor
+  encima de ti (por ejemplo, después de meterte debajo con un dash), te empujaba a través del suelo. Ahora choca contigo
+  y vuelve a subir, como en el juego, para los dos.
+- **Arreglado: suelos que no se rompían con el Desolate Dive.** En el Borde del Reino, si los dos caían en picado casi a
+  la vez, el suelo se rompía para uno y seguía entero para el otro. Además, el picado del compañero ya no ablanda un
+  momento esos suelos bajo tus pies.
 
 ## 0.54.0
 
