@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.55.0 (sin publicar todavía)
+## 0.55.0
 
 - **Arreglado: llamas de Grimm atascadas tras vencerlo.** En la misión de la Compañía el contador de llamas es del mundo y, si una llama se contaba dos veces, pasaba de 3: el amuleto Grimmchild mostraba sus tres llamas vacías, el mapa no mostraba ninguna y en la carpa no pasaba nada. Ahora el anfitrión mantiene el contador igual a las llamas cobradas de verdad en la fase, y también repara los mundos que ya se atascaron.
 - **Vida de los jefes 1,75×**: nuevo valor en la opción *Vida de los jefes*, entre 1,5× y 2×.
@@ -31,6 +31,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   reja, o al volver después de morir) no veía el techo ni las paredes donde se habían movido: podía subir a través de un
   techo que para el otro era sólido, y los enemigos que movía su juego lo atravesaban. Además, si había salido y volvía,
   un enemigo de la oleada podía desaparecer para los dos y la oleada no terminaba. Ahora encuentra la arena como está.
+- **Arreglado: los Necios Robustos sobrevivían a los pinchos del suelo** del Coliseo cuando los movía el juego del compañero.
 
 ## 0.54.0
 

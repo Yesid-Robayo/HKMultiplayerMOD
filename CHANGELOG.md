@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.55.0 (not released yet)
+## 0.55.0
 
 - **Fixed: Grimm's flames stuck after defeating him.** In the Troupe quest the flame counter is shared by the world, and if a flame was counted twice it went past 3: the Grimmchild charm showed its three flames empty, the map showed none and nothing happened in the tent. The host now keeps the counter in line with the flames really collected in the current phase, and it also repairs worlds that already got stuck.
 - **1.75× boss health**: new value for the *Boss health* option, between 1.5× and 2×.
@@ -31,6 +31,7 @@ release notes.
   ceiling that was solid for the other player, and the enemies their game moved went through it. Also, if they had left
   and came back, an enemy of the current wave could disappear for both and the wave never ended. Now they find the
   arena as it is.
+- **Fixed: Sturdy Fools surviving the floor spikes** in the Colosseum when your partner's game was moving them.
 
 ## 0.54.0
 
