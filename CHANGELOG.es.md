@@ -17,6 +17,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: Saltarines quietos.** En el Borde del Reino, un Saltarín (y otros enemigos que despiertan al acercarse,
   como las moscas de allí) podía quedarse congelado para siempre justo al tocarlo o pegarle, si antes había estado cerca
   el compañero. Ahora despierta y sigue saltando. Lo mismo con el Husk Glotón de las casas de la Ciudad de las Lágrimas.
+  Los enemigos que esperan tocar el suelo (como el Saltarín gigante a mitad de salto) ya no pueden quedarse parados
+  cuando pasan del juego del compañero al tuyo.
 - **Arreglado: el ascensor de la Ciudad de las Lágrimas te hundía en el suelo.** Si el compañero bajaba en un ascensor
   encima de ti (por ejemplo, después de meterte debajo con un dash), te empujaba a través del suelo. Ahora choca contigo
   y vuelve a subir, como en el juego, para los dos.

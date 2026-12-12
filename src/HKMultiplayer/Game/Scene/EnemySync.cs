@@ -521,6 +521,7 @@ internal sealed class EnemySync {
         public List<EnemyWakeRegion> WakeRegions;
         public float WakeRefiredAt = -100f;
         public bool WakeRefireLogged;
+        public bool BodyWakeLogged;
 
         /// <summary>Desde cuándo retiene su despertar (para el límite de <see cref="RegroupHoldSeconds"/>).</summary>
         public float WaitingSince;
@@ -4750,6 +4751,9 @@ internal sealed class EnemySync {
             enemy.Body.simulated = last.Simulated;
             enemy.Body.gravityScale = last.Gravity;
             enemy.Body.velocity = last.Velocity;
+            // Despierto: un cuerpo dormido no da choques que siguen ("OnCollisionStay2D"), y hay estados que solo salen
+            // con ellos (el salto del Saltarín gigante acaba al tocar el suelo): si se retomaba ya apoyado, no salía nunca
+            enemy.Body.WakeUp();
         }
 
         if (last != null && enemy.Collider != null && enemy.Collider.isTrigger != last.Trigger) {
@@ -4867,6 +4871,37 @@ internal sealed class EnemySync {
         zone.enabled = false;
         zone.enabled = true;
         Log.Info($"{enemy.Root.name}: sigue dormido con el caballero de aquí dentro de su zona de alerta; se le vuelve a avisar");
+    }
+
+    /// <summary>
+    /// Un enemigo de este PC esperando a tocar algo (en el aire de un salto: el Saltarín gigante solo sale de "In Air" con
+    /// el choque contra el suelo o una pared) con su cuerpo dormido: los cuerpos dormidos no dan los choques que siguen y
+    /// se quedaba quieto para siempre. Se despierta; con el siguiente paso de la física llega el choque.
+    /// </summary>
+    private static void WakeLandingBody(Enemy enemy) {
+        var body = enemy.Body;
+        if (enemy.Puppet || body == null || enemy.Health == null || enemy.Health.isDead || enemy.Root == null ||
+            !enemy.Root.activeInHierarchy || body.bodyType != RigidbodyType2D.Dynamic || !body.simulated ||
+            !body.IsSleeping() || enemy.Fsms == null) {
+            return;
+        }
+
+        foreach (var fsm in enemy.Fsms) {
+            var state = fsm != null && fsm.enabled ? fsm.Fsm.ActiveState : null;
+            if (state == null || !Array.Exists(state.Actions, a => a is HutongGames.PlayMaker.Actions.CheckCollisionSide ||
+                                                                 a is HutongGames.PlayMaker.Actions.CheckCollisionSideEnter)) {
+                continue;
+            }
+
+            body.WakeUp();
+            if (!enemy.BodyWakeLogged) {
+                enemy.BodyWakeLogged = true;
+                Log.Info($"{enemy.Root.name}: quieto esperando un choque ({fsm.FsmName}: {state.Name}) con el cuerpo dormido; " +
+                         "se despierta");
+            }
+
+            return;
+        }
     }
 
     /// <summary>
@@ -5229,6 +5264,7 @@ internal sealed class EnemySync {
             NoteDormant(enemy);
             RefireAlertZone(enemy, now);
             RefireWakeRegions(enemy, now, false);
+            WakeLandingBody(enemy);
             if (!enemy.WaitingWake) {
                 continue;
             }
