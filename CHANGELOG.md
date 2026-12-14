@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.57.0 (not released yet)
+## 0.57.0
 
 - **New: "Shared items".** A host setting (under *Game*) so that whatever one player picks up, everyone connected gets
   too: abilities and spells, charms and notches, keys, maps, relics, pale ore, rancid eggs, nail arts and upgrades, and

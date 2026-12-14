@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.57.0 (sin publicar todavía)
+## 0.57.0
 
 - **Nuevo: «Compartir objetos».** Un ajuste del host (en *Partida*) para que lo que recoge un jugador lo reciban
   también todos los conectados: habilidades y hechizos, amuletos y muescas, llaves, mapas, reliquias, mineral pálido,
