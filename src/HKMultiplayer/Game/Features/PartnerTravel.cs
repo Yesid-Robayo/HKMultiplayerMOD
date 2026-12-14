@@ -461,7 +461,8 @@ internal sealed class PartnerTravel {
     }
 
     /// <summary>Sitios junto al compañero (en pasos a un lado); cada número de jugador empieza por uno distinto.</summary>
-    private static readonly float[] Sides = { -1f, 1f, -2f, 2f };
+    // Hasta 8 jugadores (experimental): con siete viajeros a la vez, cada uno tiene su sitio
+    private static readonly float[] Sides = { -1f, 1f, -2f, 2f, -3f, 3f, -4f, 4f };
 
     /// <summary>Si ya hay otro jugador en ese sitio junto al compañero.</summary>
     private static bool Taken(List<Vector3> occupied, Vector3 target, float side) {

@@ -299,8 +299,12 @@ internal sealed class PlayerSync {
     /// <summary>Distancia entre dos caballeros sentados en el mismo banco (cada uno en una mitad).</summary>
     private const float BenchGap = 1.1f;
 
-    /// <summary>Hasta dónde del sitio del banco cuenta un compañero sentado como sentado en este mismo banco.</summary>
-    private const float BenchReach = 2.5f;
+    /// <summary>
+    /// Hasta dónde del sitio del banco cuenta un compañero sentado como sentado en este mismo banco. Con 8 jugadores
+    /// (experimental) los de los extremos quedan a 7 × <see cref="BenchGap"/> / 2 (3,85) del centro: con 2,5 dejaban de
+    /// contar desde 6 y el reparto de sitios cambiaba de un frame a otro.
+    /// </summary>
+    private const float BenchReach = 4.4f;
 
     /// <summary>Dónde sentó el juego a este caballero (el centro del banco), o null si no está sentado.</summary>
     private Vector2? _seat;

@@ -31,8 +31,9 @@ Rick Knight (con su HUD). Hollow Knight es de Team Cherry.</sub>
 
 Un jugador **hostea** un mundo coop y sus compañeros **se unen** por **Steam** (con una invitación o con *Unirse a la
 partida*, sin abrir puertos) o con la dirección del host y el código de la partida:
-comparten el mundo, se ven en tiempo real y pelean juntos contra los mismos enemigos y jefes. Hasta 4 jugadores,
-escrito desde cero sobre la Modding API de Hollow Knight.
+comparten el mundo, se ven en tiempo real y pelean juntos contra los mismos enemigos y jefes. Hasta 4 jugadores
+(de 5 a 8 como opción experimental del host, en *Opciones › Jugadores en tus partidas*), escrito desde cero sobre la
+Modding API de Hollow Knight.
 
 ## Índice
 
@@ -204,7 +205,7 @@ escrito desde cero sobre la Modding API de Hollow Knight.
 - **El botín cae en el mismo sitio** en todos los PCs: el geo de los enemigos, de las rocas y de los cofres.
 - **Viajar juntos** (opción del host): cuando uno viaja en ciervo o a su Portal Onírico, los compañeros que están cerca
   de él van con él. En el ascensor grande entre Cruces y la Ciudad viajan todos los que van dentro.
-- **Bancos compartidos**: hasta 4 jugadores sentados uno al lado del otro en el mismo banco, nunca dentro de la
+- **Bancos compartidos**: todos los jugadores sentados uno al lado del otro en el mismo banco, nunca dentro de la
   pared.
 - **Avisos de versión y actualizar desde el juego**: en el menú principal sale un aviso si hay una versión nueva o si
   el mod se acaba de actualizar (con sus novedades). Con una versión nueva, *Multijugador › Actualizar* baja siempre la
@@ -509,8 +510,8 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | PvP (los jugadores pueden herirse entre ellos en cualquier momento, sin duelo) | Sí · No | No |
 
 La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez
-(1,5× es 2× con tres jugadores y 2,5× con cuatro). Con «Vida extra igual para toda la partida» (por defecto) cuentan todos
-los jugadores, estén donde estén: la vida y el daño de cada golpe son siempre los mismos. Si la apagas, cuentan solo los
+(1,5× es 2× con tres jugadores y 2,5× con cuatro; desde el quinto jugador, cada uno suma la mitad). Con «Vida extra
+igual para toda la partida» (por defecto) cuentan todos los jugadores, estén donde estén: la vida y el daño de cada golpe son siempre los mismos. Si la apagas, cuentan solo los
 compañeros de tu sala. En los dos casos un compañero caído sigue contando: si tumban a uno, el jefe no se vuelve más
 fácil para los que quedan, porque la idea es levantarlo y seguir pegando juntos. Los jefes que se aturden tras unos golpes (Hornet,
 Vasija Rota, Grimm...) necesitan tantas veces más golpes como jugadores haya en la sala, así no se pasan el combate

@@ -39,10 +39,10 @@ internal interface ISteamPlatform : IPeerNetwork, IDisposable {
     ulong Lobby { get; }
 
     /// <summary>
-    /// Crea una sala de hasta 4: solo para amigos (la ven y entran con "Unirse") o privada (solo entra quien recibe una
-    /// invitación). <paramref name="done"/> recibe su id (0 si falló).
+    /// Crea una sala de hasta <paramref name="maxMembers"/>: solo para amigos (la ven y entran con "Unirse") o privada (solo
+    /// entra quien recibe una invitación). <paramref name="done"/> recibe su id (0 si falló).
     /// </summary>
-    void CreateLobby(bool friendsCanJoin, Action<ulong> done);
+    void CreateLobby(bool friendsCanJoin, int maxMembers, Action<ulong> done);
 
     /// <summary>Entra en esa sala. <paramref name="done"/> dice si se pudo, y si no, por qué.</summary>
     void JoinLobby(ulong lobby, Action<LobbyJoinResult> done);

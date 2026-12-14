@@ -61,6 +61,19 @@ public sealed class GlobalSettings {
     public int SteamAccess { get; set; } = SteamAccessFriends;
 
     /// <summary>
+    /// Cuántos jugadores caben en las partidas que hosteas, tú incluido: de <see cref="StablePlayers"/> (por defecto) a
+    /// <see cref="MaxPlayersLimit"/>. Más de <see cref="StablePlayers"/> es experimental: la red, el panel y la dificultad
+    /// están pensados y probados sobre todo para 4.
+    /// </summary>
+    public int MaxPlayers { get; set; } = StablePlayers;
+
+    public const int StablePlayers = 4;
+    public const int MaxPlayersLimit = 8;
+
+    /// <summary>El máximo guardado, dentro de lo permitido (un archivo editado a mano no puede pedir 50).</summary>
+    public int ClampedMaxPlayers => MaxPlayers < StablePlayers ? StablePlayers : MaxPlayers > MaxPlayersLimit ? MaxPlayersLimit : MaxPlayers;
+
+    /// <summary>
     /// Volumen de los sonidos de revivir en este PC, en % del sonido normal del juego (100 = como curarse con Focus): la
     /// carga mientras se revive o te reviven y el sonido al levantarse. Lo elige cada jugador, porque a cada uno le
     /// suena distinto según su equipo y el resto del sonido de la partida.

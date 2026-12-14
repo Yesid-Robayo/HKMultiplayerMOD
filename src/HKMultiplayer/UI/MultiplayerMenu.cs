@@ -274,6 +274,23 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
                 HKMultiplayerMod.Settings.SteamAccess = index;
                 HKMultiplayerMod.SaveSettings();
             });
+        // Cuántos caben en las partidas que hosteas: más de 4 es experimental
+        AddOption(column, Lang.T("Jugadores en tus partidas", "Players in your games"), MaxPlayersLabels(),
+            settings.ClampedMaxPlayers - Settings.GlobalSettings.StablePlayers, index => {
+                HKMultiplayerMod.Settings.MaxPlayers = Settings.GlobalSettings.StablePlayers + index;
+                HKMultiplayerMod.SaveSettings();
+            });
+    }
+
+    /// <summary>«4», «5 (experimental)»… hasta el máximo.</summary>
+    private static string[] MaxPlayersLabels() {
+        var labels = new string[Settings.GlobalSettings.MaxPlayersLimit - Settings.GlobalSettings.StablePlayers + 1];
+        for (var i = 0; i < labels.Length; i++) {
+            var count = Settings.GlobalSettings.StablePlayers + i;
+            labels[i] = i == 0 ? count.ToString() : Lang.F("{0} (experimental)", "{0} (experimental)", count);
+        }
+
+        return labels;
     }
 
     /// <summary>
@@ -541,12 +558,17 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             SetButtonText(_roomShowAddress, _roomAddressVisible ? Lang.T("Ocultar mi IP", "Hide my IP") : Lang.T("Mostrar mi IP", "Show my IP"));
         }
 
-        // Un jugador por línea: su nombre, el ping con el host y si está listo
+        // Su nombre, el ping con el host y si está listo; uno por línea y, con más de cuatro, de dos en dos para que
+        // ocho jugadores no empujen los botones fuera de la pantalla
         var text = new StringBuilder();
+        var perLine = session.Players.Count() > 4 ? 2 : 1;
+        var shown = 0;
         foreach (var player in session.Players.OrderBy(p => p.Id)) {
-            if (text.Length > 0) {
-                text.Append('\n');
+            if (shown > 0) {
+                text.Append(shown % perLine == 0 ? "\n" : "        ");
             }
+
+            shown++;
 
             text.Append(player.Name);
             if (player.IsLocal) {

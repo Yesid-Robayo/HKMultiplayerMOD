@@ -98,7 +98,12 @@ internal sealed class SessionMenu : GameStyledMenu {
     private static bool IsGroupPage(int page) => page >= HealthGroupPage && page <= MatchGroupPage;
 
 
+    /// <summary>Filas de compañeros por página: con más, un botón pasa a los siguientes (no caben más en la pantalla).</summary>
     private const int MaxPartnerRows = 3;
+
+    private int _partnerPage;
+    private int _partnerPages = 1;
+    private MenuButton _pageButton;
 
     /// <summary>Cantidades de geo que se pueden dar (0 = todo).</summary>
     private static readonly int[] GeoAmounts = { 10, 50, 100, 200, 500, 0 };
@@ -507,6 +512,13 @@ internal sealed class SessionMenu : GameStyledMenu {
             _geoIndex = (_geoIndex + 1) % GeoAmounts.Length;
             Refresh();
         });
+        // Con más de tres compañeros: pasa a los siguientes tres (y vuelve al primero tras el último)
+        _pageButton = AddButton(top, string.Empty, () => {
+            _partnerPage = (_partnerPage + 1) % Math.Max(1, _partnerPages);
+            _kickArmed = -1;
+            Refresh();
+        });
+        _pageButton.gameObject.SetActive(false);
         AddSection(page);
         var partners = AddList(page, "Partners");
         for (var i = 0; i < MaxPartnerRows; i++) {
@@ -725,11 +737,13 @@ internal sealed class SessionMenu : GameStyledMenu {
         _invite.gameObject.SetActive(Steam.SteamLink.Platform is { Lobby: not 0 });
         SetButtonText(_showAddress, _addressVisible ? Lang.T("Ocultar mi IP", "Hide my IP") : Lang.T("Mostrar mi IP", "Show my IP"));
 
-        // De dos en dos por línea: con cuatro jugadores, uno por línea, la página no cabía hasta «Volver»
+        // De dos en dos por línea (con cuatro jugadores, uno por línea, la página no cabía hasta «Volver») y, desde siete,
+        // de tres en tres para que nunca pasen de tres líneas
         var text = new StringBuilder();
         var shown = 0;
+        var perLine = session.Players.Count() + TestExtraPlayers > 6 ? 3 : 2;
         foreach (var player in session.Players.OrderBy(p => p.Id)) {
-            AppendPlayerSeparator(text, shown++);
+            AppendPlayerSeparator(text, shown++, perLine);
             text.Append(player.Name);
             if (player.IsLocal) {
                 text.Append(Lang.T(" (tú)", " (you)"));
@@ -739,7 +753,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         }
 
         for (var i = 1; i <= TestExtraPlayers; i++) {
-            AppendPlayerSeparator(text, shown++);
+            AppendPlayerSeparator(text, shown++, perLine);
             text.Append($"Prueba{i}  ·  {20 * i} ms");
         }
 
@@ -836,9 +850,9 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// </summary>
     public static int TestExtraPlayers { get; set; }
 
-    private static void AppendPlayerSeparator(StringBuilder text, int index) {
+    private static void AppendPlayerSeparator(StringBuilder text, int index, int perLine) {
         if (index > 0) {
-            text.Append(index % 2 == 0 ? "\n" : "        ");
+            text.Append(index % perLine == 0 ? "\n" : "        ");
         }
     }
 
@@ -849,10 +863,39 @@ internal sealed class SessionMenu : GameStyledMenu {
         SetButtonText(_amountButton, Lang.F("Geo a dar: {0}", "Geo to give: {0}", GeoLabels[_geoIndex]));
         var party = PartyState.Current;
         var vitals = MultiplayerRunner.Instance.Vitals;
-        var row = 0;
+        // Los compañeros van de tres en tres: se cuentan todos, se limita la página y se muestran los de la suya
+        var total = TestExtraPlayers;
         if (party != null) {
             foreach (var member in party.Members) {
-                if (member.Id == session.LocalId || row >= MaxPartnerRows) {
+                if (member.Id != session.LocalId) {
+                    total++;
+                }
+            }
+        }
+
+        var pages = Math.Max(1, (total + MaxPartnerRows - 1) / MaxPartnerRows);
+        _partnerPages = pages;
+        if (_partnerPage >= pages) {
+            _partnerPage = pages - 1;
+        }
+
+        var first = _partnerPage * MaxPartnerRows;
+        _pageButton.gameObject.SetActive(pages > 1);
+        if (pages > 1) {
+            SetButtonText(_pageButton, Lang.F("Compañeros {0}-{1} de {2}", "Partners {0}-{1} of {2}", first + 1,
+                Math.Min(first + MaxPartnerRows, total), total));
+        }
+
+        var row = 0;
+        var index = 0;
+        if (party != null) {
+            foreach (var member in party.Members) {
+                if (member.Id == session.LocalId) {
+                    continue;
+                }
+
+                // Los de otras páginas no se dibujan
+                if (index++ < first || row >= MaxPartnerRows) {
                     continue;
                 }
 
@@ -897,7 +940,11 @@ internal sealed class SessionMenu : GameStyledMenu {
             }
         }
 
-        for (var fake = 1; fake <= TestExtraPlayers && row < MaxPartnerRows; fake++, row++) {
+        for (var fake = 1; fake <= TestExtraPlayers && row < MaxPartnerRows; fake++) {
+            if (index++ < first) {
+                continue;
+            }
+
             _partnerIds[row] = 0;
             _partnerTexts[row].text = $"Prueba{fake}  ·  5/5 máscaras  ·  33 de alma  ·  Paso del Rey\n" +
                                       $"<size={GearSize}>Aguijón  ·  3 muescas  ·  sin amuletos</size>";
@@ -907,6 +954,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             SetButtonText(_goToButtons[row], $"Ir con Prueba{fake}");
             SetButtonText(_duelButtons[row], Lang.T("Duelo", "Duel"));
             _kickButtons[row].gameObject.SetActive(session.IsHost);
+            row++;
         }
 
         // Con tres compañeros, el título «Ayuda» se quita (sus botones siguen): si no, la página no cabe hasta «Volver».

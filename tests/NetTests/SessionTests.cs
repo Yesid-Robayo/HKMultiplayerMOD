@@ -30,6 +30,8 @@ public static partial class Program {
         Run("Sesión: memoria del reenvío en régimen estable", SessionRelayAllocations);
         Run("Sesión: un mensaje del invitado del tamaño máximo se reenvía y la conexión sigue", SessionRelayMaxSize);
         Run("Sesión: nombre de 24 caracteres chinos", SessionLongUnicodeName);
+        Run("Sesión: por defecto caben 4 y al quinto se le dice que está llena", SessionDefaultFull);
+        Run("Sesión: partida de 8 (experimental), todos se ven y el noveno no entra", SessionEightPlayers);
     }
 
     /// <summary>Un host y varios clientes sobre la red simulada, con lo que recibe cada uno.</summary>
@@ -40,9 +42,9 @@ public static partial class Program {
         public readonly Dictionary<GameSession, Received> Inbox = new();
         private readonly SimulatedTransport _hostTransport;
 
-        public World(string hostScene = "Town") {
+        public World(string hostScene = "Town", int maxPlayers = 4) {
             _hostTransport = Network.Create(1000);
-            Host = GameSession.Host(_hostTransport, "ABCD-EFGH", "Anfitrión", hostScene, Version, _ => { });
+            Host = GameSession.Host(_hostTransport, "ABCD-EFGH", "Anfitrión", hostScene, Version, _ => { }, maxPlayers);
             Watch(Host);
         }
 
@@ -100,6 +102,43 @@ public static partial class Program {
         public readonly List<(ushort From, uint Value)> Everyone = new();
         public readonly List<ushort> Left = new();
         public readonly List<DisconnectReason> Disconnects = new();
+    }
+
+    private static void SessionDefaultFull() {
+        var world = new World();
+        for (var i = 0; i < 3; i++) {
+            world.JoinOrFail($"Jugador{i + 2}", "Town");
+        }
+
+        var fifth = world.Join("Quinto", "Town");
+        Assert(world.Pump(() => world.Inbox[fifth].Disconnects.Contains(DisconnectReason.Full), 10),
+            "al quinto no se le dijo que la partida está llena");
+        Assert(world.Host.Players.Count() == 4, $"el host tiene {world.Host.Players.Count()} jugadores, no 4");
+    }
+
+    private static void SessionEightPlayers() {
+        var world = new World(maxPlayers: 8);
+        var guests = new List<GameSession>();
+        for (var i = 0; i < 7; i++) {
+            guests.Add(world.JoinOrFail($"Jugador{i + 2}", "Town"));
+        }
+
+        Assert(world.Pump(() => world.Host.Players.Count() == 8 && guests.All(g => g.Players.Count() == 8), 10),
+            "no todos ven a los 8 jugadores");
+
+        // Lo que envía el último le llega a los otros siete
+        var last = guests[guests.Count - 1];
+        var writer = last.Begin(EveryoneType);
+        writer.WriteUInt(8);
+        last.End();
+        Assert(world.Pump(() => guests.Take(guests.Count - 1).All(g => world.Inbox[g].Everyone.Any(m => m.From == last.LocalId && m.Value == 8)) &&
+                                world.Inbox[world.Host].Everyone.Any(m => m.From == last.LocalId && m.Value == 8), 10),
+            "el mensaje del octavo no llegó a todos");
+
+        var ninth = world.Join("Noveno", "Town");
+        Assert(world.Pump(() => world.Inbox[ninth].Disconnects.Contains(DisconnectReason.Full), 10),
+            "al noveno no se le dijo que la partida está llena");
+        Assert(world.Host.Players.Count() == 8, $"el host tiene {world.Host.Players.Count()} jugadores, no 8");
     }
 
     private static void SessionRelayMaxSize() {

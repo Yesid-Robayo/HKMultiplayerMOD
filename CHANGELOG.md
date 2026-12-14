@@ -20,6 +20,12 @@ release notes.
   each other to a duel. Each nail or spell hit takes one mask, and whoever drops to zero goes down (or dies, if
   "Revive" is off) as with an enemy. It doesn't count against someone who is down, paused, sitting on a bench, in a
   cutscene, going through a door or reviving someone. It's off by default. The friendly duel stays the same.
+- **New: games of up to 8 players (experimental).** Under *Options › Players in your games* the host picks how many
+  fit, from 4 (as always) to 8. More than 4 is experimental: the network, the menus and the difficulty were designed and
+  tested mostly for 4. With more than 3 partners, the corner panel shrinks so they all fit, the pause menu's *Partners*
+  page goes 3 at a time and the waiting room lists them two per line. From the fifth player on, each one adds half as
+  much extra health to bosses and enemies (otherwise, with 8, a boss could have 22 times its health). On Steam, the game
+  shows as "Co-op (N)", without the "/4".
 - **Fixed: a duel could be lost to a hit the game ignored.** A hit that arrived during the invulnerability after
   another one counted as a defeat even though it took no health. Now it's ignored, as in the game.
 

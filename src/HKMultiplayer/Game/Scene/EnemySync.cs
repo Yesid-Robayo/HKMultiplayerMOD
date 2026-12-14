@@ -3514,8 +3514,8 @@ internal sealed class EnemySync {
         }
 
         enemy.LastHitBy ??= new Dictionary<ushort, float>();
-        // Como mucho los de una sala llena: los que se fueron no se acumulan
-        if (enemy.LastHitBy.Count >= 8 && !enemy.LastHitBy.ContainsKey(player)) {
+        // Como mucho el doble de una sala llena (8 jugadores, más quien vuelve con otro número): los que se fueron no se acumulan
+        if (enemy.LastHitBy.Count >= 16 && !enemy.LastHitBy.ContainsKey(player)) {
             enemy.LastHitBy.Clear();
         }
 

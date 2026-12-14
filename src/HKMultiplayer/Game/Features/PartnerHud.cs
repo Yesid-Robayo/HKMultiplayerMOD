@@ -20,9 +20,19 @@ namespace HKMultiplayer.Game.Features;
 /// Todo se crea al principio; cada frame solo se mueve y se enciende o apaga, y los textos se rehacen solo al cambiar.
 /// </summary>
 internal sealed class PartnerHud {
-    private const int MaxPartners = 3;
+    /// <summary>Compañeros que caben (el máximo de jugadores menos uno mismo).</summary>
+    private const int MaxPartners = Settings.GlobalSettings.MaxPlayersLimit - 1;
+
     private const int MaxMasks = 20;
-    private const int MaxArrows = 6;
+
+    /// <summary>Una flecha por compañero y otra por cuerpo caído.</summary>
+    private const int MaxArrows = 2 * MaxPartners;
+
+    /// <summary>Hasta cuántos compañeros se dibuja cada uno a tamaño normal; con más se usa la disposición compacta.</summary>
+    private const int NormalLayoutMax = 3;
+
+    /// <summary>Escala de cada ranura en la disposición compacta (con 7 ocupan unos 500 px en vez de 830).</summary>
+    private const float CompactScale = 0.6f;
 
     /// <summary>Lo que se ven sus máscaras sobre su cabeza tras cambiarle la vida.</summary>
     private const float OverheadSeconds = 3f;
@@ -92,6 +102,9 @@ internal sealed class PartnerHud {
     private readonly Arrow[] _arrows = new Arrow[MaxArrows];
     private RectTransform _root;
     private bool _visible;
+
+    /// <summary>Disposición compacta activa (más de tres compañeros).</summary>
+    private bool _compact;
     private GameSession _session;
     private PartyState _party;
     private Vitals _vitals;
@@ -212,6 +225,14 @@ internal sealed class PartnerHud {
         SetVisible(true);
         var settings = HostSettings.Current;
         var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : null;
+        var partners = 0;
+        foreach (var member in _party.Members) {
+            if (member.Id != _session.LocalId) {
+                partners++;
+            }
+        }
+
+        ApplyLayout(partners > NormalLayoutMax);
         var slotIndex = 0;
         foreach (var member in _party.Members) {
             if (member.Id == _session.LocalId || slotIndex >= MaxPartners) {
@@ -226,6 +247,24 @@ internal sealed class PartnerHud {
         }
 
         UpdateArrows(scene, settings.ShowArrows, camera);
+    }
+
+    /// <summary>
+    /// Con más de tres compañeros las ranuras se encogen y se acercan para que quepan en la esquina; el panel crece hacia
+    /// la izquierda desde su esquina derecha, así que solo cambian la escala y la separación. Solo se toca al cambiar.
+    /// </summary>
+    private void ApplyLayout(bool compact) {
+        if (compact == _compact) {
+            return;
+        }
+
+        _compact = compact;
+        var scale = compact ? CompactScale : 1f;
+        for (var i = 0; i < MaxPartners; i++) {
+            var panel = _slots[i].Panel;
+            panel.localScale = new Vector3(scale, scale, 1f);
+            panel.anchoredPosition = new Vector2(-Margin.x, -Margin.y - i * SlotHeight * scale);
+        }
     }
 
     private void HideSlot(Slot slot) {

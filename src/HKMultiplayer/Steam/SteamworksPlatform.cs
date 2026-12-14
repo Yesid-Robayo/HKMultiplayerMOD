@@ -25,7 +25,6 @@ internal sealed class SteamworksPlatform : ISteamPlatform {
                                   Steamworks.Constants.k_nSteamNetworkingSend_AutoRestartBrokenSession;
 
     private const int Channel = 0;
-    private const int MaxLobbyMembers = 4;
 
     /// <summary>Mensajes que se piden a Steam en cada llamada nativa (evita una transición P/Invoke por paquete).</summary>
     private const int ReceiveBatchSize = 64;
@@ -243,11 +242,11 @@ internal sealed class SteamworksPlatform : ISteamPlatform {
     // Salas
     // =====================================================================================================
 
-    public void CreateLobby(bool friendsCanJoin, Action<ulong> done) {
+    public void CreateLobby(bool friendsCanJoin, int maxMembers, Action<ulong> done) {
         LeaveLobby();
         _onCreated = done;
         var type = friendsCanJoin ? ELobbyType.k_ELobbyTypeFriendsOnly : ELobbyType.k_ELobbyTypePrivate;
-        _lobbyCreated.Set(SteamMatchmaking.CreateLobby(type, MaxLobbyMembers));
+        _lobbyCreated.Set(SteamMatchmaking.CreateLobby(type, Math.Max(2, maxMembers)));
     }
 
     private void OnLobbyCreated(LobbyCreated_t result, bool ioFailure) {

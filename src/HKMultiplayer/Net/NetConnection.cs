@@ -26,9 +26,10 @@ public sealed class NetConnection : ReliableReceiver.ISink {
     /// Mensajes no fiables pendientes de enviar en este tick como mucho, y los bytes que caben (ver _unreliableData). El
     /// host reenvía a cada invitado lo de todos los demás: con 4 jugadores, el triple que con 2, y si el juego se paraba
     /// un momento (cargar una sala) lo de varios ticks llegaba junto y lo que no cabía se perdía sin avisar. Ahora cabe
-    /// el triple que antes (24 KB, de sobra para los 56 paquetes de un tick) y se avisa si aun así se pierde algo.
+    /// el triple que antes (24 KB, de sobra para los 56 paquetes de un tick) y se avisa si aun así se pierde algo. Con
+    /// partidas de hasta 8 (experimental) el host reenvía lo de siete: el doble otra vez (48 KB por conexión).
     /// </summary>
-    private const int MaxUnreliablePerTick = 768;
+    private const int MaxUnreliablePerTick = 1536;
 
     private int _droppedUnreliable;
 
@@ -68,7 +69,7 @@ public sealed class NetConnection : ReliableReceiver.ISink {
     private readonly uint[] _sentSequence = new uint[1024];
 
     // Mensajes no fiables del tick actual (solo hilo de red)
-    private readonly byte[] _unreliableData = new byte[NetConstants.MaxMessageSize * 24];
+    private readonly byte[] _unreliableData = new byte[NetConstants.MaxMessageSize * 48];
     private readonly int[] _unreliableOffset = new int[MaxUnreliablePerTick];
     private readonly int[] _unreliableLength = new int[MaxUnreliablePerTick];
     private int _unreliableCount;

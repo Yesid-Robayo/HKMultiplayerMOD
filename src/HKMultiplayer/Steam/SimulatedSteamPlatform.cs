@@ -98,7 +98,7 @@ internal sealed class SimulatedSteamPlatform : ISteamPlatform {
     // Salas: un archivo por sala con sus datos (clave=valor)
     // =====================================================================================================
 
-    public void CreateLobby(bool friendsCanJoin, Action<ulong> done) {
+    public void CreateLobby(bool friendsCanJoin, int maxMembers, Action<ulong> done) {
         LeaveLobby();
         Lobby = LobbyOf(_index);
         WriteLobby(new Dictionary<string, string> { ["owner"] = LocalId.ToString(), ["private"] = friendsCanJoin ? "0" : "1" });

@@ -21,6 +21,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   momento, sin retarse a un duelo. Cada golpe del aguijón o de un hechizo quita una máscara, y quien se queda a cero cae
   (o muere, si «Revivir» está desactivado) como con un enemigo. No cuenta contra quien está caído, en pausa, sentado en un
   banco, en una cinemática, cruzando una puerta o reviviendo a alguien. Viene desactivado. El duelo amistoso sigue igual.
+- **Nuevo: partidas de hasta 8 jugadores (experimental).** En *Opciones › Jugadores en tus partidas* el host elige
+  cuántos caben, de 4 (como siempre) a 8. Más de 4 es experimental: la red, los menús y la dificultad se pensaron y
+  probaron sobre todo para 4. Con más de 3 compañeros, el panel de la esquina se encoge para que quepan todos, la página
+  *Compañeros* de la pausa se pasa de 3 en 3 y la sala de espera los pone de dos en dos. Desde el quinto jugador, cada
+  uno suma la mitad de vida extra a jefes y enemigos (si no, con 8 un jefe podía tener 22 veces su vida). En Steam, la
+  partida sale como «Coop (N)», sin el «/4».
 - **Arreglado: el duelo podía darse por perdido con un golpe que el juego ignoraba.** Un golpe que llegaba durante la
   invulnerabilidad de después de otro contaba como derrota aunque no quitaba vida. Ahora se ignora, como en el juego.
 

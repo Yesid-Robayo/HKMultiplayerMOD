@@ -31,8 +31,8 @@ Knight skin (with its HUD). Hollow Knight belongs to Team Cherry.</sub>
 
 One player **hosts** a coop world and their friends **join** through **Steam** (with an invite or *Join Game*, no
 port forwarding) or with the host's address and the game code: you share the world, see each other in real time and
-fight the same enemies and bosses together. Up to 4 players, written from scratch on top of the Hollow Knight Modding
-API.
+fight the same enemies and bosses together. Up to 4 players (5 to 8 as an experimental option for the host, under
+*Options › Players in your games*), written from scratch on top of the Hollow Knight Modding API.
 
 ## Contents
 
@@ -205,7 +205,7 @@ API.
 - **Loot lands in the same place** on every PC: geo from enemies, geo rocks and chests.
 - **Travel together** (host option): when one player rides the stag or warps to their Dreamgate, partners standing
   near them go along. In the big lift between the Crossroads and the City, everyone inside rides it.
-- **Shared benches**: up to 4 players sit side by side on the same bench, never inside a wall.
+- **Shared benches**: every player sits side by side on the same bench, never inside a wall.
 - **Version notices and updating from the game**: the main menu tells you when a new version is out or when the mod
   was just updated (with what's new). With a new version, *Multiplayer › Update* always fetches the latest one, only the
   files that changed (the mod's and the Modding API's), from GitHub's releases; it checks the signature and each file's
@@ -506,8 +506,8 @@ travel and game.
 | PvP (players can hurt each other at any time, without a duel) | Yes · No | No |
 
 The boss and enemy health is the extra health with one partner: each additional partner adds the same again (1.5× is
-2× with three players and 2.5× with four). With "Same extra health for the whole party" (the default) every player counts,
-wherever they are: health and the damage of each hit always stay the same. If you turn it off, only the partners in your
+2× with three players and 2.5× with four; from the fifth player on, each one adds half as much). With "Same extra
+health for the whole party" (the default) every player counts, wherever they are: health and the damage of each hit always stay the same. If you turn it off, only the partners in your
 room count. Either way a downed partner still counts: if one of you goes down, the boss doesn't get easier for the
 others, because the idea is to revive them and keep hitting together. Bosses that get stunned after a number of hits (Hornet,
 Broken Vessel, Grimm...) need as many times more hits as there are players in the room, so they don't spend the fight

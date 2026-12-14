@@ -589,12 +589,16 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
 
         var code = roomCode != null ? RoomCode.Normalize(roomCode) : RoomCode.Generate();
+        var maxPlayers = HKMultiplayerMod.Settings.ClampedMaxPlayers;
         Session = GameSession.Host(WithTestNetwork(transport), code, SanitizeName(name), CurrentScene(), HKMultiplayerMod.Version,
-            Log.Info, threaded: true);
+            Log.Info, maxPlayers, threaded: true);
+        Log.Info(maxPlayers > Settings.GlobalSettings.StablePlayers
+            ? $"Partida para {maxPlayers} jugadores (experimental: más de {Settings.GlobalSettings.StablePlayers})"
+            : $"Partida para {maxPlayers} jugadores");
         Wire(Session);
         _announceCode = true;
         if (steam != null) {
-            OpenSteamLobby(steam, code, name, access == Settings.GlobalSettings.SteamAccessFriends);
+            OpenSteamLobby(steam, code, name, access == Settings.GlobalSettings.SteamAccessFriends, maxPlayers);
         }
 
         // El estado se ve en el menú y va al log: sin el código, que tiene su propio campo oculto
@@ -608,9 +612,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// Sala de Steam solo para amigos con los datos para entrar: los amigos ven "Unirse" en Steam y la partida en el menú
     /// Multijugador, y el host puede invitarlos desde la pausa.
     /// </summary>
-    private void OpenSteamLobby(ISteamPlatform steam, string code, string name, bool friendsCanJoin) {
+    private void OpenSteamLobby(ISteamPlatform steam, string code, string name, bool friendsCanJoin, int maxPlayers) {
         var session = Session;
-        steam.CreateLobby(friendsCanJoin, lobby => {
+        steam.CreateLobby(friendsCanJoin, maxPlayers, lobby => {
             if (lobby == 0) {
                 return;
             }
