@@ -483,5 +483,14 @@
  "couldn't replace the game files": "ゲームのファイルを置き換えられませんでした",
  "the mod isn't in the folder the installer uses": "MOD がインストーラーの使うフォルダーにありません",
  "unexpected error": "予期しないエラー",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "ゲームのファイルを置き換えることも元に戻すこともできませんでした。ゲームが起動しない場合はインストーラーを使ってください"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "ゲームのファイルを置き換えることも元に戻すこともできませんでした。ゲームが起動しない場合はインストーラーを使ってください",
+ "Partners {0}-{1} of {2}": "仲間 {0}-{1}/{2}",
+ "Players in your games": "あなたのゲームの人数",
+ "PvP (players can hurt each other)": "PvP（プレイヤー同士でダメージ）",
+ "PvP off": "PvP オフ",
+ "PvP on: partners can hurt you": "PvP オン：仲間からダメージを受けます",
+ "Shared items": "アイテム共有",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "{0} 人になりました。5 人以上は実験的です：不具合が起きる可能性があります",
+ "{0} (experimental)": "{0}（実験的）",
+ "{0} picked something up and it's yours too": "{0} が拾ったものがあなたにも入りました"
 }

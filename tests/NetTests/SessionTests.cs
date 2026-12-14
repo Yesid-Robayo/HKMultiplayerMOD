@@ -30,7 +30,7 @@ public static partial class Program {
         Run("Sesión: memoria del reenvío en régimen estable", SessionRelayAllocations);
         Run("Sesión: un mensaje del invitado del tamaño máximo se reenvía y la conexión sigue", SessionRelayMaxSize);
         Run("Sesión: nombre de 24 caracteres chinos", SessionLongUnicodeName);
-        Run("Sesión: por defecto caben 4 y al quinto se le dice que está llena", SessionDefaultFull);
+        Run("Sesión: con tope de 4, al quinto se le dice que está llena", SessionDefaultFull);
         Run("Sesión: partida de 8 (experimental), todos se ven y el noveno no entra", SessionEightPlayers);
     }
 

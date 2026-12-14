@@ -61,11 +61,12 @@ public sealed class GlobalSettings {
     public int SteamAccess { get; set; } = SteamAccessFriends;
 
     /// <summary>
-    /// Cuántos jugadores caben en las partidas que hosteas, tú incluido: de <see cref="StablePlayers"/> (por defecto) a
-    /// <see cref="MaxPlayersLimit"/>. Más de <see cref="StablePlayers"/> es experimental: la red, el panel y la dificultad
-    /// están pensados y probados sobre todo para 4.
+    /// Cuántos jugadores caben en las partidas que hosteas, tú incluido: de <see cref="StablePlayers"/> a
+    /// <see cref="MaxPlayersLimit"/> (por defecto, para que el host no tenga que tocar nada). Más de
+    /// <see cref="StablePlayers"/> es experimental: la red, el panel y la dificultad están pensados y probados sobre todo
+    /// para 4, y al pasar de 4 en la partida sale un aviso.
     /// </summary>
-    public int MaxPlayers { get; set; } = StablePlayers;
+    public int MaxPlayers { get; set; } = MaxPlayersLimit;
 
     public const int StablePlayers = 4;
     public const int MaxPlayersLimit = 8;

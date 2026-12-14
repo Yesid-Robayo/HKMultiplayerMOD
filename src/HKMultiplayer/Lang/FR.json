@@ -483,5 +483,14 @@
  "couldn't replace the game files": "impossible de remplacer les fichiers du jeu",
  "the mod isn't in the folder the installer uses": "le mod n'est pas dans le dossier utilisé par l'installateur",
  "unexpected error": "erreur inattendue",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "impossible de remplacer les fichiers du jeu ni de les remettre ; si le jeu ne démarre pas, utilise l'installateur"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "impossible de remplacer les fichiers du jeu ni de les remettre ; si le jeu ne démarre pas, utilise l'installateur",
+ "Partners {0}-{1} of {2}": "Équipiers {0}-{1} sur {2}",
+ "Players in your games": "Joueurs dans tes parties",
+ "PvP (players can hurt each other)": "JcJ (les joueurs peuvent se blesser)",
+ "PvP off": "JcJ désactivé",
+ "PvP on: partners can hurt you": "JcJ activé : tes équipiers peuvent te blesser",
+ "Shared items": "Objets partagés",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "Vous êtes maintenant {0} joueurs. Plus de 4, c'est expérimental : il peut y avoir des bugs",
+ "{0} (experimental)": "{0} (expérimental)",
+ "{0} picked something up and it's yours too": "{0} a ramassé quelque chose, et tu l'as aussi"
 }

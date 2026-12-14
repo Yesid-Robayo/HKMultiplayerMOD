@@ -31,8 +31,8 @@ Knight skin (with its HUD). Hollow Knight belongs to Team Cherry.</sub>
 
 One player **hosts** a coop world and their friends **join** through **Steam** (with an invite or *Join Game*, no
 port forwarding) or with the host's address and the game code: you share the world, see each other in real time and
-fight the same enemies and bosses together. Up to 4 players (5 to 8 as an experimental option for the host, under
-*Options › Players in your games*), written from scratch on top of the Hollow Knight Modding API.
+fight the same enemies and bosses together. Up to 8 players (more than 4 is experimental; the host can
+lower the limit under *Options › Players in your games*), written from scratch on top of the Hollow Knight Modding API.
 
 ## Contents
 

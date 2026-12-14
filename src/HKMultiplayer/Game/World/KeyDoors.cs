@@ -24,8 +24,9 @@ namespace HKMultiplayer.Game.World;
 /// Elegante y la del Amor se quitan a quien las tenga o las consiga después, como en una partida de un jugador tras
 /// usarlas.</item>
 /// <item>La reja de la Ciudad cae a la espalda de quien entra y deja el camino cerrado para siempre: ahora cae cuando han
-/// pasado todos los que están en la sala, y a la vez en todos. Antes caía con el primero y el que se quedaba fuera no
-/// podía entrar por ahí.</item>
+/// pasado todos los jugadores de la partida, y a la vez en todos. Antes caía con el primero y el que se quedaba fuera no
+/// podía entrar por ahí; y el que no estaba en la sala cuando otro pasaba la encontraba cerrada, con su emblema ya gastado
+/// (reporte de Discord, 0.55.0).</item>
 /// </list>
 /// </summary>
 internal sealed class KeyDoors {
@@ -108,6 +109,9 @@ internal sealed class KeyDoors {
     private int _insideSign;
     private bool _slamSent;
 
+    /// <summary>Si ya se apuntó que la reja sigue abierta esperando a alguien de otra sala (una vez por visita).</summary>
+    private bool _waitLogged;
+
     public void Attach(GameSession session, PlayerSync players) {
         _active = this;
         _session = session;
@@ -136,6 +140,7 @@ internal sealed class KeyDoors {
         _cityGate = null;
         _slamRegion = null;
         _slamSent = false;
+        _waitLogged = false;
     }
 
     /// <summary>
@@ -572,7 +577,10 @@ internal sealed class KeyDoors {
 
     /// <summary>
     /// Mientras la reja está abierta, su zona de cierre (detrás de la reja, ya en la Ciudad) no la cierra con el caballero
-    /// de este PC: la reja cae cuando todos los jugadores de la sala, este incluido, han llegado a esa zona o la han pasado.
+    /// de este PC: la reja cae cuando todos los jugadores de la partida han pasado. Los de la sala, este incluido, han
+    /// llegado a esa zona o más allá; los de otra sala ya están en la Ciudad. Si alguno está en otra parte, la reja sigue
+    /// abierta: al llegar a la sala la encuentra abierta (con el dato de abierta y sin el de cerrada, la reja carga abierta) y
+    /// cae cuando pasa él. Antes solo se miraba a los de la sala, y el que llegaba después se quedaba fuera para siempre.
     /// El primer PC que lo ve la cierra; su dato de cerrada llega a los demás y allí cae también (<see cref="SlamWithOthers"/>).
     /// </summary>
     private void UpdateCityGate() {
@@ -582,7 +590,7 @@ internal sealed class KeyDoors {
 
         if (_slamRegion.enabled) {
             _slamRegion.enabled = false;
-            Log.Info("Reja de la Ciudad: abierta; caerá cuando hayan pasado todos los de la sala");
+            Log.Info("Reja de la Ciudad: abierta; caerá cuando hayan pasado todos los jugadores");
         }
 
         var hero = HeroController.instance;
@@ -591,7 +599,21 @@ internal sealed class KeyDoors {
         }
 
         foreach (var player in _session.Players) {
-            if (player.IsLocal || player.Scene != _scene) {
+            if (player.IsLocal) {
+                continue;
+            }
+
+            if (player.Scene != _scene) {
+                // En otra sala: ya pasó si está en la Ciudad. Si no (aún no llegó, o está cambiando de sala), se le espera
+                if (!InCity(player.Scene)) {
+                    if (!_waitLogged) {
+                        _waitLogged = true;
+                        Log.Info($"Reja de la Ciudad: {player.Name} no ha pasado (está en {player.Scene}); sigue abierta");
+                    }
+
+                    return;
+                }
+
                 continue;
             }
 
@@ -601,9 +623,12 @@ internal sealed class KeyDoors {
         }
 
         _slamSent = true;
-        Log.Info("Reja de la Ciudad: han pasado todos los de la sala; cae");
+        Log.Info("Reja de la Ciudad: han pasado todos los jugadores; cae");
         _cityGate.SendEvent(SlamEvent);
     }
+
+    /// <summary>Si la sala es de la Ciudad de las Lágrimas (todas empiezan por «Ruins»: calles, casas, ascensores, baños).</summary>
+    private static bool InCity(string scene) => !string.IsNullOrEmpty(scene) && scene.StartsWith("Ruins", StringComparison.Ordinal);
 
     /// <summary>Si esa posición ya está en la zona de cierre o más allá (del lado de la Ciudad).</summary>
     private bool Passed(float x) => _insideSign == 0 || (x - _slamEdge) * _insideSign >= 0f;

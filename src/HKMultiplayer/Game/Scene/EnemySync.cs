@@ -448,6 +448,14 @@ internal sealed class EnemySync {
         public float WatchSince;
         public Vector2 WatchPosition;
 
+        /// <summary>
+        /// Desde cuándo corre sin acercarse al caballero al que persigue (0: no lo hace) y dónde estaba en la última mirada.
+        /// Ver EndRunawayChase.
+        /// </summary>
+        public float RunawaySince;
+
+        public Vector2 RunawayPosition;
+
         /// <summary>Desde cuándo el caballero de quien lo mueve está tapado por el terreno (0: a la vista).</summary>
         public float HiddenSince;
 
@@ -522,6 +530,15 @@ internal sealed class EnemySync {
         public float WakeRefiredAt = -100f;
         public bool WakeRefireLogged;
         public bool BodyWakeLogged;
+
+        /// <summary>
+        /// Zonas que avisan a su lógica de que entró un caballero, para mirar también a los compañeros (ver
+        /// WakeForPartners); null hasta que se buscan.
+        /// </summary>
+        public List<PartnerZone> PartnerZones;
+
+        public float PartnerZoneCheckAt;
+        public bool PartnerZoneLogged;
 
         /// <summary>Desde cuándo retiene su despertar (para el límite de <see cref="RegroupHoldSeconds"/>).</summary>
         public float WaitingSince;
@@ -1433,6 +1450,7 @@ internal sealed class EnemySync {
 
                 if (enemy.Root != null && !enemy.ReportedDead && !enemy.Puppet) {
                     UnstickBoss(enemy);
+                    EndRunawayChase(enemy);
                     RewakeColosseumMage(enemy);
                 }
             }
@@ -3926,6 +3944,123 @@ internal sealed class EnemySync {
         fsm.SendEvent(exit.EventName);
     }
 
+    /// <summary>Carrera que acaba al llegar cerca de un objetivo: el evento con el que sale y la variable del objetivo.</summary>
+    private sealed class ChaseExit {
+        public HutongGames.PlayMaker.FsmGameObject Target;
+        public HutongGames.PlayMaker.Actions.SetVelocity2d Velocity;
+        public string ExitEvent;
+    }
+
+    private static readonly Dictionary<HutongGames.PlayMaker.FsmState, ChaseExit> ChaseCache = new();
+
+    /// <summary>
+    /// Un enemigo que mueve este PC corre hacia donde mira hasta quedar cerca de su caballero (la carrera del Falso Caballero:
+    /// `Run` pone su velocidad en cada frame y solo sale cuando la distancia al caballero baja de 14), pero no se le acerca:
+    /// <list type="bullet">
+    /// <item>el caballero le queda detrás: al cambiar de PC a mitad de la carrera, la dirección la eligió el caballero del
+    /// otro PC y el de aquí puede estar al otro lado;</item>
+    /// <item>o una pared lo frena: el caballero de este PC está al otro lado de la reja (se quedó fuera de la arena).</item>
+    /// </list>
+    /// Así corría contra la reja de la arena, deslizándose en su animación, hasta que lo aturdían (reporte de Discord con 3
+    /// jugadores, 0.55.0). Si sigue así medio segundo, sale como si hubiera llegado, con el mismo evento.
+    /// </summary>
+    private static void EndRunawayChase(Enemy enemy) {
+        // No se mira si está «despierto»: el Falso Caballero no pasa por la espera de los jefes dormidos y no se marca
+        if (enemy.Fsms == null || enemy.Health == null || enemy.Health.isDead) {
+            enemy.RunawaySince = 0f;
+            return;
+        }
+
+        var hero = HeroController.instance;
+        if (hero == null) {
+            return;
+        }
+
+        foreach (var fsm in enemy.Fsms) {
+            var state = fsm != null && fsm.enabled ? fsm.Fsm.ActiveState : null;
+            var chase = state != null ? ChaseOf(state) : null;
+            if (chase == null || chase.Target.Value != hero.gameObject) {
+                continue;
+            }
+
+            Vector2 position = enemy.Transform.position;
+            var dx = hero.transform.position.x - position.x;
+            // La que pide su lógica: contra una pared, la física deja la del cuerpo en 0
+            var vx = chase.Velocity.x != null && !chase.Velocity.x.IsNone ? chase.Velocity.x.Value : chase.Velocity.vector?.Value.x ?? 0f;
+            // Frenado: la velocidad la pone su lógica en cada frame, pero no avanza (contra una pared)
+            var blocked = enemy.RunawaySince > 0f && Mathf.Abs(position.x - enemy.RunawayPosition.x) < 0.1f;
+            var away = Mathf.Sign(vx) != Mathf.Sign(dx);
+            enemy.RunawayPosition = position;
+            if (Mathf.Abs(vx) < 1f) {
+                enemy.RunawaySince = 0f;
+                return;
+            }
+
+            var now = Time.unscaledTime;
+            if (enemy.RunawaySince <= 0f) {
+                // La primera mirada de la carrera: desde aquí se cuenta (y se compara la posición en la siguiente)
+                enemy.RunawaySince = now;
+                return;
+            }
+
+            if (!away && !blocked) {
+                enemy.RunawaySince = now;
+                return;
+            }
+
+            if (now - enemy.RunawaySince < 0.45f) {
+                return;
+            }
+
+            enemy.RunawaySince = 0f;
+            Log.Info($"{enemy.Root.name}/{fsm.FsmName}: en {state.Name} {(away ? "corre alejándose del" : "está frenado sin llegar al")} " +
+                     $"caballero de este PC (velocidad {vx:0.0}, caballero a {dx:0.0}); sale con {chase.ExitEvent} como si hubiera llegado");
+            fsm.SendEvent(chase.ExitEvent);
+            return;
+        }
+
+        enemy.RunawaySince = 0f;
+    }
+
+    /// <summary>
+    /// Si el estado es una carrera hacia un objetivo: pone la velocidad en cada frame, mide en cada frame la distancia a una
+    /// variable de objeto y sale cuando baja de un valor. Null si no lo es.
+    /// </summary>
+    private static ChaseExit ChaseOf(HutongGames.PlayMaker.FsmState state) {
+        if (ChaseCache.TryGetValue(state, out var cached)) {
+            return cached;
+        }
+
+        HutongGames.PlayMaker.Actions.GetDistance distance = null;
+        HutongGames.PlayMaker.Actions.SetVelocity2d velocity = null;
+        foreach (var action in state.Actions) {
+            if (action is HutongGames.PlayMaker.Actions.GetDistance { everyFrame: true } get && action.Enabled) {
+                distance = get;
+            } else if (action is HutongGames.PlayMaker.Actions.SetVelocity2d { everyFrame: true } set && action.Enabled) {
+                velocity = set;
+            }
+        }
+
+        ChaseExit result = null;
+        if (distance != null && velocity != null && distance.target != null && distance.storeResult != null) {
+            foreach (var action in state.Actions) {
+                if (action is HutongGames.PlayMaker.Actions.FloatCompare { everyFrame: true } compare && action.Enabled &&
+                    SameFloat(compare.float1, distance.storeResult) && compare.lessThan != null &&
+                    !string.IsNullOrEmpty(compare.lessThan.Name)) {
+                    result = new ChaseExit { Target = distance.target, Velocity = velocity, ExitEvent = compare.lessThan.Name };
+                    break;
+                }
+            }
+        }
+
+        ChaseCache[state] = result;
+        return result;
+    }
+
+    /// <summary>Si dos campos de acciones son la misma variable de la FSM (la misma instancia o el mismo nombre).</summary>
+    private static bool SameFloat(HutongGames.PlayMaker.FsmFloat a, HutongGames.PlayMaker.FsmFloat b) =>
+        a != null && b != null && (ReferenceEquals(a, b) || a.UseVariable && b.UseVariable && !string.IsNullOrEmpty(a.Name) && a.Name == b.Name);
+
     /// <summary>Si el estado solo sale al llegar a un sitio: mira su posición y la compara en cada frame, sin esperas.</summary>
     private static bool WaitsForPosition(HutongGames.PlayMaker.FsmState state) {
         if (PositionWaitCache.TryGetValue(state, out var cached)) {
@@ -5022,6 +5157,134 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>Una zona que avisa a una lógica del enemigo con un evento cuando entra un caballero.</summary>
+    private sealed class PartnerZone {
+        public Collider2D Collider;
+        public PlayMakerFSM Target;
+        public string EnterEvent;
+    }
+
+    /// <summary>
+    /// El PC que mueve un enemigo solo oye a su propio caballero en las zonas que lo despiertan: a los demás no los tiene,
+    /// solo dibuja sus avatares. La Madre Gruz solo deja de ser invencible (`Invincible` → HERO ENTER → `Sleep`) cuando entra
+    /// un caballero en su «Battle Range»: si la movía un jugador que no estaba dentro, o que ya estaba dentro al pasarle el
+    /// enemigo (Unity no repite la entrada de un contacto que ya había), los golpes y pogos de los que sí estaban dentro no le
+    /// hacían nada, y dormida tapaba el paso (reporte de Discord con 3 jugadores, 0.55.0). Aquí, si la lógica espera ese
+    /// evento y hay un caballero dentro de la zona (el de este PC o el avatar de un compañero de pie), se le da.
+    /// </summary>
+    private void WakeForPartners(Enemy enemy, float now) {
+        if (enemy.Puppet || enemy.Root == null || enemy.Health == null || enemy.Health.isDead || enemy.Fsms == null ||
+            now < enemy.PartnerZoneCheckAt) {
+            return;
+        }
+
+        enemy.PartnerZoneCheckAt = now + 1f;
+        enemy.PartnerZones ??= FindPartnerZones(enemy);
+        foreach (var zone in enemy.PartnerZones) {
+            if (zone.Collider == null || !zone.Collider.enabled || !zone.Collider.gameObject.activeInHierarchy ||
+                zone.Target == null || !zone.Target.enabled || zone.Target.Fsm.ActiveState is not { } state ||
+                !Array.Exists(state.Transitions, transition => transition.EventName == zone.EnterEvent)) {
+                continue;
+            }
+
+            var who = KnightInside(zone.Collider);
+            if (who == null) {
+                continue;
+            }
+
+            if (!enemy.PartnerZoneLogged) {
+                enemy.PartnerZoneLogged = true;
+                Log.Info($"{enemy.Root.name}/{zone.Target.FsmName}: en {state.Name} con {who} dentro de " +
+                         $"{zone.Collider.name}; se le da {zone.EnterEvent}");
+            }
+
+            zone.Target.SendEvent(zone.EnterEvent);
+        }
+    }
+
+    /// <summary>Quién está dentro de la zona: el caballero de este PC o un compañero de pie de la sala (null: nadie).</summary>
+    private string KnightInside(Collider2D zone) {
+        var hero = HeroController.instance;
+        if (hero != null && TouchesKnight(zone, hero.transform.position)) {
+            return "el caballero de este PC";
+        }
+
+        if (_session == null || _players == null) {
+            return null;
+        }
+
+        foreach (var player in _session.Players) {
+            if (player.IsLocal || player.Scene != _scene || Features.PartyState.IsDown(player.Id) ||
+                !_players.TryGetAvatarPosition(player.Id, out var position)) {
+                continue;
+            }
+
+            if (TouchesKnight(zone, position)) {
+                return player.Name;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Si la zona toca a un caballero en esa posición: su centro o sus pies (la caja del caballero cuelga del centro).</summary>
+    private static bool TouchesKnight(Collider2D zone, Vector3 position) =>
+        zone.OverlapPoint(position) || zone.OverlapPoint(position + Vector3.down * 0.6f);
+
+    /// <summary>
+    /// Zonas que avisan a la lógica del enemigo al entrar alguien: las <c>EnemyWakeRegion</c> del juego y las FSM hijas
+    /// con caja que, al entrar algo, envían un evento a otro objeto del enemigo (el «Battle Range» de la Madre Gruz,
+    /// <c>SendTrigger2DEventByName</c>).
+    /// </summary>
+    private List<PartnerZone> FindPartnerZones(Enemy enemy) {
+        var zones = new List<PartnerZone>();
+        enemy.WakeRegions ??= FindWakeRegions(enemy);
+        foreach (var region in enemy.WakeRegions) {
+            var collider = region != null ? region.GetComponent<Collider2D>() : null;
+            if (collider != null && region.fsm != null && !string.IsNullOrEmpty(region.enterEvent)) {
+                zones.Add(new PartnerZone { Collider = collider, Target = region.fsm, EnterEvent = region.enterEvent });
+            }
+        }
+
+        foreach (var fsm in enemy.Fsms) {
+            if (fsm == null || fsm.gameObject == enemy.Root) {
+                continue;
+            }
+
+            var collider = fsm.GetComponent<Collider2D>();
+            if (collider == null || !collider.isTrigger) {
+                continue;
+            }
+
+            foreach (var state in fsm.FsmStates) {
+                foreach (var action in state.Actions) {
+                    if (action is not HutongGames.PlayMaker.Actions.SendTrigger2DEventByName send ||
+                        send.trigger != PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D || send.sendEvent == null ||
+                        string.IsNullOrEmpty(send.sendEvent.Value) ||
+                        send.eventTarget?.target != HutongGames.PlayMaker.FsmEventTarget.EventTarget.GameObject) {
+                        continue;
+                    }
+
+                    var target = send.eventTarget.gameObject.OwnerOption == HutongGames.PlayMaker.OwnerDefaultOption.UseOwner
+                        ? fsm.gameObject
+                        : send.eventTarget.gameObject.GameObject.Value;
+                    if (target == null) {
+                        continue;
+                    }
+
+                    foreach (var other in enemy.Fsms) {
+                        if (other != null && other.gameObject == target &&
+                            !zones.Exists(zone => zone.Target == other && zone.Collider == collider)) {
+                            zones.Add(new PartnerZone { Collider = collider, Target = other, EnterEvent = send.sendEvent.Value });
+                        }
+                    }
+                }
+            }
+        }
+
+        return zones;
+    }
+
     private EnemyWakeRegion[] _wakeRegionCache;
 
     /// <summary>Las zonas de despertar de la sala que avisan a la lógica de ese enemigo (la suya o la de un hijo).</summary>
@@ -5316,6 +5579,7 @@ internal sealed class EnemySync {
             NoteDormant(enemy);
             RefireAlertZone(enemy, now);
             RefireWakeRegions(enemy, now, false);
+            WakeForPartners(enemy, now);
             WakeLandingBody(enemy);
             if (!enemy.WaitingWake) {
                 continue;

@@ -31,8 +31,8 @@ Rick Knight (con su HUD). Hollow Knight es de Team Cherry.</sub>
 
 Un jugador **hostea** un mundo coop y sus compañeros **se unen** por **Steam** (con una invitación o con *Unirse a la
 partida*, sin abrir puertos) o con la dirección del host y el código de la partida:
-comparten el mundo, se ven en tiempo real y pelean juntos contra los mismos enemigos y jefes. Hasta 4 jugadores
-(de 5 a 8 como opción experimental del host, en *Opciones › Jugadores en tus partidas*), escrito desde cero sobre la
+comparten el mundo, se ven en tiempo real y pelean juntos contra los mismos enemigos y jefes. Hasta 8 jugadores
+(más de 4 es experimental; el host puede bajar el tope en *Opciones › Jugadores en tus partidas*), escrito desde cero sobre la
 Modding API de Hollow Knight.
 
 ## Índice

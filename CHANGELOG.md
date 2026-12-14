@@ -20,14 +20,26 @@ release notes.
   each other to a duel. Each nail or spell hit takes one mask, and whoever drops to zero goes down (or dies, if
   "Revive" is off) as with an enemy. It doesn't count against someone who is down, paused, sitting on a bench, in a
   cutscene, going through a door or reviving someone. It's off by default. The friendly duel stays the same.
-- **New: games of up to 8 players (experimental).** Under *Options › Players in your games* the host picks how many
-  fit, from 4 (as always) to 8. More than 4 is experimental: the network, the menus and the difficulty were designed and
-  tested mostly for 4. With more than 3 partners, the corner panel shrinks so they all fit, the pause menu's *Partners*
+- **New: games of up to 8 players (experimental).** Up to 8 players now fit without the host having to do anything.
+  More than 4 is experimental: the network, the menus and the difficulty were designed and tested mostly for 4, and
+  when the fifth player joins everyone gets a notice. Anyone who prefers the old limit can lower it under *Options ›
+  Players in your games*. With more than 3 partners, the corner panel shrinks so they all fit, the pause menu's *Partners*
   page goes 3 at a time and the waiting room lists them two per line. From the fifth player on, each one adds half as
   much extra health to bosses and enemies (otherwise, with 8, a boss could have 22 times its health). On Steam, the game
   shows as "Co-op (N)", without the "/4".
 - **Fixed: a duel could be lost to a hit the game ignored.** A hit that arrived during the invulnerability after
   another one counted as a defeat even though it took no health. Now it's ignored, as in the game.
+- **Fixed: the False Knight kept running against the gate.** Mostly with 3 players, he sometimes slid to a wall of the
+  arena and stayed there in his running animation, without attacking, until someone stunned him. It happened when
+  control of the boss changed from one player to another mid-run, or when a player stayed outside the arena. Now he
+  stops running and keeps fighting. A player reported it on Discord.
+- **Fixed: Gruz Mother didn't wake up.** With several players she could stay asleep and invincible: hits and pogos did
+  nothing and she blocked the way through the Forgotten Crossroads. Now she wakes up as soon as any player is next to
+  her and hits her. A player reported it on Discord.
+- **Fixed: the City gate locked out whoever arrived later.** If a player placed the City Crest and went in while their
+  partner was in another room, the gate fell behind them: the partner found it closed, unable to place their crest
+  (already used up) or get in. Now the gate stays open until every player in the game has gone through. A player
+  reported it on Discord.
 
 ## 0.56.0
 

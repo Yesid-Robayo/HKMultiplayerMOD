@@ -483,5 +483,14 @@
  "couldn't replace the game files": "impossibile sostituire i file del gioco",
  "the mod isn't in the folder the installer uses": "la mod non è nella cartella usata dall'installer",
  "unexpected error": "errore imprevisto",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "impossibile sostituire i file del gioco o rimetterli com'erano; se il gioco non parte, usa l'installer"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "impossibile sostituire i file del gioco o rimetterli com'erano; se il gioco non parte, usa l'installer",
+ "Partners {0}-{1} of {2}": "Compagni {0}-{1} di {2}",
+ "Players in your games": "Giocatori nelle tue partite",
+ "PvP (players can hurt each other)": "PvP (i giocatori possono ferirsi a vicenda)",
+ "PvP off": "PvP disattivato",
+ "PvP on: partners can hurt you": "PvP attivo: i compagni possono ferirti",
+ "Shared items": "Oggetti condivisi",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "Ora siete in {0}. Più di 4 è sperimentale: possono esserci errori",
+ "{0} (experimental)": "{0} (sperimentale)",
+ "{0} picked something up and it's yours too": "{0} ha raccolto qualcosa e ora ce l'hai anche tu"
 }

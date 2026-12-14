@@ -483,5 +483,14 @@
  "couldn't replace the game files": "게임 파일을 바꿀 수 없습니다",
  "the mod isn't in the folder the installer uses": "모드가 설치 프로그램이 사용하는 폴더에 없습니다",
  "unexpected error": "예기치 않은 오류",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "게임 파일을 바꾸지도 되돌리지도 못했습니다. 게임이 실행되지 않으면 설치 프로그램을 사용하세요"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "게임 파일을 바꾸지도 되돌리지도 못했습니다. 게임이 실행되지 않으면 설치 프로그램을 사용하세요",
+ "Partners {0}-{1} of {2}": "동료 {0}-{1} / {2}",
+ "Players in your games": "내 게임의 플레이어 수",
+ "PvP (players can hurt each other)": "PvP (플레이어끼리 피해)",
+ "PvP off": "PvP 끔",
+ "PvP on: partners can hurt you": "PvP 켬: 동료가 당신에게 피해를 줄 수 있습니다",
+ "Shared items": "아이템 공유",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "이제 {0}명입니다. 4명 초과는 실험적 기능이라 문제가 생길 수 있습니다",
+ "{0} (experimental)": "{0} (실험적)",
+ "{0} picked something up and it's yours too": "{0}이(가) 주운 것을 당신도 받았습니다"
 }

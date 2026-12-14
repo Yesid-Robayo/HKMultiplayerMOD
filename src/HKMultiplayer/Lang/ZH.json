@@ -483,5 +483,14 @@
  "couldn't replace the game files": "无法替换游戏文件",
  "the mod isn't in the folder the installer uses": "模组不在安装程序使用的文件夹中",
  "unexpected error": "意外错误",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "无法替换游戏文件，也无法还原；如果游戏无法启动，请使用安装程序"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "无法替换游戏文件，也无法还原；如果游戏无法启动，请使用安装程序",
+ "Partners {0}-{1} of {2}": "队友 {0}-{1}/{2}",
+ "Players in your games": "你的游戏人数",
+ "PvP (players can hurt each other)": "PvP（玩家之间可以互相伤害）",
+ "PvP off": "PvP 已关闭",
+ "PvP on: partners can hurt you": "PvP 已开启：队友可以伤害你",
+ "Shared items": "共享物品",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "现在有 {0} 名玩家。超过 4 人属于实验功能：可能会出问题",
+ "{0} (experimental)": "{0}（实验）",
+ "{0} picked something up and it's yours too": "{0} 捡到了东西，你也得到了"
 }

@@ -21,14 +21,25 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   momento, sin retarse a un duelo. Cada golpe del aguijón o de un hechizo quita una máscara, y quien se queda a cero cae
   (o muere, si «Revivir» está desactivado) como con un enemigo. No cuenta contra quien está caído, en pausa, sentado en un
   banco, en una cinemática, cruzando una puerta o reviviendo a alguien. Viene desactivado. El duelo amistoso sigue igual.
-- **Nuevo: partidas de hasta 8 jugadores (experimental).** En *Opciones › Jugadores en tus partidas* el host elige
-  cuántos caben, de 4 (como siempre) a 8. Más de 4 es experimental: la red, los menús y la dificultad se pensaron y
-  probaron sobre todo para 4. Con más de 3 compañeros, el panel de la esquina se encoge para que quepan todos, la página
+- **Nuevo: partidas de hasta 8 jugadores (experimental).** Ahora caben hasta 8 sin que el host tenga que hacer nada.
+  Más de 4 es experimental: la red, los menús y la dificultad se pensaron y probaron sobre todo para 4, y cuando entra
+  el quinto sale un aviso para todos. Quien prefiera el tope de antes lo baja en *Opciones › Jugadores en tus partidas*. Con más de 3 compañeros, el panel de la esquina se encoge para que quepan todos, la página
   *Compañeros* de la pausa se pasa de 3 en 3 y la sala de espera los pone de dos en dos. Desde el quinto jugador, cada
   uno suma la mitad de vida extra a jefes y enemigos (si no, con 8 un jefe podía tener 22 veces su vida). En Steam, la
   partida sale como «Coop (N)», sin el «/4».
 - **Arreglado: el duelo podía darse por perdido con un golpe que el juego ignoraba.** Un golpe que llegaba durante la
   invulnerabilidad de después de otro contaba como derrota aunque no quitaba vida. Ahora se ignora, como en el juego.
+- **Arreglado: el Falso Caballero se quedaba corriendo contra la reja.** Sobre todo con 3 jugadores, a veces se
+  deslizaba hasta una pared de la arena y se quedaba ahí en su animación de correr, sin atacar, hasta que alguien lo
+  aturdía. Pasaba cuando el control del jefe cambiaba de jugador a mitad de la carrera, o cuando un jugador se quedaba
+  fuera de la arena. Ahora deja de correr y sigue peleando. Lo reportó un jugador en Discord.
+- **Arreglado: la Madre Gruz no despertaba.** Con varios jugadores podía quedarse dormida e invencible: los golpes y los
+  pogos no le hacían nada y tapaba el paso por el Cruce Olvidado. Ahora despierta en cuanto cualquier jugador está a su
+  lado y le pega. Lo reportó un jugador en Discord.
+- **Arreglado: la reja de la Ciudad dejaba fuera a quien llegaba después.** Si un jugador ponía el Emblema de la Ciudad y
+  entraba mientras su compañero estaba en otra sala, la reja caía a su espalda: el compañero la encontraba cerrada, sin
+  poder poner su emblema (ya gastado) ni entrar. Ahora la reja sigue abierta hasta que han pasado todos los jugadores de
+  la partida. Lo reportó un jugador en Discord.
 
 ## 0.56.0
 

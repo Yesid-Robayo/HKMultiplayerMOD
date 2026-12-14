@@ -483,5 +483,14 @@
  "couldn't replace the game files": "не удалось заменить файлы игры",
  "the mod isn't in the folder the installer uses": "мод не в той папке, куда его ставит установщик",
  "unexpected error": "непредвиденная ошибка",
- "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "не удалось ни заменить файлы игры, ни вернуть их; если игра не запускается, воспользуйтесь установщиком"
+ "couldn't replace the game files or put them back; if the game doesn't start, use the installer": "не удалось ни заменить файлы игры, ни вернуть их; если игра не запускается, воспользуйтесь установщиком",
+ "Partners {0}-{1} of {2}": "Союзники {0}-{1} из {2}",
+ "Players in your games": "Игроков в ваших играх",
+ "PvP (players can hurt each other)": "PvP (игроки могут ранить друг друга)",
+ "PvP off": "PvP выключен",
+ "PvP on: partners can hurt you": "PvP включён: союзники могут вас ранить",
+ "Shared items": "Общие предметы",
+ "There are {0} players now. More than 4 is experimental: things may go wrong": "Теперь игроков: {0}. Больше 4 — экспериментально: возможны ошибки",
+ "{0} (experimental)": "{0} (экспериментально)",
+ "{0} picked something up and it's yours too": "{0} что-то подобрал, и теперь это есть и у вас"
 }

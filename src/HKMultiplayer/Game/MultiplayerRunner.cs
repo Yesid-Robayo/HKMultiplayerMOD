@@ -1259,10 +1259,21 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
                 OnGuestDisconnected(reason, connected);
             }
         };
+        var experimentalNoticeShown = false;
         session.PlayerJoined += player => {
             Log.Info($"{player.Name} se unió a la partida");
             if (Features.HostSettings.Current.ShowNotices) {
                 Notice.Show(Lang.F("{0} se unió a la partida", "{0} joined the game", player.Name));
+            }
+
+            // Más de 4 es experimental: se avisa a todos una vez por partida, al entrar el quinto (también con los avisos
+            // apagados: es lo único que dice que la partida va más allá de lo probado)
+            var count = session.Players.Count;
+            if (count > Settings.GlobalSettings.StablePlayers && !experimentalNoticeShown) {
+                experimentalNoticeShown = true;
+                Log.Info($"Ya son {count} jugadores: más de {Settings.GlobalSettings.StablePlayers} es experimental");
+                Notice.Show(Lang.F("Ya son {0} jugadores. Más de 4 es experimental: puede haber fallos",
+                    "There are {0} players now. More than 4 is experimental: things may go wrong", count), 6f);
             }
         };
         session.PlayerLeft += player => {
