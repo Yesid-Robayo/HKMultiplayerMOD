@@ -1,10 +1,13 @@
 """Archivos para el botón «Actualizar» del juego (src/HKMultiplayer/Game/Updater.cs), a partir de la carpeta Managed ya
 armada de un paquete.
 
-- Cada archivo del mod (Mods/HKMultiplayer/*.dll|pdb|xml) se publica suelto, con el sistema en el nombre
-  (HKMultiplayer-windows.dll): es lo que cambia en casi todas las versiones.
-- Los de la Modding API (los .dll|pdb|xml sueltos de Managed) van seguidos en uno solo, HKMultiplayer-api-<sistema>.bin,
-  que solo se baja si alguno cambió; el manifiesto dice dónde empieza y cuánto mide cada uno.
+- Los archivos publicados se juntan en dos por sistema, para que la release no lleve una lista larga de archivos sueltos.
+  El botón baja un archivo publicado entero solo si cambió alguno de los que lleva dentro; el manifiesto dice dónde
+  empieza y cuánto mide cada uno:
+  - HKMultiplayer-<sistema>.bin: el mod (Mods/HKMultiplayer/HKMultiplayer.dll|pdb|xml), lo que cambia en casi todas las
+    versiones.
+  - HKMultiplayer-libs-<sistema>.bin: lo que casi nunca cambia: las dependencias del mod (BouncyCastle, en
+    Mods/HKMultiplayer) y la Modding API (los .dll|pdb|xml sueltos de Managed).
 - HKMultiplayer-update-<sistema>.json: el manifiesto, sin firmar (se firma aparte, con la clave que no está en este
   repositorio). Lleva la versión del juego para la que es la Modding API (la del instalador) y su revisión.
 
@@ -68,22 +71,31 @@ def main():
     os.makedirs(out, exist_ok=True)
     assets, files = [], []
 
-    # El mod: un archivo publicado por archivo
+    def pack(blob_name, entries):
+        """Escribe los archivos seguidos en uno publicado y los apunta en el manifiesto con su posición."""
+        blob = bytearray()
+        for path, data in entries:
+            files.append({"path": path, "asset": blob_name, "offset": len(blob), "size": len(data), "sha256": sha256(data)})
+            blob += data
+        with open(os.path.join(out, blob_name), "wb") as f:
+            f.write(blob)
+        assets.append({"name": blob_name, "size": len(blob), "sha256": sha256(bytes(blob))})
+        return len(blob)
+
+    def read(folder, name):
+        with open(os.path.join(folder, name), "rb") as f:
+            return f.read()
+
+    # El mod y sus dependencias
     mod_folder = os.path.join(managed, "Mods", MOD)
     mod_files = files_in(mod_folder)
     if f"{MOD}.dll" not in mod_files:
         fail(f"falta {MOD}.dll en {mod_folder}")
-    for name in mod_files:
-        with open(os.path.join(mod_folder, name), "rb") as f:
-            data = f.read()
-        stem, ext = os.path.splitext(name)
-        asset = f"{stem}-{platform}{ext}"
-        with open(os.path.join(out, asset), "wb") as f:
-            f.write(data)
-        assets.append({"name": asset, "size": len(data), "sha256": sha256(data)})
-        files.append({"path": f"Mods/{MOD}/{name}", "asset": asset, "offset": 0, "size": len(data), "sha256": sha256(data)})
+    own = [name for name in mod_files if os.path.splitext(name)[0] == MOD]
+    deps = [name for name in mod_files if name not in own]
+    mod_size = pack(f"{MOD}-{platform}.bin", [(f"Mods/{MOD}/{name}", read(mod_folder, name)) for name in own])
 
-    # La Modding API: todos seguidos en uno
+    # La Modding API, con las dependencias del mod
     api_files = files_in(managed)
     if "Assembly-CSharp.dll" not in api_files:
         fail(f"falta Assembly-CSharp.dll en {managed}")
@@ -93,16 +105,9 @@ def main():
                   if name.lower().startswith(GAME_PREFIXES) and name not in API_EXCEPTIONS]
     if game_files or len(api_files) > MAX_API_FILES:
         fail(f"{managed} no parece solo la Modding API ({', '.join(game_files[:5]) or f'{len(api_files)} archivos'})")
-    blob_name = f"{MOD}-api-{platform}.bin"
-    blob = bytearray()
-    for name in api_files:
-        with open(os.path.join(managed, name), "rb") as f:
-            data = f.read()
-        files.append({"path": name, "asset": blob_name, "offset": len(blob), "size": len(data), "sha256": sha256(data)})
-        blob += data
-    with open(os.path.join(out, blob_name), "wb") as f:
-        f.write(blob)
-    assets.append({"name": blob_name, "size": len(blob), "sha256": sha256(bytes(blob))})
+    libs_size = pack(f"{MOD}-libs-{platform}.bin",
+                     [(f"Mods/{MOD}/{name}", read(mod_folder, name)) for name in deps] +
+                     [(name, read(managed, name)) for name in api_files])
 
     manifest = {
         "mod": MOD,
@@ -117,8 +122,8 @@ def main():
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.JSONEncoder(indent=2).encode(manifest))
         f.write("\n")
-    print(f"{os.path.basename(path)}: {len(mod_files)} archivos del mod y {len(api_files)} de la Modding API "
-          f"({len(blob) // 1024} KB juntos); falta firmarlo")
+    print(f"{os.path.basename(path)}: el mod ({', '.join(own)}, {mod_size // 1024} KB) y {len(deps)} dependencias con "
+          f"{len(api_files)} archivos de la Modding API ({libs_size // 1024} KB); falta firmarlo")
 
 
 if __name__ == "__main__":
