@@ -107,6 +107,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Entrar juntos en un Panteón desde su puerta del Atrio.</summary>
     public Features.PantheonTogether Pantheons { get; } = new();
 
+    /// <summary>Repetir un jefe ya derrotado con la versión del Salón de los Dioses, juntos.</summary>
+    public Features.BossReplay BossReplay { get; } = new();
+
     /// <summary>El Menderbug sale en todos si sale en uno.</summary>
     public Scene.MenderBugSync MenderBug { get; } = new();
 
@@ -293,6 +296,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Features.BossPresentation.InstallHooks();
         Features.DreamSync.InstallHooks();
         Features.PantheonTogether.InstallHooks();
+        Features.BossReplay.InstallHooks();
         Features.PauseKeepsRunning.Install();
         Scene.DropSeeds.InstallHooks();
         Scene.ScenePaths.InstallHooks();
@@ -508,6 +512,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             DreamThoughts.Update(scene);
             Conversations.Update(scene);
             Features.ForcedTravelLeftovers.Update(scene, Features.PartyState.IsDown(session.LocalId));
+            Features.BossReplay.Update(scene);
             Features.TramWaits.Update(scene);
             DreamGates.Update(scene);
             PartyAbilities.Update();
@@ -1039,6 +1044,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Colosseum.Detach(); }, "Colosseum.Detach");
         Safely(Features.LocalConversation.Clear, "LocalConversation.Clear");
         Safely(() => { Pantheons.Detach(); }, "Pantheons.Detach");
+        Safely(() => { BossReplay.Detach(); }, "BossReplay.Detach");
         Safely(() => { MenderBug.Detach(); }, "MenderBug.Detach");
         Safely(() => { Scene.DropSeeds.Enabled = false; }, "Scene.DropSeeds.Enabled");
         Safely(() => { Scene.ScenePaths.Enabled = false; }, "Scene.ScenePaths.Enabled");
@@ -1202,6 +1208,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         DreamGateTravel.Attach(session);
         Colosseum.Attach(session);
         Pantheons.Attach(session);
+        BossReplay.Attach(session);
         MenderBug.Attach(session);
         Scene.DropSeeds.Enabled = true;
         Scene.ScenePaths.Enabled = true;

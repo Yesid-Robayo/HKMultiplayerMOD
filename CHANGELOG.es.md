@@ -9,6 +9,20 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.58.0 (sin publicar todavía)
+
+_La última versión disponible es la 0.57.0._
+
+- **Nuevo: repetir un jefe.** En la sala original de un jefe que tu grupo ya derrotó (Hornet en Sendero Verde, los
+  Señores Mantis, el Maestro de Almas...), la página *Multijugador* del menú de pausa tiene ahora un botón **Repetir
+  jefe**, y cualquiera puede pulsarlo, también quien entró tarde y no llegó a pelear con ese jefe. Te lleva a la
+  versión del jefe del Salón de los Dioses, en dificultad normal (el nivel Atado), y tus compañeros de la misma sala
+  que estén libres entran contigo, con un aviso. Tu partida no cambia: el jefe sigue derrotado, no da nada ni marca
+  ninguna estatua, y morir dentro no deja sombra ni cuesta geo, como en el Salón de los Dioses. Al acabar (o si
+  mueres) todos vuelven a la sala original por la puerta más cercana. Dentro de la revancha, la pausa tiene un botón
+  **Salir de la revancha** que te devuelve a la sala original solo a ti (de pie, sin morir) mientras los demás siguen
+  peleando. Al volver, el HUD y la pantalla se ven normales. Lo pidió un jugador en Discord.
+
 ## 0.57.0
 
 - **Nuevo: «Compartir objetos».** Un ajuste del host (en *Partida*) para que lo que recoge un jugador lo reciban

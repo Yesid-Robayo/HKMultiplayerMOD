@@ -394,7 +394,6 @@ internal sealed class PantheonTogether {
     /// <c>GG Boss UI</c>: la sala a la que se vuelve, la puerta de la estatua, el nivel completado al ganar y el viaje.
     /// </summary>
     private static void EnterStatue(BossStatue statue, BossScene bossScene, string sceneName, int level, bool dream) {
-        var gm = GameManager.instance;
         var pd = PlayerData.instance;
         StaticVariableList.SetValue("bossSceneToLoad", sceneName);
         BossStatueLoadManager.RecordBossScene(bossScene);
@@ -427,21 +426,30 @@ internal sealed class PantheonTogether {
 
         _statueFromRemote = true;
         try {
-            HeroController.instance.RelinquishControl();
-            CoverWithWhite();
-            ForcedTravelLeftovers.Mark();
-            gm.BeginSceneTransition(new GameManager.SceneLoadInfo {
-                SceneName = sceneName,
-                EntryGateName = EntryGate,
-                EntryDelay = 0f,
-                Visualization = GameManager.SceneLoadVisualizations.GodsAndGlory,
-                PreventCameraFadeOut = true,
-                WaitForSceneTransitionCameraFade = true,
-                AlwaysUnloadUnusedAssets = false
-            });
+            TravelToBossRoom(sceneName);
         } finally {
             _statueFromRemote = false;
         }
+    }
+
+    /// <summary>
+    /// El viaje a la sala de un jefe del Salón de los Dioses, como el de una estatua: el caballero pierde el control, la
+    /// pantalla se cubre de blanco y la sala se carga por la puerta de los sueños. Antes de llamarla, quien la usa deja
+    /// preparado <c>BossSceneController.SetupEvent</c> y la sala y la puerta a las que se vuelve.
+    /// </summary>
+    internal static void TravelToBossRoom(string sceneName) {
+        HeroController.instance.RelinquishControl();
+        CoverWithWhite();
+        ForcedTravelLeftovers.Mark();
+        GameManager.instance.BeginSceneTransition(new GameManager.SceneLoadInfo {
+            SceneName = sceneName,
+            EntryGateName = EntryGate,
+            EntryDelay = 0f,
+            Visualization = GameManager.SceneLoadVisualizations.GodsAndGlory,
+            PreventCameraFadeOut = true,
+            WaitForSceneTransitionCameraFade = true,
+            AlwaysUnloadUnusedAssets = false
+        });
     }
 
     private static readonly System.Reflection.FieldInfo DoorField =

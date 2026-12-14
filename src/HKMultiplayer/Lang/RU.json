@@ -493,5 +493,12 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "Теперь игроков: {0}. Больше 4 — экспериментально: возможны ошибки",
  "{0} (experimental)": "{0} (экспериментально)",
  "{0} picked something up and it's yours too": "{0} что-то подобрал, и теперь это есть и у вас",
- "+{0} more": "+{0} ещё"
+ "+{0} more": "+{0} ещё",
+ "Replay boss": "Повторить босса",
+ "You can't replay the boss right now": "Сейчас нельзя повторить босса",
+ "Leave the rematch": "Выйти из реванша",
+ "You can't leave the rematch right now": "Сейчас нельзя выйти из реванша",
+ "Replay boss: {0}": "Повторить босса: {0}",
+ "{1} started a rematch against {0}": "{1} начинает реванш с боссом {0}",
+ "{0} is replaying {1}": "{0} повторяет бой с боссом {1}"
 }

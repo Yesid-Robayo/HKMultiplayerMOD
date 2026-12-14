@@ -493,5 +493,12 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "{0} 人になりました。5 人以上は実験的です：不具合が起きる可能性があります",
  "{0} (experimental)": "{0}（実験的）",
  "{0} picked something up and it's yours too": "{0} が拾ったものがあなたにも入りました",
- "+{0} more": "+{0}人"
+ "+{0} more": "+{0}人",
+ "Replay boss": "ボスに再挑戦",
+ "You can't replay the boss right now": "今はボスに再挑戦できません",
+ "Leave the rematch": "再挑戦から抜ける",
+ "You can't leave the rematch right now": "今は再挑戦から抜けられません",
+ "Replay boss: {0}": "ボスに再挑戦：{0}",
+ "{1} started a rematch against {0}": "{1} が {0} との再戦を始めました",
+ "{0} is replaying {1}": "{0} が {1} に再挑戦しています"
 }

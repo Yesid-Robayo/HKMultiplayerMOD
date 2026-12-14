@@ -9,6 +9,20 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.58.0 (not released yet)
+
+_The latest available version is 0.57.0._
+
+- **New: replay a boss.** In the original room of a boss your group has already beaten (Hornet in Greenpath, the
+  Mantis Lords, Soul Master...), the pause menu's *Multiplayer* page now has a **Replay boss** button, and anyone can
+  press it, including whoever joined late and never got to fight that boss. It takes you to the Hall of Gods version
+  of the boss, at normal difficulty (the Attuned level), and your partners in the same room who are free join you
+  with a notice. Your game doesn't change: the boss stays defeated, it gives nothing and checks off no statue, and
+  dying inside leaves no shade and costs no geo, as in the Hall of Gods. When it ends (or if you die) everyone goes
+  back to the original room through the nearest door. Inside the rematch the pause menu has a **Leave the rematch**
+  button that sends only you back to the original room (standing, without dying) while the others keep fighting. On
+  return, the HUD and the screen look normal. A player asked for it on Discord.
+
 ## 0.57.0
 
 - **New: "Shared items".** A host setting (under *Game*) so that whatever one player picks up, everyone connected gets

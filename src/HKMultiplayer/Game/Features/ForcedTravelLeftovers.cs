@@ -21,11 +21,34 @@ internal static class ForcedTravelLeftovers {
     /// <summary>Si el viaje no llega en este tiempo, lo apuntado se olvida.</summary>
     private const float Timeout = 40f;
 
+    /// <summary>Lo mismo para la vuelta de una revancha: el jugador puede tardar en levantarse.</summary>
+    private const float ReturnTimeout = 300f;
+
     private static string _origin;
     private static float _markedAt;
     private static bool _heroHidden;
     private static bool _hudOut;
     private static float _controlSince = -1f;
+    private static float _timeout = Timeout;
+
+    /// <summary>
+    /// Llamar justo antes de volver de la sala de un jefe del Salón de los Dioses a una sala normal («Repetir jefe»): la
+    /// sala del jefe saca el HUD al acabar el combate y solo lo devuelve la puerta de la estatua del Salón, que no existe
+    /// en la sala original. El caballero se queda tumbado hasta que el jugador pulsa un botón, así que se espera más.
+    /// </summary>
+    public static void MarkHudReturn() {
+        var gm = GameManager.instance;
+        if (gm == null) {
+            return;
+        }
+
+        _heroHidden = false;
+        _hudOut = true;
+        _origin = gm.sceneName;
+        _markedAt = Time.unscaledTime;
+        _controlSince = -1f;
+        _timeout = ReturnTimeout;
+    }
 
     /// <summary>Llamar justo antes de un cambio de sala que fuerza el mod.</summary>
     public static void Mark() {
@@ -41,6 +64,7 @@ internal static class ForcedTravelLeftovers {
         _origin = _heroHidden || _hudOut ? gm.sceneName : null;
         _markedAt = Time.unscaledTime;
         _controlSince = -1f;
+        _timeout = Timeout;
         if (_origin != null) {
             Log.Info($"Viaje forzado desde {_origin} con el caballero {(_heroHidden ? "oculto" : "visible")} y el HUD " +
                 $"{(_hudOut ? "fuera" : "dentro")}: se revisa al llegar");
@@ -54,7 +78,7 @@ internal static class ForcedTravelLeftovers {
         }
 
         var now = Time.unscaledTime;
-        if (now - _markedAt > Timeout) {
+        if (now - _markedAt > _timeout) {
             _origin = null;
             return;
         }

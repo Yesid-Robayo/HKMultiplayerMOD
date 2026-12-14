@@ -493,5 +493,12 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "이제 {0}명입니다. 4명 초과는 실험적 기능이라 문제가 생길 수 있습니다",
  "{0} (experimental)": "{0} (실험적)",
  "{0} picked something up and it's yours too": "{0}이(가) 주운 것을 당신도 받았습니다",
- "+{0} more": "+{0}명 더"
+ "+{0} more": "+{0}명 더",
+ "Replay boss": "보스 다시 도전",
+ "You can't replay the boss right now": "지금은 보스에 다시 도전할 수 없습니다",
+ "Leave the rematch": "재도전에서 나가기",
+ "You can't leave the rematch right now": "지금은 재도전에서 나갈 수 없습니다",
+ "Replay boss: {0}": "보스 다시 도전: {0}",
+ "{1} started a rematch against {0}": "{1}님이 {0}와(과)의 재도전을 시작했습니다",
+ "{0} is replaying {1}": "{0}님이 {1}에 재도전 중입니다"
 }

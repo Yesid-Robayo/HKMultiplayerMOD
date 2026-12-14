@@ -493,5 +493,12 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "Ora siete in {0}. Più di 4 è sperimentale: possono esserci errori",
  "{0} (experimental)": "{0} (sperimentale)",
  "{0} picked something up and it's yours too": "{0} ha raccolto qualcosa e ora ce l'hai anche tu",
- "+{0} more": "+{0} in più"
+ "+{0} more": "+{0} in più",
+ "Replay boss": "Ripeti il boss",
+ "You can't replay the boss right now": "Non puoi ripetere il boss in questo momento",
+ "Leave the rematch": "Esci dalla rivincita",
+ "You can't leave the rematch right now": "Non puoi uscire dalla rivincita in questo momento",
+ "Replay boss: {0}": "Ripeti il boss: {0}",
+ "{1} started a rematch against {0}": "{1} ha avviato una rivincita contro {0}",
+ "{0} is replaying {1}": "{0} sta ripetendo {1}"
 }

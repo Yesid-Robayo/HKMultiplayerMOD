@@ -493,5 +493,12 @@
  "There are {0} players now. More than 4 is experimental: things may go wrong": "現在有 {0} 名玩家。超過 4 人屬於實驗功能：可能會出問題",
  "{0} (experimental)": "{0}（實驗）",
  "{0} picked something up and it's yours too": "{0} 撿到了東西，你也得到了",
- "+{0} more": "另有 {0} 位"
+ "+{0} more": "另有 {0} 位",
+ "Replay boss": "重打首領",
+ "You can't replay the boss right now": "現在無法重打首領",
+ "Leave the rematch": "退出重打",
+ "You can't leave the rematch right now": "現在無法退出重打",
+ "Replay boss: {0}": "重打首領：{0}",
+ "{1} started a rematch against {0}": "{1} 開始了與 {0} 的再戰",
+ "{0} is replaying {1}": "{0} 正在重打 {1}"
 }

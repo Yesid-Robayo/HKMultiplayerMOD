@@ -122,6 +122,8 @@ internal sealed class SessionMenu : GameStyledMenu {
     private MenuButton _showCode;
     private MenuButton _showAddress;
     private MenuButton _invite;
+    private MenuButton _replayBoss;
+    private MenuButton _leaveRematch;
     private MenuButton _leave;
     private Text _leaveQuestion;
     private Text _leaveDetail;
@@ -306,6 +308,10 @@ internal sealed class SessionMenu : GameStyledMenu {
         // Con Steam: invitar a amigos a la sala de la partida (los invitados también pueden)
         _invite = AddButton(main, Lang.T("Invitar amigos de Steam", "Invite Steam friends"),
             () => Steam.SteamLink.Platform?.OpenInviteDialog());
+        // Solo en la sala original de un jefe ya derrotado (ver BossReplay): lo puede pulsar cualquiera
+        _replayBoss = AddButton(main, Lang.T("Repetir jefe", "Replay boss"), ReplayBoss);
+        // Solo dentro de una revancha: sale solo quien lo pulsa, los demás siguen peleando
+        _leaveRematch = AddButton(main, Lang.T("Salir de la revancha", "Leave the rematch"), LeaveRematch);
         AddSection(main);
         AddText(main, Lang.T("Jugadores", "Players"), HeadingSize, title: true);
         // La lista de jugadores, a la izquierda dentro de su columna: centradas, unas líneas más largas que otras no se
@@ -607,6 +613,28 @@ internal sealed class SessionMenu : GameStyledMenu {
     /// <summary>Ir junto a ese compañero al quitar la pausa (si el host lo permite).</summary>
     private void GoTo(int row) => Resume(MultiplayerRunner.Instance.Travel.Request(_partnerIds[row]));
 
+    /// <summary>Repetir el jefe de esta sala con la versión del Salón de los Dioses (y se vuelve al juego).</summary>
+    private void ReplayBoss() {
+        var error = MultiplayerRunner.Instance.BossReplay.Press();
+        if (error != null) {
+            Notice.Show(error, 4f);
+            return;
+        }
+
+        Resume(null);
+    }
+
+    /// <summary>Salir de la revancha: solo este jugador vuelve a la sala original (y se vuelve al juego).</summary>
+    private void LeaveRematch() {
+        var error = MultiplayerRunner.Instance.BossReplay.Leave();
+        if (error != null) {
+            Notice.Show(error, 4f);
+            return;
+        }
+
+        Resume(null);
+    }
+
     /// <summary>Duelo con ese compañero: retarlo, aceptar su reto o terminarlo (y se vuelve al juego).</summary>
     private void Duel(int row) => Resume(MultiplayerRunner.Instance.Duel.Press(_partnerIds[row]));
 
@@ -735,6 +763,13 @@ internal sealed class SessionMenu : GameStyledMenu {
                     : Lang.T("Tu IP está oculta", "Your IP is hidden");
         _showAddress.gameObject.SetActive(byIp);
         _invite.gameObject.SetActive(Steam.SteamLink.Platform is { Lobby: not 0 });
+        var replayAvailable = MultiplayerRunner.Instance.BossReplay.IsAvailable();
+        _replayBoss.gameObject.SetActive(replayAvailable);
+        if (replayAvailable) {
+            SetButtonText(_replayBoss, MultiplayerRunner.Instance.BossReplay.ReplayLabel());
+        }
+
+        _leaveRematch.gameObject.SetActive(MultiplayerRunner.Instance.BossReplay.CanLeave());
         SetButtonText(_showAddress, _addressVisible ? Lang.T("Ocultar mi IP", "Hide my IP") : Lang.T("Mostrar mi IP", "Show my IP"));
 
         // De dos en dos por línea (con cuatro jugadores, uno por línea, la página no cabía hasta «Volver») y, desde siete,

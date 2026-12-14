@@ -398,6 +398,18 @@ internal sealed class TestDriver : MonoBehaviour {
                 // pantheonstart <puerta>: empieza el Panteón de esa puerta del Atrio como su botón de empezar (avisa a la sala)
                 Log.Info($"{Tag}Panteón: {(runner.Pantheons.TestStart(string.Join(" ", args.Skip(1))) ? "empezado" : "no hay esa puerta")}");
                 break;
+            case "rematch":
+                // rematch: pulsa «Repetir jefe» como el botón de la pausa (si no se puede, el registro dice por qué)
+                Log.Info($"{Tag}repetir jefe: {runner.BossReplay.Press() ?? "empezado"}");
+                break;
+            case "rematchleave":
+                // rematchleave: pulsa «Salir de la revancha» como el botón de la pausa
+                Log.Info($"{Tag}salir de la revancha: {runner.BossReplay.Leave() ?? "empezado"}");
+                break;
+            case "rematchinfo":
+                // rematchinfo: si «Repetir jefe» aplica en esta sala, la fila de la tabla y la puerta de vuelta elegida
+                Log.Info($"{Tag}repetir jefe: {runner.BossReplay.Describe()}");
+                break;
             case "bossseq":
                 // bossseq si|no: hace como si se estuviera dentro de un Panteón (IsInSequence), para ver lo que no
                 // debe pasar entonces; no carga ningún jefe
@@ -1472,6 +1484,20 @@ internal sealed class TestDriver : MonoBehaviour {
                 }
 
                 Log.Info($"{Tag}claves con '{langText}': {langFound}");
+                break;
+            case "statuenames":
+                // statuenames: cada estatua de la sala con su sala de jefe, la clave y la hoja de su nombre y el texto en el idioma actual
+                foreach (var statue in FindObjectsByType<BossStatue>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                    var details = statue.bossDetails;
+                    var nameText = !string.IsNullOrEmpty(details.nameKey) && TeamCherry.Localization.Language.Has(details.nameKey, details.nameSheet)
+                        ? TeamCherry.Localization.Language.Get(details.nameKey, details.nameSheet) : "(no existe)";
+                    Log.Info($"{Tag}estatua {statue.bossScene?.sceneName ?? "-"} | {details.nameSheet} | {details.nameKey} | {nameText}");
+                    var dreamDetails = statue.dreamBossDetails;
+                    var dreamText = !string.IsNullOrEmpty(dreamDetails.nameKey) && TeamCherry.Localization.Language.Has(dreamDetails.nameKey, dreamDetails.nameSheet)
+                        ? TeamCherry.Localization.Language.Get(dreamDetails.nameKey, dreamDetails.nameSheet) : "(no existe)";
+                    Log.Info($"{Tag}estatua {statue.dreamBossScene?.sceneName ?? "-"} | {dreamDetails.nameSheet} | {dreamDetails.nameKey} | {dreamText}");
+                }
+
                 break;
             case "langget":
                 // langget <hoja> <clave>: texto del juego en su idioma (p. ej. "Titles FALSE_KNIGHT_MAIN")
