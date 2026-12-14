@@ -16,6 +16,12 @@ release notes.
   mask and vessel fragments. The item also disappears from the other players' room, so nobody collects it twice. Geo
   and essence aren't shared, and whatever is spent (keys, ore) each player spends their own. It's off by default:
   without it, each player collects their own, as always. A player asked for it on Discord.
+- **New: PvP.** Another host setting (under *Game*) so players can hurt each other at any time, without challenging
+  each other to a duel. Each nail or spell hit takes one mask, and whoever drops to zero goes down (or dies, if
+  "Revive" is off) as with an enemy. It doesn't count against someone who is down, paused, sitting on a bench, in a
+  cutscene, going through a door or reviving someone. It's off by default. The friendly duel stays the same.
+- **Fixed: a duel could be lost to a hit the game ignored.** A hit that arrived during the invulnerability after
+  another one counted as a defeat even though it took no health. Now it's ignored, as in the game.
 
 ## 0.56.0
 

@@ -271,6 +271,9 @@ internal sealed class Revive {
     /// <summary>Si el jugador local está caído.</summary>
     public bool IsDowned => _downed;
 
+    /// <summary>Si el jugador local está reviviendo a alguien ahora mismo (con progreso).</summary>
+    public bool IsReviving => _progress > 0f;
+
     /// <summary>Sala y posición del cuerpo propio (solo con sentido estando caído).</summary>
     public string OwnBodyScene => _bodyScene;
 

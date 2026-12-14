@@ -503,6 +503,7 @@ travel and game.
 | Partners on the map without compass | Yes · No | No |
 | Pause stops the game (with No, opening the pause doesn't keep you safe in combat) | Yes · No | No |
 | Shared items (what one player picks up, everyone gets: abilities, charms, keys, mask and vessel fragments… not geo or essence) | Yes · No | No |
+| PvP (players can hurt each other at any time, without a duel) | Yes · No | No |
 
 The boss and enemy health is the extra health with one partner: each additional partner adds the same again (1.5× is
 2× with three players and 2.5× with four). With "Same extra health for the whole party" (the default) every player counts,

@@ -73,8 +73,8 @@ internal sealed class HostSettings {
     /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
     // 7: la vida de los jefes gana 1,75× entre 1,5× y 2× (las posiciones de la lista cambian; se guardan por valor)
-    // 8: «Compartir objetos» al final
-    private const byte FormatVersion = 8;
+    // 8: «Compartir objetos» al final; 9: «PvP» al final
+    private const byte FormatVersion = 9;
 
     private const string FileName = "settings.json";
 
@@ -208,13 +208,21 @@ internal sealed class HostSettings {
     public static readonly HostOption SharedItemsOption = new(27, "sharedItems", "Compartir objetos", "Shared items",
         YesNoValues, YesNo, YesNoEnglish, 1);
 
+    /// <summary>
+    /// Los jugadores pueden herirse entre ellos en cualquier momento, sin duelo (ver <see cref="FriendlyDuel"/>). No por
+    /// defecto: el coop es para jugar juntos, y el duelo amistoso sigue estando aparte.
+    /// </summary>
+    public static readonly HostOption PvpOption = new(28, "pvp", "PvP (daño entre jugadores)", "PvP (players can hurt each other)",
+        YesNoValues, YesNo, YesNoEnglish, 1);
+
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
         BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
         ReviveOption, ReviveSecondsOption, ReviveSoulOption, ReviveMasksOption, ReviveInvulnerableOption, ReviveAtBenchOption,
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
-        RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption
+        RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption,
+        PvpOption
     };
 
     /// <summary>Posición elegida de cada ajuste.</summary>
@@ -292,6 +300,9 @@ internal sealed class HostSettings {
 
     /// <summary>Si lo que recoge uno lo reciben todos.</summary>
     public bool SharedItems => Flag(SharedItemsOption);
+
+    /// <summary>Si los jugadores pueden herirse entre ellos sin duelo.</summary>
+    public bool Pvp => Flag(PvpOption);
 
     /// <summary>Si el mapa (salas visitadas y dibujadas) es del mundo; si no, de cada jugador.</summary>
     public bool SharedMap => Flag(SharedMapOption);

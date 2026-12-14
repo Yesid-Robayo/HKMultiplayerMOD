@@ -17,6 +17,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   de los demás, para que nadie lo cobre dos veces. El geo y la esencia no se comparten, y lo que se gasta (llaves,
   mineral) lo gasta cada uno. Viene desactivado: sin él, cada uno recoge lo suyo, como siempre. Lo pidió un jugador en
   Discord.
+- **Nuevo: PvP.** Otro ajuste del host (en *Partida*) para que los jugadores puedan herirse entre ellos en cualquier
+  momento, sin retarse a un duelo. Cada golpe del aguijón o de un hechizo quita una máscara, y quien se queda a cero cae
+  (o muere, si «Revivir» está desactivado) como con un enemigo. No cuenta contra quien está caído, en pausa, sentado en un
+  banco, en una cinemática, cruzando una puerta o reviviendo a alguien. Viene desactivado. El duelo amistoso sigue igual.
+- **Arreglado: el duelo podía darse por perdido con un golpe que el juego ignoraba.** Un golpe que llegaba durante la
+  invulnerabilidad de después de otro contaba como derrota aunque no quitaba vida. Ahora se ignora, como en el juego.
 
 ## 0.56.0
 

@@ -506,6 +506,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Compañeros en el mapa sin brújula | Sí · No | No |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
 | Compartir objetos (lo que recoge uno lo reciben todos: habilidades, amuletos, llaves, fragmentos de máscara y de vasija… no el geo ni la esencia) | Sí · No | No |
+| PvP (los jugadores pueden herirse entre ellos en cualquier momento, sin duelo) | Sí · No | No |
 
 La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez
 (1,5× es 2× con tres jugadores y 2,5× con cuatro). Con «Vida extra igual para toda la partida» (por defecto) cuentan todos

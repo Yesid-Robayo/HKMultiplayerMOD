@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GlobalEnums;
 using HKMultiplayer.Game.Players;
 using HKMultiplayer.Net;
@@ -23,6 +24,13 @@ namespace HKMultiplayer.Game.Features;
 /// cae por otra cosa o si cualquiera lo termina desde el menú.
 /// </para>
 /// <para>Lo que llega se valida: solo cuenta lo que va dirigido a este jugador y viene de su rival (o de quien lo retó).</para>
+/// <para>
+/// PvP (ajuste del host, desactivado por defecto): con él, todos los compañeros de la sala llevan el blanco y sus golpes
+/// hacen daño de verdad, sin duelo. Se cae y se muere como con un enemigo (con «Revivir», queda caído y lo levantan los
+/// demás). No cuentan los golpes a quien está caído, en pausa, sentado en un banco, en una cinemática, cruzando una puerta
+/// o reviviendo a alguien, ni en las peleas de la Ciudad de los dioses. Con un duelo en marcha, los golpes del rival siguen
+/// siendo del duelo.
+/// </para>
 /// </summary>
 internal sealed class FriendlyDuel {
     /// <summary>Retar, aceptar, rechazar o terminar (jugador → todos, fiable; solo cuenta para el destinatario).</summary>
@@ -62,9 +70,21 @@ internal sealed class FriendlyDuel {
     private float _invitedAt;
     private int _taken;
     private float _apartSince = -1f;
-    private float _lastHitSent;
-    private float _lastHitTaken;
-    private GameObject _target;
+    /// <summary>Blanco en la marioneta de cada compañero que se puede golpear ahora (el rival del duelo o, con PvP, todos).</summary>
+    private readonly Dictionary<ushort, GameObject> _targets = new();
+
+    /// <summary>Último golpe enviado a cada compañero y recibido de cada uno (la espera es por jugador).</summary>
+    private readonly Dictionary<ushort, float> _lastHitSent = new();
+
+    private readonly Dictionary<ushort, float> _lastHitTaken = new();
+
+    /// <summary>Lista reutilizada para recorrer los blancos sin crear listas nuevas cada frame.</summary>
+    private readonly List<ushort> _scratch = new();
+
+    /// <summary>Si el rival del duelo está cerca (su blanco existe por el duelo).</summary>
+    private bool _duelTogether;
+
+    private bool _pvpShown;
 
     /// <summary>Letrero fijo arriba en el centro mientras hay duelo o reto pendiente (se crea al hacer falta).</summary>
     private RectTransform _hud;
@@ -98,6 +118,13 @@ internal sealed class FriendlyDuel {
     public int HitsLanded { get; private set; }
     public int HitsTaken { get; private set; }
 
+    /// <summary>Golpes PvP dados y recibidos en esta partida (diagnóstico).</summary>
+    public int PvpHitsLanded { get; private set; }
+
+    public int PvpHitsTaken { get; private set; }
+
+    private static bool Pvp => HostSettings.Current.Pvp;
+
     public void Attach(GameSession session, PlayerSync players, Revive revive) {
         _session = session;
         _players = players;
@@ -107,6 +134,9 @@ internal sealed class FriendlyDuel {
         session.On(Message, OnMessage);
         session.On(HitMessage, OnHit);
         session.PlayerLeft += OnPlayerLeft;
+        HostSettings.Changed += OnSettingsChanged;
+        _pvpShown = Pvp;
+        PvpHitsLanded = PvpHitsTaken = 0;
     }
 
     public void Detach() {
@@ -116,7 +146,9 @@ internal sealed class FriendlyDuel {
             _session.PlayerLeft -= OnPlayerLeft;
         }
 
+        HostSettings.Changed -= OnSettingsChanged;
         Finish(null);
+        DestroyTargets();
         _session = null;
         _players = null;
         _revive = null;
@@ -130,8 +162,21 @@ internal sealed class FriendlyDuel {
         _opponent = _inviter = _invited = 0;
         _taken = 0;
         _apartSince = -1f;
+        _duelTogether = false;
         HitsLanded = HitsTaken = 0;
-        DestroyTarget();
+    }
+
+    /// <summary>Avisa cuando el host activa o desactiva el PvP.</summary>
+    private void OnSettingsChanged() {
+        if (_session == null || Pvp == _pvpShown) {
+            return;
+        }
+
+        _pvpShown = Pvp;
+        Log.Info($"PvP {(Pvp ? "activado" : "desactivado")} por el host");
+        Notice.Show(Pvp
+            ? Lang.T("PvP activado: los compañeros pueden herirte", "PvP on: partners can hurt you")
+            : Lang.T("PvP desactivado", "PvP off"), 4f);
     }
 
     // =====================================================================================================
@@ -350,44 +395,106 @@ internal sealed class FriendlyDuel {
     private static bool IsHeroAttack(in HitInstance hit) =>
         hit.AttackType is AttackTypes.Nail or AttackTypes.Spell or AttackTypes.NailBeam or AttackTypes.SharpShadow;
 
-    /// <summary>Un ataque del caballero alcanzó el blanco del rival: se le manda el golpe.</summary>
-    internal void LandHit(in HitInstance hit, Vector3 targetPosition) {
-        if (_opponent == 0 || _session == null || !_session.CanSend || hit.DamageDealt <= 0 || !IsHeroAttack(hit)) {
+    /// <summary>Un ataque del caballero alcanzó el blanco de un compañero (el rival del duelo o, con PvP, cualquiera).</summary>
+    internal void LandHit(in HitInstance hit, Vector3 targetPosition, ushort owner) {
+        if (owner == 0 || _session == null || !_session.CanSend || hit.DamageDealt <= 0 || !IsHeroAttack(hit)) {
+            return;
+        }
+
+        var duel = owner == _opponent;
+        if (!duel && !(Pvp && CanHitPartner(owner))) {
             return;
         }
 
         var now = Time.unscaledTime;
-        if (now - _lastHitSent < HitCooldown) {
+        if (_lastHitSent.TryGetValue(owner, out var last) && now - last < HitCooldown) {
             return;
         }
 
-        _lastHitSent = now;
+        _lastHitSent[owner] = now;
         var hero = HeroController.instance;
         // Desde dónde le llega: si el caballero está a su izquierda, el golpe entra por la izquierda y lo empuja a la derecha
         var side = hero != null && hero.transform.position.x < targetPosition.x ? CollisionSide.left : CollisionSide.right;
         var writer = _session.Begin(HitMessage);
-        writer.WriteUShort(_opponent);
+        writer.WriteUShort(owner);
         writer.WriteByte((byte) side);
         _session.End();
-        HitsLanded++;
+        if (duel) {
+            HitsLanded++;
+        } else {
+            PvpHitsLanded++;
+        }
     }
+
+    /// <summary>
+    /// Si el jugador local puede herir ahora a ese compañero con PvP: los dos en pie, en la misma sala y cerca, y el
+    /// compañero visible y jugando (no en pausa, ni caído, ni en una cinemática o un sueño compartido).
+    /// </summary>
+    private bool CanHitPartner(ushort id) {
+        var hero = HeroController.instance;
+        if (hero == null || hero.cState.dead || _revive?.IsDowned == true || BossSceneController.IsBossScene ||
+            !_session.TryGetPlayer(id, out var player) || player.IsLocal) {
+            return false;
+        }
+
+        var scene = MultiplayerRunner.CurrentScene();
+        return scene.Length > 0 && player.Scene == scene && Distance(id) <= MaxDistance &&
+               PartyState.StatusOf(id) == PlayerStatus.Standing && !PartyState.IsPaused(id) &&
+               _players?.AvatarOf(id) is { Visible: true };
+    }
+
+    /// <summary>
+    /// Si este jugador puede recibir ahora un golpe PvP: jugando de verdad. Sentado, en una conversación o una tienda, en
+    /// una cinemática, cruzando una puerta, reapareciendo o reviviendo a alguien no cuenta (no se le puede molestar ahí).
+    /// </summary>
+    private bool CanTakePvpHit(HeroController hero) =>
+        !hero.controlReqlinquished && !hero.cState.transitioning && !hero.cState.hazardRespawning &&
+        GameManager.instance is { } gm && !gm.IsInSceneTransition && !PartyState.IsPaused(_session.LocalId) &&
+        _revive?.IsReviving != true && MultiplayerRunner.Instance?.Cutscenes.Watching != true;
 
     private void OnHit(SessionPlayer from, PacketReader reader) {
         var to = reader.ReadUShort();
         var sideByte = reader.ReadByte();
-        if (from == null || from.IsLocal || _session == null || to != _session.LocalId || from.Id != _opponent) {
+        if (from == null || from.IsLocal || _session == null || to != _session.LocalId) {
+            return;
+        }
+
+        var duel = from.Id == _opponent;
+        if (!duel && !Pvp) {
             return;
         }
 
         var now = Time.unscaledTime;
         var hero = HeroController.instance;
         var pd = PlayerData.instance;
-        if (now - _lastHitTaken < HitCooldown * 0.5f || hero == null || pd == null || hero.cState.dead ||
-            _revive?.IsDowned == true || BossSceneController.IsBossScene) {
+        if (_lastHitTaken.TryGetValue(from.Id, out var last) && now - last < HitCooldown * 0.5f || hero == null ||
+            pd == null || hero.cState.dead || _revive?.IsDowned == true || BossSceneController.IsBossScene) {
             return;
         }
 
-        _lastHitTaken = now;
+        // Quien pega tiene que estar en esta sala y cerca (con margen: su posición llega con algo de retraso). Un golpe que
+        // llegue sin eso viene de otra parte o está manipulado
+        var scene = MultiplayerRunner.CurrentScene();
+        if (scene.Length == 0 || from.Scene != scene || Distance(from.Id) > MaxDistance + 10f) {
+            return;
+        }
+
+        // Invulnerable tras otro golpe: el juego no lo cuenta, y el duelo tampoco debe darlo por perdido
+        if (hero.cState.invulnerable || pd.isInvincible) {
+            return;
+        }
+
+        if (!duel) {
+            if (PartyState.IsDown(from.Id) || !CanTakePvpHit(hero)) {
+                return;
+            }
+
+            _lastHitTaken[from.Id] = now;
+            TakePvpHit(from, hero, pd, sideByte);
+            return;
+        }
+
+        _lastHitTaken[from.Id] = now;
         var side = sideByte == (byte) CollisionSide.left ? CollisionSide.left : CollisionSide.right;
         // Con Corazón frágil o un amuleto de más («sobrecargado») el juego dobla el golpe
         var damage = pd.overcharmed ? 2 : 1;
@@ -416,6 +523,27 @@ internal sealed class FriendlyDuel {
         }
     }
 
+    /// <summary>
+    /// Golpe PvP: daño de verdad, de una máscara (dos sobrecargado) como en el duelo, sin el multiplicador del host. Si deja
+    /// a cero, se cae o se muere como con un enemigo.
+    /// </summary>
+    private void TakePvpHit(SessionPlayer from, HeroController hero, PlayerData pd, byte sideByte) {
+        var side = sideByte == (byte) CollisionSide.left ? CollisionSide.left : CollisionSide.right;
+        var source = _players != null && _players.TryGetAvatarObject(from.Id, out var body) ? body : hero.gameObject;
+        var beforeTotal = pd.health + pd.healthBlue;
+        HitInProgress = true;
+        try {
+            hero.TakeDamage(source, side, 1, 1);
+        } finally {
+            HitInProgress = false;
+        }
+
+        if (pd.health + pd.healthBlue < beforeTotal) {
+            PvpHitsTaken++;
+            Log.Info($"PvP: golpe de {from.Name} ({from.Id}), vida {pd.health + pd.healthBlue}");
+        }
+    }
+
     // =====================================================================================================
     // Cada frame
     // =====================================================================================================
@@ -438,6 +566,12 @@ internal sealed class FriendlyDuel {
             _invited = 0;
         }
 
+        UpdateDuel();
+        UpdateTargets();
+    }
+
+    private void UpdateDuel() {
+        _duelTogether = false;
         if (_opponent == 0) {
             return;
         }
@@ -458,11 +592,10 @@ internal sealed class FriendlyDuel {
         var apart = scene.Length == 0 || player.Scene != scene || Distance(_opponent) > MaxDistance;
         if (!apart) {
             _apartSince = -1f;
-            EnsureTarget();
+            _duelTogether = true;
             return;
         }
 
-        DestroyTarget();
         if (_apartSince < 0f) {
             _apartSince = Time.unscaledTime;
         } else if (Time.unscaledTime - _apartSince > ApartSeconds) {
@@ -543,37 +676,81 @@ internal sealed class FriendlyDuel {
         _hudLine.rectTransform.anchoredPosition = new Vector2(0f, -22f);
     }
 
-    /// <summary>El blanco en la marioneta del rival (se rehace si la marioneta cambió, p. ej. tras cambiar de sala).</summary>
-    private void EnsureTarget() {
-        if (_players == null || !_players.TryGetAvatarObject(_opponent, out var body)) {
-            DestroyTarget();
+    /// <summary>Pone o quita el blanco de cada compañero: el rival del duelo si están juntos y, con PvP, quien se pueda herir.</summary>
+    private void UpdateTargets() {
+        var pvp = Pvp;
+        foreach (var player in _session.Players) {
+            if (player.IsLocal) {
+                continue;
+            }
+
+            var wanted = player.Id == _opponent ? _duelTogether : pvp && CanHitPartner(player.Id);
+            if (wanted) {
+                EnsureTarget(player.Id);
+            } else {
+                DestroyTarget(player.Id);
+            }
+        }
+
+        // Los de jugadores que ya no están
+        _scratch.Clear();
+        foreach (var id in _targets.Keys) {
+            if (!_session.TryGetPlayer(id, out _)) {
+                _scratch.Add(id);
+            }
+        }
+
+        foreach (var id in _scratch) {
+            DestroyTarget(id);
+            _lastHitSent.Remove(id);
+            _lastHitTaken.Remove(id);
+        }
+    }
+
+    /// <summary>El blanco en la marioneta de un compañero (se rehace si la marioneta cambió, p. ej. tras cambiar de sala).</summary>
+    private void EnsureTarget(ushort id) {
+        if (_players == null || !_players.TryGetAvatarObject(id, out var body)) {
+            DestroyTarget(id);
             return;
         }
 
-        if (_target != null && _target.transform.parent == body.transform) {
+        if (_targets.TryGetValue(id, out var existing) && existing != null && existing.transform.parent == body.transform) {
             return;
         }
 
-        DestroyTarget();
-        _target = new GameObject("HKMultiplayer duel target") { layer = EnemyLayer };
-        _target.transform.SetParent(body.transform, false);
+        DestroyTarget(id);
+        var target = new GameObject("HKMultiplayer duel target") { layer = EnemyLayer };
+        target.transform.SetParent(body.transform, false);
         var scale = body.transform.lossyScale;
-        var box = _target.AddComponent<BoxCollider2D>();
+        var box = target.AddComponent<BoxCollider2D>();
         box.isTrigger = true;
         // Más o menos el tamaño del caballero, en unidades del mundo sea cual sea la escala de la marioneta
         box.size = new Vector2(0.8f / Mathf.Max(0.01f, Mathf.Abs(scale.x)), 1.4f / Mathf.Max(0.01f, Mathf.Abs(scale.y)));
-        var body2D = _target.AddComponent<Rigidbody2D>();
+        var body2D = target.AddComponent<Rigidbody2D>();
         body2D.bodyType = RigidbodyType2D.Kinematic;
         body2D.simulated = true;
-        _target.AddComponent<DuelTarget>();
+        target.AddComponent<DuelTarget>().Owner = id;
+        _targets[id] = target;
     }
 
-    private void DestroyTarget() {
-        if (_target != null) {
-            Object.Destroy(_target);
+    private void DestroyTarget(ushort id) {
+        if (_targets.TryGetValue(id, out var target)) {
+            if (target != null) {
+                Object.Destroy(target);
+            }
+
+            _targets.Remove(id);
+        }
+    }
+
+    private void DestroyTargets() {
+        foreach (var target in _targets.Values) {
+            if (target != null) {
+                Object.Destroy(target);
+            }
         }
 
-        _target = null;
+        _targets.Clear();
     }
 
     private string NameOf(ushort id) =>
@@ -583,12 +760,15 @@ internal sealed class FriendlyDuel {
 
     public string Describe() =>
         $"duelo[rival={_opponent} retó={Inviter} retado={Invited} dados={HitsLanded} recibidos={HitsTaken} máscaras-quitadas={_taken} " +
-        $"blanco={(_target != null ? _target.transform.position.ToString("F1") : "-")} golpes={DuelTarget.Hits} " +
-        $"último={DuelTarget.LastHit}]";
+        $"blancos={string.Join(",", _targets.Keys)} golpes={DuelTarget.Hits} último={DuelTarget.LastHit} " +
+        $"pvp={Pvp} pvp-dados={PvpHitsLanded} pvp-recibidos={PvpHitsTaken}]";
 }
 
-/// <summary>El blanco del duelo en la marioneta del rival: recibe los ataques del caballero como un enemigo.</summary>
+/// <summary>El blanco en la marioneta de un compañero (duelo o PvP): recibe los ataques del caballero como un enemigo.</summary>
 internal sealed class DuelTarget : MonoBehaviour, IHitResponder {
+    /// <summary>De quién es la marioneta.</summary>
+    public ushort Owner;
+
     /// <summary>Diagnóstico: golpes que le llegaron y el último.</summary>
     public static int Hits;
 
@@ -598,7 +778,7 @@ internal sealed class DuelTarget : MonoBehaviour, IHitResponder {
         Hits++;
         LastHit = $"{damageInstance.AttackType} {damageInstance.DamageDealt}";
         try {
-            FriendlyDuel.Active?.LandHit(damageInstance, transform.position);
+            FriendlyDuel.Active?.LandHit(damageInstance, transform.position, Owner);
         } catch (Exception e) {
             Log.Error($"Duelo: un golpe al rival: {e}");
         }
