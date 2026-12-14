@@ -73,7 +73,8 @@ internal sealed class HostSettings {
     /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
     // 7: la vida de los jefes gana 1,75× entre 1,5× y 2× (las posiciones de la lista cambian; se guardan por valor)
-    private const byte FormatVersion = 7;
+    // 8: «Compartir objetos» al final
+    private const byte FormatVersion = 8;
 
     private const string FileName = "settings.json";
 
@@ -200,13 +201,20 @@ internal sealed class HostSettings {
     public static readonly HostOption PauseStopsGameOption = new(26, "pauseStopsGame", "La pausa para el juego",
         "Pause stops the game", YesNoValues, YesNo, YesNoEnglish, 1);
 
+    /// <summary>
+    /// Lo que recoge uno (habilidades, amuletos, llaves, fragmentos...) lo reciben todos (ver <see cref="World.SharedItems"/>).
+    /// Lo pidió un jugador en Discord. No por defecto: sin él, cada personaje recoge lo suyo, como siempre.
+    /// </summary>
+    public static readonly HostOption SharedItemsOption = new(27, "sharedItems", "Compartir objetos", "Shared items",
+        YesNoValues, YesNo, YesNoEnglish, 1);
+
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
         BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
         ReviveOption, ReviveSecondsOption, ReviveSoulOption, ReviveMasksOption, ReviveInvulnerableOption, ReviveAtBenchOption,
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
-        RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption
+        RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption
     };
 
     /// <summary>Posición elegida de cada ajuste.</summary>
@@ -281,6 +289,9 @@ internal sealed class HostSettings {
 
     /// <summary>Si abrir la pausa para el juego en ese PC.</summary>
     public bool PauseStopsGame => Flag(PauseStopsGameOption);
+
+    /// <summary>Si lo que recoge uno lo reciben todos.</summary>
+    public bool SharedItems => Flag(SharedItemsOption);
 
     /// <summary>Si el mapa (salas visitadas y dibujadas) es del mundo; si no, de cada jugador.</summary>
     public bool SharedMap => Flag(SharedMapOption);

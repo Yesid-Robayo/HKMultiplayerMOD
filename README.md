@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.56.0-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.57.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -502,6 +502,7 @@ travel and game.
 | Match the host's level (guests, from a bench) | Yes · No | Yes |
 | Partners on the map without compass | Yes · No | No |
 | Pause stops the game (with No, opening the pause doesn't keep you safe in combat) | Yes · No | No |
+| Shared items (what one player picks up, everyone gets: abilities, charms, keys, mask and vessel fragments… not geo or essence) | Yes · No | No |
 
 The boss and enemy health is the extra health with one partner: each additional partner adds the same again (1.5× is
 2× with three players and 2.5× with four). With "Same extra health for the whole party" (the default) every player counts,

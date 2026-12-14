@@ -9,6 +9,15 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.57.0 (sin publicar todavía)
+
+- **Nuevo: «Compartir objetos».** Un ajuste del host (en *Partida*) para que lo que recoge un jugador lo reciban
+  también todos los conectados: habilidades y hechizos, amuletos y muescas, llaves, mapas, reliquias, mineral pálido,
+  huevos rancios, artes y mejoras del aguijón y fragmentos de máscara y de vasija. El objeto desaparece también de la sala
+  de los demás, para que nadie lo cobre dos veces. El geo y la esencia no se comparten, y lo que se gasta (llaves,
+  mineral) lo gasta cada uno. Viene desactivado: sin él, cada uno recoge lo suyo, como siempre. Lo pidió un jugador en
+  Discord.
+
 ## 0.56.0
 
 - **Arreglado: Durandoos que andaban de espaldas y se quedaban atascados.** En Sendero Verde, un Durandoo que pasaba

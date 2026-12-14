@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.56.0-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.57.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -505,6 +505,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Ponerse al nivel del host (invitados, desde un banco) | Sí · No | Sí |
 | Compañeros en el mapa sin brújula | Sí · No | No |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
+| Compartir objetos (lo que recoge uno lo reciben todos: habilidades, amuletos, llaves, fragmentos de máscara y de vasija… no el geo ni la esencia) | Sí · No | No |
 
 La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez
 (1,5× es 2× con tres jugadores y 2,5× con cuatro). Con «Vida extra igual para toda la partida» (por defecto) cuentan todos

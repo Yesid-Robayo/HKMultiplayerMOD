@@ -154,6 +154,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     public Features.PartnerDreamGates DreamGates { get; } = new();
 
     public PartyAbilities PartyAbilities { get; } = new();
+    public SharedItems SharedItems { get; } = new();
 
     /// <summary>El jugador salió de un mundo ajeno: al llegar al menú se deja la partida.</summary>
     private bool _leaveOnMenu;
@@ -287,6 +288,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Features.Difficulty.Install();
         Scene.SceneLoads.Install();
         HKMultiplayer.Game.World.PartyAbilities.InstallHooks();
+        HKMultiplayer.Game.World.SharedItems.InstallHooks();
         Features.SharedCutscenes.InstallHooks();
         Features.BossPresentation.InstallHooks();
         Features.DreamSync.InstallHooks();
@@ -509,6 +511,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Features.TramWaits.Update(scene);
             DreamGates.Update(scene);
             PartyAbilities.Update();
+            SharedItems.Update();
             Party.ReportLocal(Cutscenes.Watching ? Features.PlayerStatus.Cutscene
                 : Dreams.InDream ? Features.PlayerStatus.Dream
                 : InStagTravel() ? Features.PlayerStatus.StagTravel
@@ -1021,6 +1024,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Conversations.Detach(); }, "Conversations.Detach");
         Safely(() => { DreamGates.Detach(); }, "DreamGates.Detach");
         Safely(() => { PartyAbilities.Detach(); }, "PartyAbilities.Detach");
+        Safely(() => { SharedItems.Detach(); }, "SharedItems.Detach");
         Safely(() => { Skins.Detach(); }, "Skins.Detach");
         Safely(() => { Colors.Detach(); }, "Colors.Detach");
         Safely(() => { Duel.Detach(); }, "Duel.Detach");
@@ -1212,6 +1216,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Conversations.Attach(session);
         DreamGates.Attach(session);
         PartyAbilities.Attach(session);
+        SharedItems.Attach(session);
         var connected = false;
         session.Connected += () => {
             connected = true;

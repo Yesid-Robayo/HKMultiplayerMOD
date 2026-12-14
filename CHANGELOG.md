@@ -9,6 +9,14 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.57.0 (not released yet)
+
+- **New: "Shared items".** A host setting (under *Game*) so that whatever one player picks up, everyone connected gets
+  too: abilities and spells, charms and notches, keys, maps, relics, pale ore, rancid eggs, nail arts and upgrades, and
+  mask and vessel fragments. The item also disappears from the other players' room, so nobody collects it twice. Geo
+  and essence aren't shared, and whatever is spent (keys, ore) each player spends their own. It's off by default:
+  without it, each player collects their own, as always. A player asked for it on Discord.
+
 ## 0.56.0
 
 - **Fixed: Durandoos walking backwards and stuck in place.** In Greenpath, a Durandoo that passed from one player's game

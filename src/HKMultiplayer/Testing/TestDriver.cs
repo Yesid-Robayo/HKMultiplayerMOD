@@ -707,6 +707,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "abilities":
                 // abilities: las habilidades propias y las de cada compañero (bits) que cuentan para cargar partes de sala
                 Log.Info($"{Tag}habilidades {runner.PartyAbilities.Describe()}");
+                Log.Info($"{Tag}objetos compartidos {runner.SharedItems.Describe()}");
                 break;
             case "whynot":
                 // whynot <nombre>: por qué el mod sigue o no a ese enemigo (los filtros del repaso de la sala)
