@@ -9,9 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.56.0 (not released yet)
-
-_The latest available version is 0.55.0._
+## 0.56.0
 
 - **Fixed: Durandoos walking backwards and stuck in place.** In Greenpath, a Durandoo that passed from one player's game
   to the other's right as it turned around kept walking the wrong way, facing backwards, until it walked into the rock

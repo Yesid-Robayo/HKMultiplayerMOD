@@ -9,9 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.56.0 (sin publicar todavía)
-
-_La última versión disponible es la 0.55.0._
+## 0.56.0
 
 - **Arreglado: Durandoos que andaban de espaldas y se quedaban atascados.** En Sendero Verde, un Durandoo que pasaba
   de la partida de un jugador a la del otro justo al darse la vuelta seguía andando hacia el lado equivocado, de
