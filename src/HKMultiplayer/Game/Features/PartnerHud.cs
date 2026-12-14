@@ -28,11 +28,28 @@ internal sealed class PartnerHud {
     /// <summary>Una flecha por compañero y otra por cuerpo caído.</summary>
     private const int MaxArrows = 2 * MaxPartners;
 
-    /// <summary>Hasta cuántos compañeros se dibuja cada uno a tamaño normal; con más se usa la disposición compacta.</summary>
-    private const int NormalLayoutMax = 3;
+    /// <summary>Compañeros que caben en el panel de la esquina, a tamaño normal; el resto solo cuenta en la línea «+N».</summary>
+    private const int PanelSize = 3;
 
-    /// <summary>Escala de cada ranura en la disposición compacta (con 7 ocupan unos 500 px en vez de 830).</summary>
-    private const float CompactScale = 0.6f;
+    /// <summary>Cada cuánto se rehace la elección de los que se muestran (salvo que entre un caído).</summary>
+    private const float ReselectSeconds = 1f;
+
+    /// <summary>Lo que se queda en el panel quien entra, aunque otro tenga menos vida, para que no parpadee.</summary>
+    private const float MinStaySeconds = 3f;
+
+    /// <summary>Marca de un candidato elegido para el panel que aún no tiene fila.</summary>
+    private const int Chosen = -2;
+
+    /// <summary>Compañeros ficticios que se pueden pedir a la vez (solo para pruebas).</summary>
+    private const int MaxFakes = 8;
+
+    /// <summary>Reales más ficticios.</summary>
+    private const int MaxCandidates = MaxPartners + MaxFakes;
+
+    /// <summary>Prioridad de cada grupo al elegir: los caídos, luego los de la sala, luego el resto; dentro, la menor vida.</summary>
+    private const float SameRoomKey = 100f;
+
+    private const float OtherRoomKey = 200f;
 
     /// <summary>Lo que se ven sus máscaras sobre su cabeza tras cambiarle la vida.</summary>
     private const float OverheadSeconds = 3f;
@@ -80,7 +97,6 @@ internal sealed class PartnerHud {
         public Text Name;
         public Text Status;
         public MaskRow Masks;
-        public MaskRow Overhead;
         public string ShownName;
         public int StatusKey = -1;
 
@@ -88,6 +104,28 @@ internal sealed class PartnerHud {
         public TeamCherry.Localization.LanguageCode StatusLanguage;
 
         public int Soul = -1;
+    }
+
+    /// <summary>Máscaras sobre la cabeza de un compañero real: van para todos, quepan o no en el panel.</summary>
+    private sealed class OverheadSlot {
+        public ushort Id;
+        public MaskRow Row;
+    }
+
+    /// <summary>Un compañero que opta al panel (real o ficticio), con lo que hace falta para ordenarlo.</summary>
+    private sealed class Candidate {
+        public ushort Id;
+        public PartyState.Member Member;
+        public Vitals.Entry Vitals;
+        public bool Fake;
+        public bool Downed;
+        public bool SameRoom;
+
+        /// <summary>Menor es antes: grupo (caídos, sala, resto) más la vida relativa.</summary>
+        public float Key;
+
+        /// <summary>Posición ya asignada durante la elección (-1 si ninguna).</summary>
+        public int Pos;
     }
 
     private sealed class Arrow {
@@ -98,18 +136,39 @@ internal sealed class PartnerHud {
         public bool ShownBody;
     }
 
-    private readonly Slot[] _slots = new Slot[MaxPartners];
+    private readonly Slot[] _slots = new Slot[PanelSize];
+    private readonly OverheadSlot[] _overheads = new OverheadSlot[MaxPartners];
     private readonly Arrow[] _arrows = new Arrow[MaxArrows];
-    private RectTransform _root;
-    private bool _visible;
+    private readonly Candidate[] _candidates = new Candidate[MaxCandidates];
+    private int _candidateCount;
 
-    /// <summary>Disposición compacta activa (más de tres compañeros).</summary>
-    private bool _compact;
+    /// <summary>Quién ocupa cada posición del panel (0 = libre), desde cuándo, y cuántas hay ocupadas.</summary>
+    private readonly ushort[] _panelIds = new ushort[PanelSize];
+    private readonly float[] _panelSince = new float[PanelSize];
+    private int _panelCount;
+
+    // Lo mismo, de trabajo mientras se rehace la elección (no se crea nada por fotograma)
+    private readonly ushort[] _newIds = new ushort[PanelSize];
+    private readonly float[] _newSince = new float[PanelSize];
+    private float _nextSelectAt;
+    private int _lastCandidateCount = -1;
+
+    private RectTransform _root;
+    private Text _more;
+    private int _moreShown = -1;
+    private TeamCherry.Localization.LanguageCode _moreLanguage;
+    private bool _visible;
     private GameSession _session;
     private PartyState _party;
     private Vitals _vitals;
     private PlayerSync _players;
     private Revive _revive;
+
+    public PartnerHud() {
+        for (var i = 0; i < MaxCandidates; i++) {
+            _candidates[i] = new Candidate();
+        }
+    }
 
     public void Attach(GameSession session, PartyState party, Vitals vitals, PlayerSync players, Revive revive) {
         _session = session;
@@ -129,7 +188,7 @@ internal sealed class PartnerHud {
         _root.anchorMin = Vector2.zero;
         _root.anchorMax = Vector2.one;
         _root.offsetMin = _root.offsetMax = Vector2.zero;
-        for (var i = 0; i < MaxPartners; i++) {
+        for (var i = 0; i < PanelSize; i++) {
             var slot = new Slot();
             slot.Panel = HudCanvas.NewGroup($"Compañero {i + 1}", _root);
             slot.Panel.anchorMin = slot.Panel.anchorMax = Vector2.one;
@@ -159,12 +218,26 @@ internal sealed class PartnerHud {
             slot.Status.rectTransform.anchoredPosition = new Vector2(0f, -92f);
             slot.Status.color = new Color(1f, 1f, 1f, 0.8f);
 
-            slot.Overhead = NewMaskRow(_root, SmallMaskHeight, alignRight: false);
-            slot.Overhead.Root.anchorMin = slot.Overhead.Root.anchorMax = Vector2.zero;
-            slot.Overhead.Root.gameObject.SetActive(false);
             slot.Panel.gameObject.SetActive(false);
             _slots[i] = slot;
         }
+
+        for (var i = 0; i < MaxPartners; i++) {
+            var overhead = new OverheadSlot { Row = NewMaskRow(_root, SmallMaskHeight, alignRight: false) };
+            overhead.Row.Root.anchorMin = overhead.Row.Root.anchorMax = Vector2.zero;
+            overhead.Row.Root.gameObject.SetActive(false);
+            _overheads[i] = overhead;
+        }
+
+        // «+N» debajo de la tercera ranura, con el estilo del estado
+        var moreGroup = HudCanvas.NewGroup("Más compañeros", _root);
+        moreGroup.anchorMin = moreGroup.anchorMax = Vector2.one;
+        moreGroup.anchoredPosition = new Vector2(-Margin.x, -Margin.y - PanelSize * SlotHeight - 22f);
+        _more = HudCanvas.NewText("Más", moreGroup, 24, TextAnchor.MiddleRight);
+        _more.rectTransform.pivot = new Vector2(1f, 0.5f);
+        _more.rectTransform.anchoredPosition = Vector2.zero;
+        _more.color = new Color(1f, 1f, 1f, 0.8f);
+        _more.gameObject.SetActive(false);
 
         for (var i = 0; i < MaxArrows; i++) {
             var arrow = new Arrow { Root = HudCanvas.NewGroup($"Flecha {i + 1}", _root) };
@@ -225,46 +298,239 @@ internal sealed class PartnerHud {
         SetVisible(true);
         var settings = HostSettings.Current;
         var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : null;
-        var partners = 0;
-        foreach (var member in _party.Members) {
-            if (member.Id != _session.LocalId) {
-                partners++;
+        CollectCandidates(scene);
+        SelectPanel(Time.unscaledTime);
+        var show = settings.ShowPartnerHealth;
+        for (var i = 0; i < PanelSize; i++) {
+            var candidate = show && i < _panelCount ? FindCandidate(_panelIds[i]) : null;
+            if (candidate != null) {
+                UpdateSlot(_slots[i], candidate, scene);
+            } else {
+                HideSlot(_slots[i]);
             }
         }
 
-        ApplyLayout(partners > NormalLayoutMax);
-        var slotIndex = 0;
-        foreach (var member in _party.Members) {
-            if (member.Id == _session.LocalId || slotIndex >= MaxPartners) {
-                continue;
-            }
-
-            UpdateSlot(_slots[slotIndex++], member, scene, settings.ShowPartnerHealth, camera);
-        }
-
-        for (var i = slotIndex; i < MaxPartners; i++) {
-            HideSlot(_slots[i]);
-        }
-
+        UpdateMore(show ? _candidateCount - _panelCount : 0);
+        UpdateOverheads(scene, show, camera);
         UpdateArrows(scene, settings.ShowArrows, camera);
     }
 
+    // ---- Quién se muestra en el panel ----
+
     /// <summary>
-    /// Con más de tres compañeros las ranuras se encogen y se acercan para que quepan en la esquina; el panel crece hacia
-    /// la izquierda desde su esquina derecha, así que solo cambian la escala y la separación. Solo se toca al cambiar.
+    /// Junta los compañeros (reales en el orden de la partida y luego los ficticios de las pruebas) con su grupo y su
+    /// vida relativa. Reutiliza los objetos: no crea memoria.
     /// </summary>
-    private void ApplyLayout(bool compact) {
-        if (compact == _compact) {
+    private void CollectCandidates(string scene) {
+        var count = 0;
+        foreach (var member in _party.Members) {
+            if (member.Id == _session.LocalId || count >= MaxPartners) {
+                continue;
+            }
+
+            var candidate = _candidates[count++];
+            candidate.Fake = false;
+            candidate.Member = member;
+            candidate.Vitals = _vitals.Get(member.Id);
+            candidate.SameRoom = member.Player?.Scene == scene;
+            FillKey(candidate);
+        }
+
+        for (var i = 0; i < _fakeCount && count < MaxCandidates; i++) {
+            var candidate = _candidates[count++];
+            candidate.Fake = true;
+            candidate.Member = _fakeMembers[i];
+            candidate.Vitals = _fakeVitals[i];
+            candidate.SameRoom = _fakeSameRoom[i];
+            FillKey(candidate);
+        }
+
+        _candidateCount = count;
+    }
+
+    private static void FillKey(Candidate candidate) {
+        candidate.Id = candidate.Member.Id;
+        candidate.Downed = candidate.Member.Status == PlayerStatus.Downed;
+        candidate.Pos = -1;
+        // Sin vida conocida cuenta como llena; con azules se pasa de 1, y se acota para no mezclar los grupos
+        var vitals = candidate.Vitals;
+        var relative = vitals != null && vitals.MaxHealth > 0 ? (vitals.Health + vitals.Blue) / (float) vitals.MaxHealth : 1f;
+        var group = candidate.Downed ? 0f : candidate.SameRoom ? SameRoomKey : OtherRoomKey;
+        candidate.Key = group + Mathf.Min(relative, 50f);
+    }
+
+    private Candidate FindCandidate(ushort id) {
+        for (var i = 0; i < _candidateCount; i++) {
+            if (_candidates[i].Id == id) {
+                return _candidates[i];
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsInPanel(ushort id) {
+        for (var i = 0; i < _panelCount; i++) {
+            if (_panelIds[i] == id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Elige los (como mucho) tres que se muestran. Con tres o menos, todos y en el orden de la partida. Con más, la
+    /// elección se rehace cada segundo, quien entra se queda un mínimo de tiempo, y un caído que no se muestra entra al
+    /// momento (también si cambia el número de compañeros o se va uno de los mostrados).
+    /// </summary>
+    private void SelectPanel(float now) {
+        if (_candidateCount <= PanelSize) {
+            for (var i = 0; i < PanelSize; i++) {
+                var id = i < _candidateCount ? _candidates[i].Id : (ushort) 0;
+                if (_panelIds[i] != id) {
+                    _panelIds[i] = id;
+                    _panelSince[i] = now;
+                }
+            }
+
+            _panelCount = _candidateCount;
+            _lastCandidateCount = _candidateCount;
             return;
         }
 
-        _compact = compact;
-        var scale = compact ? CompactScale : 1f;
-        for (var i = 0; i < MaxPartners; i++) {
-            var panel = _slots[i].Panel;
-            panel.localScale = new Vector3(scale, scale, 1f);
-            panel.anchoredPosition = new Vector2(-Margin.x, -Margin.y - i * SlotHeight * scale);
+        var reselect = now >= _nextSelectAt || _candidateCount != _lastCandidateCount || _panelCount < PanelSize;
+        for (var i = 0; i < _candidateCount && !reselect; i++) {
+            var candidate = _candidates[i];
+            reselect = candidate.Downed && !IsInPanel(candidate.Id);
         }
+
+        for (var i = 0; i < _panelCount && !reselect; i++) {
+            reselect = FindCandidate(_panelIds[i]) == null;
+        }
+
+        if (!reselect) {
+            return;
+        }
+
+        _nextSelectAt = now + ReselectSeconds;
+        _lastCandidateCount = _candidateCount;
+
+        // 1. Los que llevan poco en el panel se quedan donde están
+        for (var i = 0; i < PanelSize; i++) {
+            _newIds[i] = 0;
+            var kept = i < _panelCount ? FindCandidate(_panelIds[i]) : null;
+            if (kept != null && now - _panelSince[i] < MinStaySeconds) {
+                _newIds[i] = kept.Id;
+                _newSince[i] = _panelSince[i];
+                kept.Pos = i;
+            }
+        }
+
+        // 2. Los huecos, con los de mejor prioridad (a igualdad, el primero de la lista). Primero se eligen todos y después
+        // se colocan: los que ya estaban siguen en su fila y los nuevos ocupan las que quedan, para que nadie salte de puesto
+        var freeCount = 0;
+        for (var i = 0; i < PanelSize; i++) {
+            if (_newIds[i] == 0) {
+                freeCount++;
+            }
+        }
+
+        for (var n = 0; n < freeCount; n++) {
+            Candidate best = null;
+            for (var i = 0; i < _candidateCount; i++) {
+                var candidate = _candidates[i];
+                if (candidate.Pos == -1 && (best == null || candidate.Key < best.Key)) {
+                    best = candidate;
+                }
+            }
+
+            if (best == null) {
+                break;
+            }
+
+            best.Pos = Chosen;
+        }
+
+        for (var i = 0; i < _candidateCount; i++) {
+            var candidate = _candidates[i];
+            var old = candidate.Pos == Chosen ? PanelIndex(candidate.Id) : -1;
+            if (old >= 0 && _newIds[old] == 0) {
+                Place(candidate, old, now);
+            }
+        }
+
+        for (var i = 0; i < _candidateCount; i++) {
+            var candidate = _candidates[i];
+            if (candidate.Pos == Chosen) {
+                Place(candidate, FirstFree(), now);
+            }
+        }
+
+        // 3. Un caído que no entró (los que se quedaron lo ocupaban) sustituye al de menor prioridad
+        for (var i = 0; i < _candidateCount; i++) {
+            var downed = _candidates[i];
+            if (!downed.Downed || downed.Pos >= 0) {
+                continue;
+            }
+
+            Candidate worst = null;
+            for (var j = 0; j < _candidateCount; j++) {
+                var candidate = _candidates[j];
+                if (candidate.Pos >= 0 && (worst == null || candidate.Key > worst.Key)) {
+                    worst = candidate;
+                }
+            }
+
+            if (worst == null || worst.Downed) {
+                break;
+            }
+
+            var position = worst.Pos;
+            worst.Pos = -1;
+            Place(downed, position, now);
+        }
+
+        var shown = 0;
+        for (var i = 0; i < PanelSize; i++) {
+            _panelIds[i] = _newIds[i];
+            _panelSince[i] = _newSince[i];
+            if (_newIds[i] != 0) {
+                shown++;
+            }
+        }
+
+        _panelCount = shown;
+    }
+
+    private int FirstFree() {
+        for (var i = 0; i < PanelSize; i++) {
+            if (_newIds[i] == 0) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Fila que ocupaba en el panel anterior, o -1.</summary>
+    private int PanelIndex(ushort id) {
+        for (var i = 0; i < PanelSize; i++) {
+            if (id != 0 && _panelIds[i] == id) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Lo pone en esa fila; si ya estaba en el panel conserva su hora de entrada.</summary>
+    private void Place(Candidate candidate, int position, float now) {
+        var old = PanelIndex(candidate.Id);
+        var since = old >= 0 ? _panelSince[old] : now;
+        candidate.Pos = position;
+        _newIds[position] = candidate.Id;
+        _newSince[position] = since;
     }
 
     private void HideSlot(Slot slot) {
@@ -272,26 +538,37 @@ internal sealed class PartnerHud {
             slot.Panel.gameObject.SetActive(false);
         }
 
-        if (slot.Overhead.Root.gameObject.activeSelf) {
-            slot.Overhead.Root.gameObject.SetActive(false);
-        }
-
         slot.Id = 0;
     }
 
-    private void UpdateSlot(Slot slot, PartyState.Member member, string scene, bool show, Camera camera) {
-        var vitals = _vitals.Get(member.Id);
-        if (!show) {
-            HideSlot(slot);
+    /// <summary>La línea «+N» con los compañeros que no caben; solo se reescribe al cambiar el número o el idioma.</summary>
+    private void UpdateMore(int hidden) {
+        var active = hidden > 0;
+        if (_more.gameObject.activeSelf != active) {
+            _more.gameObject.SetActive(active);
+        }
+
+        if (!active) {
             return;
         }
 
+        var language = TeamCherry.Localization.Language.CurrentLanguage();
+        if (hidden != _moreShown || language != _moreLanguage) {
+            _moreShown = hidden;
+            _moreLanguage = language;
+            _more.text = Lang.F("+{0} más", "+{0} more", hidden);
+        }
+    }
+
+    private void UpdateSlot(Slot slot, Candidate candidate, string scene) {
+        var member = candidate.Member;
+        var vitals = candidate.Vitals;
         if (slot.Id != member.Id) {
             slot.Id = member.Id;
             slot.ShownName = null;
             slot.StatusKey = -1;
             slot.Soul = -1;
-            slot.Masks.Health = slot.Overhead.Health = -1;
+            slot.Masks.Health = -1;
         }
 
         if (!slot.Panel.gameObject.activeSelf) {
@@ -306,7 +583,7 @@ internal sealed class PartnerHud {
         // Estado: caído, o la zona si está en otra (el texto solo se rehace al cambiar)
         var downed = member.Status == PlayerStatus.Downed;
         var localZone = (int) Vitals.CurrentZone();
-        var elsewhere = member.Player?.Scene != scene;
+        var elsewhere = !candidate.SameRoom;
         // En pausa se dice aunque esté en la misma sala: su caballero se queda quieto y parecía que se había trabado
         var statusKey = downed ? 1000
             : member.Paused ? 1004
@@ -349,18 +626,48 @@ internal sealed class PartnerHud {
             slot.OrbFill.fillAmount = vitals.MaxSoul > 0 ? Mathf.Clamp01((float) vitals.Soul / vitals.MaxSoul) : 0f;
         }
 
-        // Sobre su cabeza, unos segundos tras cambiarle la vida
-        var point = Vector2.zero;
-        var overhead = !downed && camera != null && Time.unscaledTime - vitals.HealthChangedAt < OverheadSeconds &&
-                       member.Player?.Scene == scene && _players.TryGetAvatarPosition(member.Id, out var position) &&
-                       HudCanvas.WorldToCanvas(camera, position + new Vector3(0f, 2.3f, 0f), out point);
-        if (overhead != slot.Overhead.Root.gameObject.activeSelf) {
-            slot.Overhead.Root.gameObject.SetActive(overhead);
+    }
+
+    /// <summary>
+    /// Sus máscaras sobre su cabeza, unos segundos tras cambiarle la vida. Van para todos los compañeros reales, estén o no
+    /// en el panel (los ficticios de las pruebas no las tienen).
+    /// </summary>
+    private void UpdateOverheads(string scene, bool show, Camera camera) {
+        var real = 0;
+        for (var i = 0; i < _candidateCount; i++) {
+            if (_candidates[i].Fake) {
+                continue;
+            }
+
+            var candidate = _candidates[i];
+            var overheadSlot = _overheads[real++];
+            if (overheadSlot.Id != candidate.Id) {
+                overheadSlot.Id = candidate.Id;
+                overheadSlot.Row.Health = -1;
+            }
+
+            var vitals = candidate.Vitals;
+            var point = Vector2.zero;
+            var overhead = show && vitals != null && !candidate.Downed && camera != null &&
+                           Time.unscaledTime - vitals.HealthChangedAt < OverheadSeconds && candidate.SameRoom &&
+                           _players.TryGetAvatarPosition(candidate.Id, out var position) &&
+                           HudCanvas.WorldToCanvas(camera, position + new Vector3(0f, 2.3f, 0f), out point);
+            if (overhead != overheadSlot.Row.Root.gameObject.activeSelf) {
+                overheadSlot.Row.Root.gameObject.SetActive(overhead);
+            }
+
+            if (overhead) {
+                overheadSlot.Row.Root.anchoredPosition = point;
+                SetMasks(overheadSlot.Row, vitals.Health, vitals.MaxHealth, vitals.Blue);
+            }
         }
 
-        if (overhead) {
-            slot.Overhead.Root.anchoredPosition = point;
-            SetMasks(slot.Overhead, vitals.Health, vitals.MaxHealth, vitals.Blue);
+        for (var i = real; i < MaxPartners; i++) {
+            var overheadSlot = _overheads[i];
+            overheadSlot.Id = 0;
+            if (overheadSlot.Row.Root.gameObject.activeSelf) {
+                overheadSlot.Row.Root.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -373,9 +680,89 @@ internal sealed class PartnerHud {
     public void RefreshSprites() {
         foreach (var slot in _slots) {
             if (slot != null) {
-                slot.Masks.Health = slot.Overhead.Health = -1;
+                slot.Masks.Health = -1;
             }
         }
+
+        foreach (var overhead in _overheads) {
+            if (overhead != null) {
+                overhead.Row.Health = -1;
+            }
+        }
+    }
+
+    // ---- Compañeros ficticios (solo para pruebas) ----
+
+    private static int _fakeCount;
+    private static PartyState.Member[] _fakeMembers = new PartyState.Member[0];
+    private static Vitals.Entry[] _fakeVitals = new Vitals.Entry[0];
+    private static bool[] _fakeSameRoom = new bool[0];
+
+    /// <summary>Zona de la ficticia que está en otra (no es la del jugador; solo cambia lo que dice su estado).</summary>
+    private const byte FakeOtherZone = 6;
+
+    /// <summary>
+    /// Compañeros de más que se dibujan solo en el panel, para ver cómo queda con la partida llena (con vida variada, el
+    /// tercero en otra zona). No existen en la partida: ni flechas ni máscaras sobre la cabeza. 0 los quita.
+    /// </summary>
+    internal static int TestExtraPartners {
+        get => _fakeCount;
+        set {
+            var count = Mathf.Clamp(value, 0, MaxFakes);
+            _fakeMembers = new PartyState.Member[count];
+            _fakeVitals = new Vitals.Entry[count];
+            _fakeSameRoom = new bool[count];
+            for (var i = 0; i < count; i++) {
+                var max = (byte) (5 + i * 2 % 5);
+                _fakeMembers[i] = new PartyState.Member { Id = (ushort) (60001 + i), Name = $"Prueba{i + 1}" };
+                _fakeVitals[i] = new Vitals.Entry {
+                    Id = (ushort) (60001 + i),
+                    MaxHealth = max,
+                    Health = (byte) (1 + (i * 3 + 2) % max),
+                    Soul = (byte) (20 + i * 11 % 80),
+                    MaxSoul = 99,
+                    Zone = i == 2 ? FakeOtherZone : NoZone,
+                    Known = true
+                };
+                _fakeSameRoom[i] = i != 2;
+            }
+
+            _fakeCount = count;
+        }
+    }
+
+    /// <summary>Cambia la vida de la ficticia <paramref name="index"/> (1 a n).</summary>
+    internal static bool TestSetFakeHealth(int index, int health) {
+        if (index < 1 || index > _fakeCount) {
+            return false;
+        }
+
+        var vitals = _fakeVitals[index - 1];
+        vitals.Health = (byte) Mathf.Clamp(health, 0, vitals.MaxHealth);
+        vitals.HealthChangedAt = Time.unscaledTime;
+        return true;
+    }
+
+    /// <summary>Pone caída o en pie a la ficticia <paramref name="index"/> (1 a n).</summary>
+    internal static bool TestSetFakeDowned(int index, bool downed) {
+        if (index < 1 || index > _fakeCount) {
+            return false;
+        }
+
+        _fakeMembers[index - 1].Status = downed ? PlayerStatus.Downed : PlayerStatus.Standing;
+        return true;
+    }
+
+    /// <summary>Los nombres que muestra el panel ahora, en orden, y el texto de la línea «+N» (para las pruebas).</summary>
+    internal string DescribeShown() {
+        var text = new System.Text.StringBuilder();
+        for (var i = 0; i < _panelCount; i++) {
+            var candidate = FindCandidate(_panelIds[i]);
+            text.Append(i == 0 ? string.Empty : ", ").Append(candidate?.Member.Name ?? "?");
+        }
+
+        var more = _more != null && _more.gameObject.activeSelf ? _more.text : string.Empty;
+        return $"panel=[{text}] más=\"{more}\"";
     }
 
     /// <summary>

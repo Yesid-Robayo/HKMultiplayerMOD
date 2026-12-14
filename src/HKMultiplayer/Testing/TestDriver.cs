@@ -727,6 +727,33 @@ internal sealed class TestDriver : MonoBehaviour {
                 HKMultiplayer.UI.SessionMenu.TestExtraPlayers = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 0;
                 Log.Info($"{Tag}menufake {HKMultiplayer.UI.SessionMenu.TestExtraPlayers}");
                 break;
+            case "hudfake":
+                // hudfake <n>: n compañeros de más solo en el panel de la esquina (vida variada, el tercero en otra zona); 0 los quita
+                HKMultiplayer.Game.Features.PartnerHud.TestExtraPartners =
+                    args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 0;
+                Log.Info($"{Tag}hudfake {HKMultiplayer.Game.Features.PartnerHud.TestExtraPartners}: {runner.Hud.DescribeShown()}");
+                break;
+            case "hudfakehp":
+                // hudfakehp <i> <vida>: cambia la vida del ficticio i (1..n)
+                var hudHpOk = HKMultiplayer.Game.Features.PartnerHud.TestSetFakeHealth(
+                    int.Parse(args[1], CultureInfo.InvariantCulture), int.Parse(args[2], CultureInfo.InvariantCulture));
+                Log.Info($"{Tag}hudfakehp {args[1]} {args[2]}: {(hudHpOk ? "ok" : "no existe")}");
+                break;
+            case "hudfakedown":
+                // hudfakedown <i> <0|1>: lo pone caído (1) o en pie (0)
+                var hudDownOk = HKMultiplayer.Game.Features.PartnerHud.TestSetFakeDowned(
+                    int.Parse(args[1], CultureInfo.InvariantCulture), args[2] == "1");
+                Log.Info($"{Tag}hudfakedown {args[1]} {args[2]}: {(hudDownOk ? "ok" : "no existe")}");
+                break;
+            case "hudshown":
+                // hudshown: los compañeros que muestra ahora el panel, en orden, y el texto de «+N»
+                Log.Info($"{Tag}hudshown {runner.Hud.DescribeShown()}");
+                break;
+            case "expnotice":
+                // expnotice <n>: el aviso de partida con más de 4 jugadores, como si acabara de entrar el número n
+                MultiplayerRunner.ShowExperimentalNotice(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 5);
+                Log.Info($"{Tag}expnotice");
+                break;
             case "duel":
                 // duel [id|decline]: pulsa el botón del duelo de ese compañero (retar, aceptar o terminar), rechaza el reto
                 // pendiente o, sin nada, solo describe el duelo

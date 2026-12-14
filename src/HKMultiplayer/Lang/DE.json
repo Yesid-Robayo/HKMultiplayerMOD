@@ -492,5 +492,6 @@
  "Shared items": "Gegenstände teilen",
  "There are {0} players now. More than 4 is experimental: things may go wrong": "Jetzt sind es {0} Spieler. Mehr als 4 ist experimentell: Es kann Fehler geben",
  "{0} (experimental)": "{0} (experimentell)",
- "{0} picked something up and it's yours too": "{0} hat etwas aufgehoben, und du hast es jetzt auch"
+ "{0} picked something up and it's yours too": "{0} hat etwas aufgehoben, und du hast es jetzt auch",
+ "+{0} more": "+{0} weitere"
 }

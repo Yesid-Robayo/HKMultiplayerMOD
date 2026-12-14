@@ -1271,9 +1271,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             var count = session.Players.Count;
             if (count > Settings.GlobalSettings.StablePlayers && !experimentalNoticeShown) {
                 experimentalNoticeShown = true;
-                Log.Info($"Ya son {count} jugadores: más de {Settings.GlobalSettings.StablePlayers} es experimental");
-                Notice.Show(Lang.F("Ya son {0} jugadores. Más de 4 es experimental: puede haber fallos",
-                    "There are {0} players now. More than 4 is experimental: things may go wrong", count), 6f);
+                ShowExperimentalNotice(count);
             }
         };
         session.PlayerLeft += player => {
@@ -1287,6 +1285,13 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
                 Notice.Show(Lang.F("{0} salió de la partida", "{0} left the game", player.Name));
             }
         };
+    }
+
+    /// <summary>Aviso de que la partida pasó de lo probado (más de 4 jugadores). Aparte para poder verlo desde las pruebas.</summary>
+    internal static void ShowExperimentalNotice(int count) {
+        Log.Info($"Ya son {count} jugadores: más de {Settings.GlobalSettings.StablePlayers} es experimental");
+        Notice.Show(Lang.F("Ya son {0} jugadores. Más de 4 es experimental: puede haber fallos",
+            "There are {0} players now. More than 4 is experimental: things may go wrong", count), 6f);
     }
 
     private int _failures;

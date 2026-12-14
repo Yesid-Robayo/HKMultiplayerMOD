@@ -23,7 +23,7 @@ release notes.
 - **New: games of up to 8 players (experimental).** Up to 8 players now fit without the host having to do anything.
   More than 4 is experimental: the network, the menus and the difficulty were designed and tested mostly for 4, and
   when the fifth player joins everyone gets a notice. Anyone who prefers the old limit can lower it under *Options ›
-  Players in your games*. With more than 3 partners, the corner panel shrinks so they all fit, the pause menu's *Partners*
+  Players in your games*. The corner panel shows 3 partners (downed ones first, then those with the least health) and how many more there are below them, the pause menu's *Partners*
   page goes 3 at a time and the waiting room lists them two per line. From the fifth player on, each one adds half as
   much extra health to bosses and enemies (otherwise, with 8, a boss could have 22 times its health). On Steam, the game
   shows as "Co-op (N)", without the "/4".

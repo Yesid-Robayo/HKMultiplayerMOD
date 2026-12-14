@@ -492,5 +492,6 @@
  "Shared items": "共享物品",
  "There are {0} players now. More than 4 is experimental: things may go wrong": "现在有 {0} 名玩家。超过 4 人属于实验功能：可能会出问题",
  "{0} (experimental)": "{0}（实验）",
- "{0} picked something up and it's yours too": "{0} 捡到了东西，你也得到了"
+ "{0} picked something up and it's yours too": "{0} 捡到了东西，你也得到了",
+ "+{0} more": "另有 {0} 位"
 }

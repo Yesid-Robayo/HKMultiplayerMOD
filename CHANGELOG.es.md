@@ -23,7 +23,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   banco, en una cinemática, cruzando una puerta o reviviendo a alguien. Viene desactivado. El duelo amistoso sigue igual.
 - **Nuevo: partidas de hasta 8 jugadores (experimental).** Ahora caben hasta 8 sin que el host tenga que hacer nada.
   Más de 4 es experimental: la red, los menús y la dificultad se pensaron y probaron sobre todo para 4, y cuando entra
-  el quinto sale un aviso para todos. Quien prefiera el tope de antes lo baja en *Opciones › Jugadores en tus partidas*. Con más de 3 compañeros, el panel de la esquina se encoge para que quepan todos, la página
+  el quinto sale un aviso para todos. Quien prefiera el tope de antes lo baja en *Opciones › Jugadores en tus partidas*. El panel de la esquina muestra 3 compañeros (primero los caídos y los que tienen menos vida) y debajo cuántos más hay, la página
   *Compañeros* de la pausa se pasa de 3 en 3 y la sala de espera los pone de dos en dos. Desde el quinto jugador, cada
   uno suma la mitad de vida extra a jefes y enemigos (si no, con 8 un jefe podía tener 22 veces su vida). En Steam, la
   partida sale como «Coop (N)», sin el «/4».
