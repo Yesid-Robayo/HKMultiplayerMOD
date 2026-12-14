@@ -22,6 +22,11 @@ _The latest available version is 0.55.0._
 - **Fixed: a partner stuck with the healing effect.** If you left the room while your partner was focusing, the white
   healing lines could stay over their head when you came back, even while they jumped and ran. Now they go away when
   the healing ends.
+- **Fixed: the Knight kept running with the pause menu or the chat open.** If you opened the pause menu or the chat
+  while running or dashing, the Knight kept sliding at the same speed: with the chat he could go through an exit into
+  the next room, and with the pause menu he went past the exit without changing rooms and fell into the void forever.
+  Now he stops in place, as in the game's own menus. If he is falling through an exit at the bottom of a room when you
+  pause, the pause menu closes by itself and he reaches the next room.
 
 ## 0.55.0
 

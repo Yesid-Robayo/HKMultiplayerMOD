@@ -23,6 +23,11 @@ _La última versión disponible es la 0.55.0._
 - **Arreglado: el compañero se quedaba con el efecto de curarse.** Si salías de la sala mientras tu compañero se curaba,
   al volver podían seguir los rayos blancos de curarse sobre su cabeza, aunque saltara y corriera. Ahora se van al
   terminar de curarse.
+- **Arreglado: el caballero seguía corriendo con la pausa o el chat abiertos.** Si abrías la pausa o el chat corriendo
+  o en un dash, el caballero seguía deslizándose a la misma velocidad: con el chat podía cruzar una salida y pasar a la
+  sala siguiente, y con la pausa cruzaba la salida sin cambiar de sala y caía al vacío para siempre. Ahora se queda
+  quieto, como en los menús del juego. Si al pausar va cayendo por una salida de abajo, la pausa se cierra sola y llega
+  a la sala siguiente.
 
 ## 0.55.0
 
