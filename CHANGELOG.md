@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.59.0 (not released yet)
+## 0.59.0
 
 - **New: heal a partner with Focus.** A host setting (under *Falling and reviving*): hold Focus right next to a hurt
   partner and the mask goes to them instead of you. It costs the same soul as healing yourself and looks and sounds

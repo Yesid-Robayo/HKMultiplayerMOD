@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.59.0 (sin publicar todavía)
+## 0.59.0
 
 - **Nuevo: curar al compañero con Focus.** Un ajuste del host (en *Caer y revivir*): mantén Focus pegado a un compañero
   herido y la máscara va a él en vez de a ti. Gasta el mismo alma que curarte y se ve y suena igual; tu compañero ve
