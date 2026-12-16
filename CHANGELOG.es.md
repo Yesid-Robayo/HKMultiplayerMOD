@@ -54,7 +54,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   panteón) el mod buscaba de golpe por toda la sala puertas, paredes, hierba y personajes, y en un PC lento eso
   congelaba el juego una décima de segundo o más. Ahora la búsqueda se reparte en unos pocos frames y se hace una sola
   vez para todos los que la necesitan, así que el juego ya no se traba. Además, el mod ya no crea memoria nueva en cada
-  frame mientras juegas, lo que hacía que el juego parara más a menudo a limpiarla. Lo reportaron en Discord.
+  frame mientras juegas, lo que hacía que el juego parara más a menudo a limpiarla, y el host ya no da un tirón cada 30
+  segundos al llegarle el personaje de un invitado: se lee y se guarda en segundo plano. Lo reportaron en Discord.
 - **Arreglado: el aviso de «caído» ya no tapa el de ping alto.** Los dos salían en el mismo sitio arriba de la
   pantalla; ahora el aviso de conexión baja mientras se ve el de caído.
 

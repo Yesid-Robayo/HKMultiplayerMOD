@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
 using HKMultiplayer.UI;
@@ -49,6 +50,29 @@ internal sealed class WorldSync {
 
     /// <summary>Jugadores cuyo personaje espera el host antes de cerrar.</summary>
     private readonly HashSet<ushort> _awaitingSave = new();
+
+    /// <summary>
+    /// Personajes recibidos que se leen y guardan en otro hilo (descomprimir, leer el JSON, compararlo con el guardado y
+    /// escribirlo costaba ~22 ms en un frame cada 30 s por invitado). Se terminan en orden de llegada.
+    /// </summary>
+    private readonly List<CharacterJob> _characterJobs = new();
+
+    private sealed class CharacterJob {
+        public ushort FromId;
+        public string Name;
+        public string WorldId;
+        public string Key;
+        public Task<CharacterResult> Task;
+    }
+
+    private sealed class CharacterResult {
+        public JObject Character;
+        public CharacterSummary Incoming;
+        public CharacterSummary Before;
+        public List<string> Losses;
+        /// <summary>Ya escrito en el otro hilo (sin pérdidas; con pérdidas se escribe tras la copia de rescate).</summary>
+        public bool Saved;
+    }
     private float _nextAutosave;
     private bool _saveSoon;
 
@@ -116,6 +140,7 @@ internal sealed class WorldSync {
         }
 
         CoopSaves.GuestSaving -= OnGuestSaving;
+        FinishCharacterJobs(wait: true);
         _session = null;
         _keys.Clear();
         _awaitingSave.Clear();
@@ -396,22 +421,56 @@ internal sealed class WorldSync {
             return;
         }
 
-        try {
-            // Solo se guardan los campos de personaje conocidos y válidos
-            var character = CharacterData.Sanitize(JObject.Parse(Decompress(data, MaxCharacterChars)));
-            CharacterData.SetSavedName(character, from.Name);
-            var summary = CharacterSummary.From(character);
-            RescueIfWorse(from, world, key, summary);
-            WorldStore.SaveCharacter(world.Id, key, character);
-            _awaitingSave.Remove(from.Id);
-            Log.Info($"Personaje de {from.Name} guardado en el mundo ({summary.ToLog()})");
-            // El mundo se guarda pronto si hace rato que no: los personajes se guardan cada 30 s y el mundo cada 2 min, y
-            // si el host se cerraba de golpe, los invitados conservaban objetos cuyos datos del mundo volvían atrás
-            if (Time.unscaledTime - _lastWorldSave > CharacterWorldGap) {
-                _saveSoon = true;
+        var name = from.Name;
+        var worldId = world.Id;
+        _characterJobs.Add(new CharacterJob {
+            FromId = from.Id,
+            Name = name,
+            WorldId = worldId,
+            Key = key,
+            Task = Task.Run(() => ReadCharacter(data, name, worldId, key))
+        });
+    }
+
+    /// <summary>En otro hilo: solo datos y archivos, nada del juego.</summary>
+    private static CharacterResult ReadCharacter(byte[] data, string name, string worldId, string key) {
+        // Solo se guardan los campos de personaje conocidos y válidos
+        var character = CharacterData.Sanitize(JObject.Parse(Decompress(data, MaxCharacterChars)));
+        CharacterData.SetSavedName(character, name);
+        var result = new CharacterResult { Character = character, Incoming = CharacterSummary.From(character) };
+        var saved = WorldStore.LoadCharacter(worldId, key);
+        if (saved != null) {
+            result.Before = CharacterSummary.From(saved);
+            result.Losses = CharacterSummary.Losses(result.Before, result.Incoming);
+        }
+
+        if (result.Losses == null || result.Losses.Count == 0) {
+            WorldStore.SaveCharacter(worldId, key, character);
+            result.Saved = true;
+        }
+
+        return result;
+    }
+
+    /// <summary>Termina en el hilo del juego los personajes ya leídos, en orden de llegada.</summary>
+    private void FinishCharacterJobs(bool wait) {
+        while (_characterJobs.Count > 0) {
+            var job = _characterJobs[0];
+            if (!job.Task.IsCompleted) {
+                if (!wait) {
+                    return;
+                }
+
+                // Al cerrar la sesión: no se pierde el último personaje que llegó
+                try {
+                    job.Task.Wait(TimeSpan.FromSeconds(5));
+                } catch (AggregateException) {
+                    // Se registra abajo
+                }
             }
-        } catch (Exception e) when (e is JsonException or InvalidDataException or IOException) {
-            Log.Warn($"No se pudo guardar el personaje de {from.Name}: {e.Message}");
+
+            _characterJobs.RemoveAt(0);
+            FinishCharacter(job);
         }
     }
 
@@ -421,24 +480,48 @@ internal sealed class WorldSync {
     /// host: desde «Copias» del menú se puede devolver. El nuevo se guarda igual: si de verdad jugó así, no se pierde lo
     /// que haga desde ahora.
     /// </summary>
-    private static void RescueIfWorse(SessionPlayer from, CoopWorldInfo world, string key, CharacterSummary incoming) {
-        var saved = WorldStore.LoadCharacter(world.Id, key);
-        if (saved == null) {
+    private void FinishCharacter(CharacterJob job) {
+        if (!job.Task.IsCompleted) {
+            Log.Warn($"El personaje de {job.Name} tardó demasiado en guardarse; se queda su último guardado");
             return;
         }
 
-        var before = CharacterSummary.From(saved);
-        var losses = CharacterSummary.Losses(before, incoming);
-        if (losses.Count == 0) {
+        if (job.Task.IsFaulted) {
+            var e = job.Task.Exception?.GetBaseException();
+            if (e is JsonException or InvalidDataException or IOException or UnauthorizedAccessException) {
+                Log.Warn($"No se pudo guardar el personaje de {job.Name}: {e.Message}");
+            } else {
+                Log.Error($"Error al guardar el personaje de {job.Name}: {e}");
+            }
+
             return;
         }
 
-        var backup = WorldStore.Backup(world.Id, BackupKind.Rescue);
-        Log.Warn($"El personaje de {from.Name} llegó con menos progreso que el guardado ({string.Join(", ", losses)}). " +
-                 $"Antes: {before.ToLog()}. Ahora: {incoming.ToLog()}. El anterior queda en la copia {backup ?? "(no se pudo hacer)"}");
-        Notice.Show(Lang.F("{0} llegó con menos progreso del que tenía. Su personaje anterior queda guardado: en el menú, «Copias» del mundo.",
-            "{0} arrived with less progress than before. Their previous character is kept: in the menu, the world's \"Backups\".",
-            from.Name), 10f);
+        var result = job.Task.Result;
+        try {
+            if (!result.Saved) {
+                // Con menos de lo que no se pierde jugando: antes de pisarlo, copia de rescate y aviso (en el hilo del
+                // juego, que es quien guarda el mundo)
+                var backup = WorldStore.Backup(job.WorldId, BackupKind.Rescue);
+                Log.Warn($"El personaje de {job.Name} llegó con menos progreso que el guardado ({string.Join(", ", result.Losses)}). " +
+                         $"Antes: {result.Before.ToLog()}. Ahora: {result.Incoming.ToLog()}. El anterior queda en la copia {backup ?? "(no se pudo hacer)"}");
+                Notice.Show(Lang.F("{0} llegó con menos progreso del que tenía. Su personaje anterior queda guardado: en el menú, «Copias» del mundo.",
+                    "{0} arrived with less progress than before. Their previous character is kept: in the menu, the world's \"Backups\".",
+                    job.Name), 10f);
+                WorldStore.SaveCharacter(job.WorldId, job.Key, result.Character);
+            }
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Log.Warn($"No se pudo guardar el personaje de {job.Name}: {e.Message}");
+            return;
+        }
+
+        _awaitingSave.Remove(job.FromId);
+        Log.Info($"Personaje de {job.Name} guardado en el mundo ({result.Incoming.ToLog()})");
+        // El mundo se guarda pronto si hace rato que no: los personajes se guardan cada 30 s y el mundo cada 2 min, y
+        // si el host se cerraba de golpe, los invitados conservaban objetos cuyos datos del mundo volvían atrás
+        if (CoopSaves.ActiveWorld?.Id == job.WorldId && Time.unscaledTime - _lastWorldSave > CharacterWorldGap) {
+            _saveSoon = true;
+        }
     }
 
     private void OnPlayerLeft(SessionPlayer player) {
@@ -468,6 +551,7 @@ internal sealed class WorldSync {
 
     /// <summary>Guardado automático en un momento tranquilo (jugando y sin cambiar de sala).</summary>
     public void Update() {
+        FinishCharacterJobs(wait: false);
         SendAwaitingWorlds();
         if (_session == null || CoopSaves.ActiveWorld == null || !IsQuietMoment()) {
             return;

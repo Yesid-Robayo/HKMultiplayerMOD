@@ -52,7 +52,8 @@ release notes.
   appeared) the mod searched the whole room for doors, walls, grass and characters all at once, and on a slow PC that
   froze the game for a tenth of a second or more. Now the search is spread over a few frames and done once for
   everyone who needs it, so the game no longer stutters. The mod also no longer creates new memory every frame while
-  you play, which made the game stop to clean it up more often. Reported on Discord.
+  you play, which made the game stop to clean it up more often, and the host no longer stutters every 30 seconds when
+  a guest's character arrives to be saved: it's read and saved in the background. Reported on Discord.
 - **Fixed: the "fallen" banner no longer covers the high ping warning.** Both were shown in the same spot at the top
   of the screen; now the connection warning moves down while the banner is shown.
 
