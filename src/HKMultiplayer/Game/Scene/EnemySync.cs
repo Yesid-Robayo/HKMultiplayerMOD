@@ -9243,6 +9243,38 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>
+    /// Aplica en este PC el golpe que otro jugador dio a algo que no es un enemigo compartido pero que mueve un solo PC (la
+    /// sombra de un jugador): como <see cref="ApplyRemoteHit"/>, sin alma, retroceso ni temblor para el caballero de este PC.
+    /// </summary>
+    internal static void ApplyForeignHit(HealthManager health, HitInstance hit, ushort from) {
+        EvasionField?.SetValue(health, 0f);
+        _applyingRemoteHit = true;
+        _remoteHitter = from;
+        var preventedBefore = PreventInvincibleEffectField != null && (bool) PreventInvincibleEffectField.GetValue(health);
+        if (PreventInvincibleEffectField != null && !preventedBefore) {
+            health.SetPreventInvincibleEffect(true);
+        }
+
+        try {
+            health.Hit(hit);
+        } finally {
+            _applyingRemoteHit = false;
+            _remoteHitter = 0;
+            if (PreventInvincibleEffectField != null && !preventedBefore && health != null) {
+                health.SetPreventInvincibleEffect(false);
+            }
+        }
+    }
+
+    /// <summary>Golpe solo de efectos en la marioneta de algo que mueve otro PC (ver <see cref="HitWithoutDamage"/>).</summary>
+    internal static void HitEffectsOnly(HealthManager health, HitInstance hit, On.HealthManager.orig_Hit orig) =>
+        HitWithoutDamage(health, hit, orig);
+
+    /// <summary>Si está en la ventana de 0,2 s tras un golpe en la que el juego descarta los siguientes.</summary>
+    internal static bool IsEvadingHits(HealthManager health) =>
+        EvasionField != null && (float) EvasionField.GetValue(health) > 0f;
+
     /// <summary>El enemigo real de este PC recibió daño: los demás de la sala ven el golpe (salvo quien lo dio).</summary>
     private void SendHitFx(Enemy enemy, HitInstance hit) {
         if (!_session.CanSend || !OthersInScene()) {

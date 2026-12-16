@@ -1586,6 +1586,10 @@ internal sealed class TestDriver : MonoBehaviour {
             case "shades":
                 Log.Info($"{Tag}sombras {runner.Shades.Describe()}");
                 break;
+            case "hitshade":
+                // hitshade <daño>: aguijonazo del caballero de este PC a la sombra más cercana (propia o de un compañero)
+                Log.Info($"{Tag}golpe a la sombra: {(runner.Shades.TestHitNearest(int.Parse(args[1])) ? "sí" : "no hay sombra")}");
+                break;
             case "killshade":
                 // Mata la copia de la sombra de un compañero en la sala, como al golpearla
                 Log.Info($"{Tag}sombra de compañero derrotada: {(runner.Shades.TestKillCopy() ? "sí" : "no había")}");

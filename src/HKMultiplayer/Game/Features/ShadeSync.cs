@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using HKMultiplayer.Game.Scene;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
 using HKMultiplayer.UI;
@@ -10,21 +11,35 @@ using UnitySceneManager = UnityEngine.SceneManagement.SceneManager;
 namespace HKMultiplayer.Game.Features;
 
 /// <summary>
-/// Sombras compartidas: en cada PC se crea una copia de la sombra de cada compañero (la del juego, con su lógica,
-/// leyendo los datos de su dueño: vida, hechizos, aguijón; sin la muerte por aguijón onírico). Cada PC mueve su copia,
-/// así que no tiene por qué estar en el mismo sitio en los dos. Si alguien mata una copia, el dueño mata su propia
-/// sombra por la vía normal y recupera geo y alma, aunque esté en otra sala ("Recuperaste tu sombra gracias a X"). El
-/// host acepta solo el primer aviso (el geo no se cobra dos veces). La sombra de quien no está conectado no se ve.
+/// Sombras compartidas: cada sombra la mueve un solo PC y en los demás de la sala es una marioneta que la sigue (sitio,
+/// giro, animación y aguijonazo), así que todos la ven en el mismo sitio y haciendo lo mismo. La mueve su dueño si está en
+/// la sala (es la del juego); si no, quien manda en la sala, con una copia de la del juego que tiene su lógica y lee los
+/// datos del dueño (vida, hechizos, aguijón; sin la muerte por aguijón onírico). Un golpe a la marioneta va al PC que la
+/// mueve y quita vida allí. Si muere la de su dueño, la recupera por la vía normal; si muere una copia, el dueño mata su
+/// propia sombra y recupera geo y alma, aunque esté en otra sala ("Recuperaste tu sombra gracias a X"). El host acepta
+/// solo el primer aviso (el geo no se cobra dos veces). La sombra de quien no está conectado no se ve.
 /// </summary>
 internal sealed class ShadeSync {
     /// <summary>Sombra de un jugador (jugador → host → los demás, con el dueño delante).</summary>
     public const MessageType ShadeState = (MessageType) 82;
 
-    /// <summary>El jugador local mató la copia de la sombra de otro (→ host).</summary>
+    /// <summary>El jugador local mató la copia de la sombra de otro (→ host), con quién le dio el último golpe.</summary>
     public const MessageType ShadeKilled = (MessageType) 83;
 
     /// <summary>Un compañero mató tu sombra: recupérala (host → dueño, con el nombre de quien la mató).</summary>
     public const MessageType KillYourShade = (MessageType) 84;
+
+    /// <summary>Dónde está y qué hace la sombra de un jugador (PC que la mueve → sala), para sus marionetas.</summary>
+    public const MessageType ShadeMotion = (MessageType) 144;
+
+    /// <summary>Golpe a la marioneta de una sombra (→ sala; lo aplica el PC que la mueve).</summary>
+    public const MessageType ShadeHit = (MessageType) 145;
+
+    /// <summary>Veces por segundo que el PC que mueve una sombra dice dónde está, si hay alguien más en la sala.</summary>
+    private const float MotionRate = 15f;
+
+    /// <summary>Rapidez con la que la marioneta alcanza el último sitio recibido (por segundo).</summary>
+    private const float PuppetFollow = 14f;
 
     /// <summary>Datos enteros de la partida que lee la lógica de la sombra ("Shade Control").</summary>
     private static readonly string[] StatNames = {
@@ -49,6 +64,20 @@ internal sealed class ShadeSync {
 
         /// <summary>Copia en esta sala (null si no hay).</summary>
         public GameObject Copy;
+
+        /// <summary>Si la copia es una marioneta (la mueve otro PC) o tiene su lógica (la mueve este).</summary>
+        public bool Puppet;
+
+        /// <summary>Lo último que dijo el PC que la mueve: sitio, escala en x (el giro), animación, si se ve y su aguijonazo.</summary>
+        public bool HasMotion;
+        public Vector2 Target;
+        public float ScaleX = 1f;
+        public int Clip = -1;
+        public bool Visible = true;
+        public bool Slashing;
+
+        /// <summary>Animación que tiene puesta la marioneta.</summary>
+        public int ShownClip = -1;
 
         public void Write(PacketWriter writer) {
             writer.WriteBool(HasShade);
@@ -93,23 +122,37 @@ internal sealed class ShadeSync {
     private readonly MessageHandler _onState;
     private readonly MessageHandler _onKilled;
     private readonly MessageHandler _onKillYours;
+    private readonly MessageHandler _onMotion;
+    private readonly MessageHandler _onHit;
     private readonly System.Action<SessionPlayer> _onJoined;
     private readonly System.Action<SessionPlayer> _onLeft;
     private GameSession _session;
     private float _nextPoll;
     private bool _ownSent;
     private bool _recovering;
+    private float _nextMotion;
+
+    /// <summary>La sombra propia en esta sala (la del juego), buscada como mucho una vez por segundo.</summary>
+    private HealthManager _ownShade;
+    private float _nextOwnLookup;
+
+    /// <summary>Quién dio el golpe que se está aplicando aquí a una sombra (0: el jugador local).</summary>
+    private ushort _hitBy;
 
     static ShadeSync() {
         MessageRoutes.Register(ShadeState, Route.Server, ReliableChannel.Combat);
         MessageRoutes.Register(ShadeKilled, Route.Server, ReliableChannel.Combat);
         MessageRoutes.Register(KillYourShade, Route.Server, ReliableChannel.Combat);
+        MessageRoutes.Register(ShadeMotion, Route.SameScene, reliable: false);
+        MessageRoutes.Register(ShadeHit, Route.SameScene, ReliableChannel.Combat);
     }
 
     public ShadeSync() {
         _onState = OnState;
         _onKilled = OnKilled;
         _onKillYours = OnKillYours;
+        _onMotion = OnMotion;
+        _onHit = OnHit;
         _onJoined = OnPlayerJoined;
         _onLeft = OnPlayerLeft;
     }
@@ -125,6 +168,8 @@ internal sealed class ShadeSync {
         session.On(ShadeState, _onState);
         session.On(ShadeKilled, _onKilled);
         session.On(KillYourShade, _onKillYours);
+        session.On(ShadeMotion, _onMotion);
+        session.On(ShadeHit, _onHit);
         session.PlayerJoined += _onJoined;
         session.PlayerLeft += _onLeft;
     }
@@ -134,6 +179,8 @@ internal sealed class ShadeSync {
             _session.On(ShadeState, null);
             _session.On(ShadeKilled, null);
             _session.On(KillYourShade, null);
+            _session.On(ShadeMotion, null);
+            _session.On(ShadeHit, null);
             _session.PlayerJoined -= _onJoined;
             _session.PlayerLeft -= _onLeft;
             _session = null;
@@ -180,14 +227,39 @@ internal sealed class ShadeSync {
             orig(self);
         };
 
-        // La copia no muere por la vía normal (daría el geo y el alma al jugador local): se avisa al dueño
+        // La copia no muere por la vía normal (daría el geo y el alma al jugador local): se avisa al dueño. La marioneta no
+        // muere aquí: solo en el PC que la mueve
         On.HealthManager.Die += (orig, self, direction, attackType, ignoreEvasion) => {
             if (Copies.TryGetValue(self.gameObject, out var state)) {
-                _active?.OnCopyKilled(self.gameObject, state);
+                if (!state.Puppet) {
+                    _active?.OnCopyKilled(self.gameObject, state);
+                }
+
                 return;
             }
 
             orig(self, direction, attackType, ignoreEvasion);
+            // La propia murió: se avisa enseguida a los demás (sus marionetas se ven morir)
+            if (_active != null && self.gameObject.name.StartsWith("Hollow Shade", System.StringComparison.Ordinal)) {
+                _active._nextPoll = Mathf.Min(_active._nextPoll, Time.unscaledTime + 0.2f);
+            }
+        };
+
+        // Un golpe de este jugador a la marioneta de una sombra: lo aplica el PC que la mueve; aquí, solo sus efectos y el
+        // alma de quien golpea, sin quitarle vida
+        On.HealthManager.Hit += (orig, self, hit) => {
+            if (_active == null || !Copies.TryGetValue(self.gameObject, out var state) || !state.Puppet) {
+                orig(self, hit);
+                return;
+            }
+
+            if (!EnemySync.IsEvadingHits(self)) {
+                _active.SendHit(state.Owner, hit);
+            }
+
+            if (self.hp > 0) {
+                EnemySync.HitEffectsOnly(self, hit, orig);
+            }
         };
     }
 
@@ -226,13 +298,157 @@ internal sealed class ShadeSync {
             ReportOwnShade();
         }
 
+        var sendMotion = Time.unscaledTime >= _nextMotion && _session.CanSend &&
+                         MultiplayerRunner.Instance != null && MultiplayerRunner.Instance.Players.AnyRemoteInScene();
+        if (sendMotion) {
+            _nextMotion = Time.unscaledTime + 1f / MotionRate;
+        }
+
         foreach (var state in _states.Values) {
             // El host apunta también la suya (para validar los avisos), pero esa es la del juego
             var shouldExist = state.HasShade && state.Scene == scene && state.Owner != _session.LocalId;
-            if (shouldExist && state.Copy == null) {
-                Spawn(state);
-            } else if (!shouldExist && state.Copy != null) {
+            if (!shouldExist) {
+                if (state.Copy != null) {
+                    DestroyCopy(state);
+                }
+
+                continue;
+            }
+
+            var puppet = ControllerOf(state) != _session.LocalId;
+            if (state.Copy == null) {
+                Spawn(state, puppet, null);
+            } else if (state.Puppet != puppet) {
+                // Cambió quién la mueve (su dueño entró o salió, o cambió quién manda en la sala): sigue desde donde está
+                var position = state.Copy.transform.position;
+                Log.Info($"Sombra de {NameOf(state.Owner)}: {(puppet ? "la mueve otro PC" : "pasa a moverla este PC")}");
                 DestroyCopy(state);
+                Spawn(state, puppet, position);
+            }
+
+            if (state.Copy == null) {
+                continue;
+            }
+
+            if (state.Puppet) {
+                DrivePuppet(state);
+            } else if (sendMotion) {
+                SendMotion(state.Owner, state.Copy);
+            }
+        }
+
+        // La propia, la del juego: la mueve este PC y los demás de la sala la ven igual
+        if (sendMotion) {
+            var own = OwnShadeHere(scene);
+            if (own != null) {
+                SendMotion(_session.LocalId, own.gameObject);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Quién mueve la sombra: su dueño si está en esa sala; si no, quien manda en la sala; si aún no se sabe, el de número
+    /// más bajo de los que están en ella. Todos los PCs lo calculan igual con lo que saben de la partida.
+    /// </summary>
+    private ushort ControllerOf(State state) {
+        if (_session.TryGetPlayer(state.Owner, out var owner) && owner.Scene == state.Scene) {
+            return state.Owner;
+        }
+
+        var sceneOwner = _session.OwnerOf(state.Scene);
+        if (sceneOwner != 0 && _session.TryGetPlayer(sceneOwner, out var player) && player.Scene == state.Scene) {
+            return sceneOwner;
+        }
+
+        ushort lowest = 0;
+        foreach (var other in _session.Players) {
+            if (other.Scene == state.Scene && (lowest == 0 || other.Id < lowest)) {
+                lowest = other.Id;
+            }
+        }
+
+        return lowest;
+    }
+
+    /// <summary>La sombra propia si está en esta sala (la que crea el juego), sin buscarla en cada frame.</summary>
+    private HealthManager OwnShadeHere(string scene) {
+        var pd = PlayerData.instance;
+        if (pd == null || !pd.soulLimited || pd.shadeScene != scene) {
+            _ownShade = null;
+            return null;
+        }
+
+        if (_ownShade != null && !_ownShade.isDead) {
+            return _ownShade;
+        }
+
+        if (Time.unscaledTime < _nextOwnLookup) {
+            return null;
+        }
+
+        _nextOwnLookup = Time.unscaledTime + 1f;
+        _ownShade = FindOwnShade();
+        return _ownShade != null && !_ownShade.isDead ? _ownShade : null;
+    }
+
+    /// <summary>Dónde está la sombra que mueve este PC y qué hace, para las marionetas de los demás.</summary>
+    private void SendMotion(ushort owner, GameObject shade) {
+        var position = shade.transform.position;
+        var animator = shade.GetComponent<tk2dSpriteAnimator>();
+        var clip = -1;
+        if (animator != null && animator.CurrentClip != null && animator.Library != null) {
+            clip = animator.Library.GetClipIdByName(animator.CurrentClip.name);
+        }
+
+        var renderer = shade.GetComponent<MeshRenderer>();
+        var slash = shade.transform.Find("Slash");
+        var flags = (byte) ((renderer == null || renderer.enabled ? 1 : 0) | (slash != null && slash.gameObject.activeSelf ? 2 : 0));
+        var writer = _session.Begin(ShadeMotion);
+        writer.WriteUShort(owner);
+        writer.WriteFloat(position.x);
+        writer.WriteFloat(position.y);
+        writer.WriteFloat(shade.transform.localScale.x);
+        writer.WriteShort((short) clip);
+        writer.WriteByte(flags);
+        _session.End();
+    }
+
+    /// <summary>La marioneta va hacia el último sitio recibido y copia giro, animación, si se ve y el aguijonazo.</summary>
+    private static void DrivePuppet(State state) {
+        if (!state.HasMotion) {
+            return;
+        }
+
+        var transform = state.Copy.transform;
+        var position = transform.position;
+        var follow = 1f - Mathf.Exp(-PuppetFollow * Time.deltaTime);
+        // Si se quedó muy atrás (cambió quién la mueve o llegó tarde), salta
+        var far = Vector2.Distance(position, state.Target) > 8f;
+        transform.position = new Vector3(far ? state.Target.x : Mathf.Lerp(position.x, state.Target.x, follow),
+            far ? state.Target.y : Mathf.Lerp(position.y, state.Target.y, follow), position.z);
+        var scale = transform.localScale;
+        if (!Mathf.Approximately(scale.x, state.ScaleX)) {
+            transform.localScale = new Vector3(state.ScaleX, scale.y, scale.z);
+        }
+
+        var renderer = state.Copy.GetComponent<MeshRenderer>();
+        if (renderer != null && renderer.enabled != state.Visible) {
+            renderer.enabled = state.Visible;
+        }
+
+        var animator = state.Copy.GetComponent<tk2dSpriteAnimator>();
+        if (animator != null && animator.Library != null && state.Clip != state.ShownClip && state.Clip >= 0 &&
+            state.Clip < animator.Library.clips.Length) {
+            animator.Play(animator.Library.clips[state.Clip]);
+            state.ShownClip = state.Clip;
+        }
+
+        var slash = transform.Find("Slash");
+        if (slash != null && slash.gameObject.activeSelf != state.Slashing) {
+            slash.gameObject.SetActive(state.Slashing);
+            var slashAnimator = state.Slashing ? slash.GetComponent<tk2dSpriteAnimator>() : null;
+            if (slashAnimator != null && slashAnimator.GetClipByName("Slash Effect") != null) {
+                slashAnimator.Play("Slash Effect");
             }
         }
     }
@@ -273,33 +489,82 @@ internal sealed class ShadeSync {
         _session.End();
     }
 
-    /// <summary>Crea la copia con la lógica normal de la sombra (ataca al caballero de este PC), sin la muerte por aguijón onírico.</summary>
-    private void Spawn(State state) {
+    /// <summary>
+    /// Crea la copia de la sombra de un compañero. Si la mueve este PC, con la lógica normal de la sombra (ataca al
+    /// caballero de este PC), sin la muerte por aguijón onírico. Si la mueve otro, como marioneta: sin lógica ni música,
+    /// quieta hasta que llega dónde está.
+    /// </summary>
+    private void Spawn(State state, bool puppet, Vector3? at) {
         var prefab = GameManager.instance.sm != null ? GameManager.instance.sm.hollowShadeObject : null;
         if (prefab == null) {
             return;
         }
+
+        // Las que se fueron con la sala anterior siguen apuntadas: fuera
+        RemoveStale();
 
         // Dentro de un contenedor inactivo, para apuntarla antes de que su lógica lea los datos de la partida
         var holder = new GameObject("Sombra de compañero (preparando)");
         holder.SetActive(false);
         var shade = Object.Instantiate(prefab, holder.transform);
         shade.name = CopyName + state.Owner;
-        foreach (var fsm in shade.GetComponents<PlayMakerFSM>()) {
-            if (fsm.FsmName == "Dreamnail Kill") {
+        foreach (var fsm in shade.GetComponentsInChildren<PlayMakerFSM>(true)) {
+            if (puppet || fsm.FsmName == "Dreamnail Kill") {
                 fsm.enabled = false;
             }
         }
 
+        if (puppet && shade.GetComponent<Rigidbody2D>() is { } body) {
+            body.isKinematic = true;
+            body.velocity = Vector2.zero;
+        }
+
+        // Sin su lógica nadie le pone la vida: la de la marioneta no cuenta (la lleva el PC que la mueve), pero con 0 sus
+        // golpes no se verían
+        if (puppet && shade.GetComponent<HealthManager>() is { } health) {
+            health.hp = Mathf.Max(health.hp, 100);
+        }
+
         Copies[shade] = state;
+        state.Puppet = puppet;
+        state.ShownClip = -1;
         shade.transform.SetParent(null, false);
         UnitySceneManager.MoveGameObjectToScene(shade, UnitySceneManager.GetActiveScene());
-        shade.transform.SetPositionAndRotation(FreePosition(new Vector3(state.X, state.Y, prefab.transform.position.z)),
-            Quaternion.identity);
+        var z = prefab.transform.position.z;
+        var position = at ?? (puppet && state.HasMotion
+            ? new Vector3(state.Target.x, state.Target.y, z)
+            : FreePosition(new Vector3(state.X, state.Y, z)));
+        shade.transform.SetPositionAndRotation(new Vector3(position.x, position.y, z), Quaternion.identity);
         Object.Destroy(holder);
         shade.SetActive(true);
         state.Copy = shade;
-        Log.Info($"Copia de la sombra de {NameOf(state.Owner)} en ({state.X:0.0}, {state.Y:0.0})");
+        Log.Info($"Copia de la sombra de {NameOf(state.Owner)} en ({position.x:0.0}, {position.y:0.0})" +
+                 (puppet ? ", la mueve otro PC" : ", la mueve este PC"));
+    }
+
+    /// <summary>
+    /// La marioneta de una sombra que murió en el PC que la movía: su animación de muerte y se va. Lo que hace el juego al
+    /// morir (el objeto que devuelve el geo) es solo del PC que la movía.
+    /// </summary>
+    private static void DissolvePuppet(State state) {
+        var shade = state.Copy;
+        Copies.Remove(shade);
+        state.Copy = null;
+        foreach (var damage in shade.GetComponentsInChildren<DamageHero>(true)) {
+            Object.Destroy(damage);
+        }
+
+        foreach (var collider in shade.GetComponentsInChildren<Collider2D>(true)) {
+            collider.enabled = false;
+        }
+
+        var animator = shade.GetComponent<tk2dSpriteAnimator>();
+        if (animator != null && animator.GetClipByName("Death Start") != null) {
+            animator.Play("Death Start");
+            Object.Destroy(shade, 0.6f);
+        } else {
+            Object.Destroy(shade);
+        }
     }
 
     /// <summary>Si la sombra propia ya ocupa ese punto, la copia se aparta un poco para que no se vean encimadas.</summary>
@@ -365,10 +630,12 @@ internal sealed class ShadeSync {
         state.HasShade = false;
         RestoreMusic(shade);
         Object.Destroy(shade);
-        Log.Info($"Copia de la sombra de {NameOf(state.Owner)} derrotada aquí");
+        var killer = _hitBy != 0 ? _hitBy : _session?.LocalId ?? 0;
+        Log.Info($"Copia de la sombra de {NameOf(state.Owner)} derrotada aquí (golpe de {NameOf(killer)})");
         if (_session != null && _session.CanSend) {
             var writer = _session.Begin(ShadeKilled);
             writer.WriteUShort(state.Owner);
+            writer.WriteUShort(killer);
             _session.End();
         }
     }
@@ -453,15 +720,23 @@ internal sealed class ShadeSync {
 
         var moved = state.HasShade != data.HasShade || state.Scene != data.Scene || !Mathf.Approximately(state.X, data.X) ||
                     !Mathf.Approximately(state.Y, data.Y);
+        var gone = state.HasShade && !data.HasShade;
         state.HasShade = data.HasShade;
         state.Scene = data.Scene;
         state.X = data.X;
         state.Y = data.Y;
         state.MapZone = data.MapZone;
         System.Array.Copy(data.Stats, state.Stats, state.Stats.Length);
-        // Si cambió de sitio o ya no existe, la copia actual sobra (se rehace con los datos nuevos)
-        if (moved) {
+        // Si cambió de sitio o ya no existe, la copia actual sobra (se rehace con los datos nuevos). Una marioneta de una
+        // sombra que ya no existe murió en el PC que la movía: se ve morir
+        if (gone && state.Copy != null && state.Puppet) {
+            DissolvePuppet(state);
+        } else if (moved) {
             DestroyCopy(state);
+        }
+
+        if (moved) {
+            state.HasMotion = false;
         }
     }
 
@@ -481,25 +756,33 @@ internal sealed class ShadeSync {
 
     private void OnKilled(SessionPlayer from, PacketReader reader) {
         var owner = reader.ReadUShort();
+        var killerId = reader.ReadUShort();
         // Solo vale el primer aviso por sombra: el geo no se cobra dos veces
         if (_session == null || !_session.IsHost || !_states.TryGetValue(owner, out var state) || !_claimed.Add(owner)) {
             return;
         }
 
-        Log.Info($"{from.Name} mató la sombra de {NameOf(owner)}");
+        // Quien le dio el último golpe (puede no ser el PC que la movía); si no es un jugador de la partida, quien avisa
+        var killer = killerId != 0 && _session.TryGetPlayer(killerId, out var killerPlayer) ? killerPlayer.Name : from.Name;
+        Log.Info($"{killer} mató la sombra de {NameOf(owner)}");
         state.HasShade = false;
-        DestroyCopy(state);
+        if (state.Copy != null && state.Puppet) {
+            DissolvePuppet(state);
+        } else {
+            DestroyCopy(state);
+        }
+
         // A los demás: ya no hay sombra; al dueño: que la recupere
         ForwardState(state, 0);
         if (owner == _session.LocalId) {
-            RecoverOwnShade(from.Name);
+            RecoverOwnShade(killer);
             return;
         }
 
         var target = PartyState.Current?.Get(owner)?.Player;
         if (target?.Connection != null) {
             var writer = _session.BeginTo(target, KillYourShade);
-            writer.WriteString(from.Name);
+            writer.WriteString(killer);
             _session.EndTo();
         }
     }
@@ -511,6 +794,98 @@ internal sealed class ShadeSync {
         var killer = reader.ReadString(64);
         if (_session != null && !_session.IsHost && from.Id == GameSession.HostPlayerId) {
             RecoverOwnShade(killer);
+        }
+    }
+
+    private void OnMotion(SessionPlayer from, PacketReader reader) {
+        var owner = reader.ReadUShort();
+        var x = reader.ReadFloat();
+        var y = reader.ReadFloat();
+        var scaleX = reader.ReadFloat();
+        var clip = reader.ReadShort();
+        var flags = reader.ReadByte();
+        // La propia la mueve siempre este PC; lo que no es un número razonable se descarta
+        if (_session == null || owner == _session.LocalId || !_states.TryGetValue(owner, out var state) ||
+            !IsSane(x) || !IsSane(y) || !IsSane(scaleX) || Mathf.Abs(scaleX) > 10f) {
+            return;
+        }
+
+        state.HasMotion = true;
+        state.Target = new Vector2(x, y);
+        state.ScaleX = scaleX;
+        state.Clip = clip;
+        state.Visible = (flags & 1) != 0;
+        state.Slashing = (flags & 2) != 0;
+    }
+
+    private static bool IsSane(float value) => !float.IsNaN(value) && !float.IsInfinity(value) && Mathf.Abs(value) < 100000f;
+
+    /// <summary>Un golpe de este jugador a la marioneta: a la sala, y lo aplica el PC que mueve esa sombra.</summary>
+    private void SendHit(ushort owner, HitInstance hit) {
+        if (_session == null || !_session.CanSend) {
+            return;
+        }
+
+        var writer = _session.Begin(ShadeHit);
+        writer.WriteUShort(owner);
+        writer.WriteInt(hit.DamageDealt);
+        writer.WriteByte((byte) hit.AttackType);
+        writer.WriteFloat(hit.Direction);
+        writer.WriteFloat(hit.MagnitudeMultiplier);
+        writer.WriteFloat(hit.Multiplier);
+        writer.WriteBool(hit.IgnoreInvulnerable);
+        _session.End();
+    }
+
+    private void OnHit(SessionPlayer from, PacketReader reader) {
+        var owner = reader.ReadUShort();
+        var hit = new HitInstance {
+            DamageDealt = Mathf.Clamp(reader.ReadInt(), 0, 1000),
+            AttackType = (AttackTypes) reader.ReadByte(),
+            Direction = reader.ReadFloat(),
+            MagnitudeMultiplier = reader.ReadFloat(),
+            Multiplier = reader.ReadFloat(),
+            IgnoreInvulnerable = reader.ReadBool()
+        };
+        if (_session == null || !IsSane(hit.Direction) || !IsSane(hit.MagnitudeMultiplier) || !IsSane(hit.Multiplier)) {
+            return;
+        }
+
+        hit.Multiplier = Mathf.Clamp(hit.Multiplier, 0f, 10f);
+        hit.MagnitudeMultiplier = Mathf.Clamp(hit.MagnitudeMultiplier, 0f, 10f);
+        HealthManager target;
+        var scene = UnitySceneManager.GetActiveScene().name;
+        if (owner == _session.LocalId) {
+            // La propia, la del juego
+            target = OwnShadeHere(scene) ?? FindOwnShade();
+        } else if (_states.TryGetValue(owner, out var state) && state.Copy != null && !state.Puppet) {
+            // La copia que mueve este PC
+            target = state.Copy.GetComponent<HealthManager>();
+        } else {
+            // La mueve otro PC (o ya no existe): lo aplica él
+            return;
+        }
+
+        if (target == null || target.isDead) {
+            return;
+        }
+
+        hit.Source = MultiplayerRunner.Instance != null && MultiplayerRunner.Instance.Players.TryGetAvatarObject(from.Id, out var avatar)
+            ? avatar
+            : target.gameObject;
+        _hitBy = from.Id;
+        try {
+            EnemySync.ApplyForeignHit(target, hit, from.Id);
+        } finally {
+            _hitBy = 0;
+        }
+
+        if (owner == _session.LocalId && (target == null || target.isDead || target.hp <= 0)) {
+            // La propia murió con su golpe: se recupera aquí por la vía normal del juego
+            Log.Info($"{from.Name} mató nuestra sombra aquí");
+            if (HostSettings.Current.ShowNotices) {
+                Notice.Show(Lang.F("Recuperaste tu sombra gracias a {0}", "You got your shade back thanks to {0}", from.Name), 5f);
+            }
         }
     }
 
@@ -647,19 +1022,84 @@ internal sealed class ShadeSync {
 
     /// <summary>Mata la primera copia de sombra ajena de la sala como si la golpeara el jugador.</summary>
     public bool TestKillCopy() {
-        foreach (var shade in Copies.Keys) {
-            if (shade != null) {
-                shade.GetComponent<HealthManager>().Die(0f, AttackTypes.Nail, true);
-                return true;
+        foreach (var pair in Copies) {
+            if (pair.Key == null) {
+                continue;
             }
+
+            // La marioneta muere en el PC que la mueve: un golpe que la mata
+            if (pair.Value.Puppet) {
+                SendHit(pair.Value.Owner, new HitInstance {
+                    AttackType = AttackTypes.Nail, DamageDealt = 1000, Multiplier = 1f, MagnitudeMultiplier = 1f
+                });
+            } else {
+                pair.Key.GetComponent<HealthManager>().Die(0f, AttackTypes.Nail, true);
+            }
+
+            return true;
         }
 
         return false;
     }
 
+    /// <summary>
+    /// Golpe de aguijón del caballero de este PC a la sombra más cercana (la propia o la copia de la de un compañero), por la
+    /// vía normal del juego, como al pegarle.
+    /// </summary>
+    public bool TestHitNearest(int damage) {
+        var hero = HeroController.instance;
+        if (hero == null) {
+            return false;
+        }
+
+        HealthManager nearest = null;
+        var best = float.MaxValue;
+        foreach (var health in Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
+            if (health.isDead || !health.gameObject.name.StartsWith("Hollow Shade", System.StringComparison.Ordinal)) {
+                continue;
+            }
+
+            var distance = (health.transform.position - hero.transform.position).sqrMagnitude;
+            if (distance < best) {
+                best = distance;
+                nearest = health;
+            }
+        }
+
+        if (nearest == null) {
+            return false;
+        }
+
+        nearest.Hit(new HitInstance {
+            Source = hero.gameObject,
+            AttackType = AttackTypes.Nail,
+            DamageDealt = damage,
+            Direction = nearest.transform.position.x >= hero.transform.position.x ? 0f : 180f,
+            Multiplier = 1f,
+            MagnitudeMultiplier = 1f
+        });
+        return true;
+    }
+
     public string Describe() {
         var text = new System.Text.StringBuilder();
         text.Append($"propia={(_own.HasShade ? $"{_own.Scene}({_own.X:0.0},{_own.Y:0.0})" : "-")} copias aquí={Copies.Count} ");
+        // Dónde está cada sombra de esta sala en este PC (la del juego y las copias)
+        var own = FindOwnShade();
+        if (own != null) {
+            var p = own.transform.position;
+            text.Append($"objeto propio=({p.x:0.00},{p.y:0.00}) hp={own.hp} ");
+        }
+
+        foreach (var pair in Copies) {
+            if (pair.Key != null) {
+                var p = pair.Key.transform.position;
+                var health = pair.Key.GetComponent<HealthManager>();
+                text.Append($"objeto de {NameOf(pair.Value.Owner)}=({p.x:0.00},{p.y:0.00}) hp={(health != null ? health.hp : 0)} " +
+                            $"{(pair.Value.Puppet ? "marioneta" : "mueve-aquí")} ");
+            }
+        }
+
         foreach (var state in _states.Values) {
             text.Append($"[{NameOf(state.Owner)}: {(state.HasShade ? $"{state.Scene}({state.X:0.0},{state.Y:0.0})" : "-")}" +
                         $"{(state.Copy != null ? " copia" : "")}] ");

@@ -14,6 +14,11 @@ release notes.
 - **Fixed: your partner no longer floats or sinks in the City of Tears lifts.** On a slow connection, whoever wasn't
   running the lift saw their partner floating in the middle of the cage on the way down, or stuck under the floor on
   the way up. Now they stand on the lift floor the whole ride, on both screens. Reported on Discord and GitHub.
+- **Fixed: a partner's shade looks the same on every screen.** Before, each player saw the shade in a different place
+  and attacking them: your hits didn't show on the owner's screen, sometimes something hit you that nobody else could
+  see and, when you killed it, it suddenly vanished on their screen. Now one player moves the shade (its owner, if they
+  are in the room) and everyone else sees it in the same place doing the same thing, with everyone's hits taking its
+  health and its death in plain view. Reported on GitHub.
 
 ## 0.58.0
 

@@ -15,6 +15,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   lenta, quien no llevaba el ascensor veía a su compañero flotando en mitad de la cabina al bajar o metido bajo el
   suelo al subir. Ahora se le ve de pie en el suelo del ascensor durante todo el recorrido, en las dos pantallas. Lo
   reportaron en Discord y en GitHub.
+- **Arreglado: la sombra de un compañero se ve igual en todas las pantallas.** Antes cada uno veía la sombra en un sitio
+  distinto y atacándolo a él: tus golpes no se veían en la pantalla del dueño, a veces te pegaba algo que los demás no
+  veían y, al matarla, en su pantalla desaparecía de golpe. Ahora la sombra la mueve un solo jugador (su dueño, si está
+  en la sala) y los demás la ven en el mismo sitio y haciendo lo mismo, con los golpes de todos quitándole vida y su
+  muerte a la vista. Lo reportaron en GitHub.
 
 ## 0.58.0
 
