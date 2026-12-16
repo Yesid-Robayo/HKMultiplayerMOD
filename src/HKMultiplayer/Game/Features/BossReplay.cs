@@ -641,23 +641,33 @@ internal sealed class BossReplay {
 
     /// <summary>
     /// La puerta real de la sala más cercana a <paramref name="from"/>: con destino, activa y que no sea de sueño (la
-    /// puerta de los sueños de algunas salas no sirve para llegar). Null si no hay ninguna.
+    /// puerta de los sueños de algunas salas no sirve para llegar). Primero las de los lados: las de «Entrar», arriba y
+    /// abajo solo si no hay ninguna. La más cercana a la arena de la Madre Gruz era door1, una puerta de una zona secreta
+    /// bajo la arena: al volver, cada jugador veía la pantalla negra (el tapador del secreto) hasta salir caminando, y se
+    /// le descubría un secreto que quizá no había encontrado. Null si no hay ninguna.
     /// </summary>
     private static string NearestGate(Vector3 from, out float distance) {
         string best = null;
         var bestSquared = float.MaxValue;
         var gates = TransitionPoint.TransitionPoints;
-        for (var i = 0; i < gates.Count; i++) {
-            var gate = gates[i];
-            if (gate == null || !gate.isActiveAndEnabled || string.IsNullOrEmpty(gate.targetScene) ||
-                string.IsNullOrEmpty(gate.entryPoint) || gate.name.IndexOf("dream", System.StringComparison.OrdinalIgnoreCase) >= 0) {
-                continue;
-            }
+        for (var pass = 0; pass < 2 && best == null; pass++) {
+            for (var i = 0; i < gates.Count; i++) {
+                var gate = gates[i];
+                if (gate == null || !gate.isActiveAndEnabled || string.IsNullOrEmpty(gate.targetScene) ||
+                    string.IsNullOrEmpty(gate.entryPoint) || gate.name.IndexOf("dream", System.StringComparison.OrdinalIgnoreCase) >= 0) {
+                    continue;
+                }
 
-            var squared = ((Vector2) (gate.transform.position - from)).sqrMagnitude;
-            if (squared < bestSquared) {
-                bestSquared = squared;
-                best = gate.name;
+                var position = gate.GetGatePosition();
+                if (pass == 0 && position != GlobalEnums.GatePosition.left && position != GlobalEnums.GatePosition.right) {
+                    continue;
+                }
+
+                var squared = ((Vector2) (gate.transform.position - from)).sqrMagnitude;
+                if (squared < bestSquared) {
+                    bestSquared = squared;
+                    best = gate.name;
+                }
             }
         }
 

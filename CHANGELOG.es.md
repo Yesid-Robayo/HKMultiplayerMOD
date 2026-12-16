@@ -25,6 +25,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: cruzar una reja cerrada para ayudar ya no te hace caer en el suelo.** Si un compañero de fuera entraba
   en una arena cuya reja encaja en una ranura del suelo, podía caer en ella. Ahora la ranura queda tapada mientras
   cruza.
+- **Arreglado: «Repetir jefe» contra la Madre Gruz te devuelve por una puerta normal.** Tras la revancha todos
+  volvían por un pasadizo escondido bajo su arena, y la pantalla se quedaba negra hasta salir de él. Ahora se vuelve
+  por la puerta lateral de la sala.
 
 ## 0.59.0
 

@@ -25,6 +25,9 @@ release notes.
 - **Fixed: crossing a closed arena gate to help can no longer drop you into the floor.** When a partner outside
   crossed into an arena whose gate sits in a slot in the floor, they could fall into it. Now the slot is covered while
   they cross.
+- **Fixed: Replay boss against the Gruz Mother brings you back through a normal door.** After the rematch everyone
+  came back through a hidden passage under her arena, and the screen stayed black until you walked out of it. Now
+  you come back through the side door of the room.
 
 ## 0.59.0
 
