@@ -38,6 +38,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: quien cae sobre una plataforma que gira con pinchos ya se puede revivir.** En la Cumbre de Cristal, el
   cuerpo se quedaba sobre la plataforma y quien subía a revivirlo la hacía girar y se pinchaba. Ahora el cuerpo queda en
   el último sitio seguro, como al caer en pinchos. Lo reportaron en Discord.
+- **Arreglado: la batalla del Guerrero de Alma que guarda el Alma de Sombra ya no se termina sola.** Si un jugador moría
+  (con revivir apagado) y volvía a la sala con la batalla en marcha, su juego la daba por ganada y se la terminaba a
+  todos: las puertas se abrían con el Guerrero vivo y se podía salir andando. Ahora quien vuelve entra en la batalla tal
+  como va. Lo reportaron en Discord.
 
 ## 0.58.0
 

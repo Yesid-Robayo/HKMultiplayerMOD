@@ -36,6 +36,10 @@ release notes.
 - **Fixed: someone who falls on a spiky flipping platform can now be revived.** In Crystal Peak the body stayed on
   the platform, and whoever stepped up to revive them flipped it and got spiked. Now the body is left at the last safe
   spot, as when falling on spikes. Reported on Discord.
+- **Fixed: the battle with the Soul Warrior guarding Shade Soul no longer ends by itself.** If a player died (with
+  revive off) and came back to the room while the battle was on, their game counted it as won and ended it for
+  everyone: the doors opened with the Warrior still alive and you could walk out. Now whoever comes back joins the
+  battle as it is. Reported on Discord.
 
 ## 0.58.0
 
