@@ -40,6 +40,10 @@ release notes.
   revive off) and came back to the room while the battle was on, their game counted it as won and ended it for
   everyone: the doors opened with the Warrior still alive and you could walk out. Now whoever comes back joins the
   battle as it is. Reported on Discord.
+- **Fixed: the Pure Vessel no longer sinks into the floor and dies on its own.** In Godhome, when the boss passed from
+  one player's game to the other's, it could fall through the floor: it vanished, came back with only its nail sticking
+  out of the ground and died a moment later without anyone beating it. Now it stays on the floor for the whole fight.
+  Reported on Discord.
 
 ## 0.58.0
 

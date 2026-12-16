@@ -42,6 +42,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   (con revivir apagado) y volvía a la sala con la batalla en marcha, su juego la daba por ganada y se la terminaba a
   todos: las puertas se abrían con el Guerrero vivo y se podía salir andando. Ahora quien vuelve entra en la batalla tal
   como va. Lo reportaron en Discord.
+- **Arreglado: el Vaso Puro ya no se hunde en el suelo ni muere solo.** En el Hogar de los Dioses, al pasar el jefe del
+  juego de un jugador al del otro podía caer a través del suelo: desaparecía, volvía con solo el aguijón asomando del
+  suelo y moría al momento sin que nadie lo venciera. Ahora se queda en el suelo todo el combate. Lo reportaron en
+  Discord.
 
 ## 0.58.0
 

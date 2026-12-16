@@ -3271,6 +3271,11 @@ internal sealed class EnemySync {
                     continue;
                 }
 
+                if (action is HutongGames.PlayMaker.Actions.ActivateAllChildren allChildren && enemy.Parts != null) {
+                    ReplayActivateAllChildren(enemy, allChildren, sentTick);
+                    continue;
+                }
+
                 // Con retraso, el juego lo deja en la cola de su FSM, que en la marioneta está parada y no la atiende nunca
                 // (el cartel del Recipiente Puro, que sube a los 0,5 s del rugido): se envía desde aquí a su hora
                 if (action is HutongGames.PlayMaker.Actions.SendEventByName { everyFrame: false } delayed &&
@@ -4809,6 +4814,20 @@ internal sealed class EnemySync {
         }
 
         PrepareUnstarted(enemy);
+        // El cuerpo como lo tenía el PC que lo movía, antes de seguir su lógica: si al seguir encadena otro estado en este
+        // mismo frame, lo que ese estado pone al entrar manda. El Vaso Puro retomado en `Idle` pasaba al momento a
+        // `Tele Out`, que lo deja cinemático y sin cajas, y después se le ponía el cuerpo dinámico del traspaso: caía a
+        // través del suelo y reaparecía debajo (issue #36)
+        var last = handover[handover.Length - 1];
+        var restoreBody = enemy.Body != null && last != null && last.HasBody;
+        if (restoreBody) {
+            enemy.Body.bodyType = last.BodyType;
+            enemy.Body.simulated = last.Simulated;
+            enemy.Body.gravityScale = last.Gravity;
+            enemy.Body.velocity = last.Velocity;
+        }
+
+        var moved = false;
         // Lo que siguió moviéndose allí desde que mandó el traspaso (sale de la sala y lo sigue moviendo hasta cargar la
         // otra): un desplazamiento propio sigue desde ahí, no desde cuando lo mandó
         var since = Mathf.Max(0f, Time.unscaledTime - enemy.HandoverAt);
@@ -4889,6 +4908,7 @@ internal sealed class EnemySync {
 
                 // La espera de ese estado sigue por donde iba allí (si no, cada cambio de PC la empezaba de cero)
                 KeepWaited(fsm.Fsm.ActiveState, data.Waited);
+                moved |= fsm.Fsm.ActiveState != states[data.State];
             } else if (data.State < states.Length) {
                 // Ya estaba en ese estado (parado desde que pasó a marioneta): su espera también sigue como allí y no
                 // desde que se paró, aunque los dos PCs lo tengan en el mismo estado (la espera del Rey Vengamosca)
@@ -4900,12 +4920,16 @@ internal sealed class EnemySync {
             RestoreAnimationCallback(enemy, fsm);
         }
 
-        var last = handover[handover.Length - 1];
-        if (enemy.Body != null && last != null && last.HasBody) {
-            enemy.Body.bodyType = last.BodyType;
-            enemy.Body.simulated = last.Simulated;
-            enemy.Body.gravityScale = last.Gravity;
-            enemy.Body.velocity = last.Velocity;
+        if (restoreBody) {
+            // Sigue en el estado del traspaso: otra vez como allí, porque volver a entrar en él repite lo que hace al entrar
+            // (el impulso de un salto), y a media acción el cuerpo ya no iba así
+            if (!moved) {
+                enemy.Body.bodyType = last.BodyType;
+                enemy.Body.simulated = last.Simulated;
+                enemy.Body.gravityScale = last.Gravity;
+                enemy.Body.velocity = last.Velocity;
+            }
+
             // Despierto: un cuerpo dormido no da choques que siguen ("OnCollisionStay2D"), y hay estados que solo salen
             // con ellos (el salto del Saltarín gigante acaba al tocar el suelo): si se retomaba ya apoyado, no salía nunca
             enemy.Body.WakeUp();
@@ -8078,6 +8102,34 @@ internal sealed class EnemySync {
         (part.Pending ??= new List<(double, float, bool, bool)>()).Add(
             (tick + (turningOff ? DamageOffMarginTicks : 0), Time.unscaledTime, active, collider));
         return true;
+    }
+
+    /// <summary>
+    /// `ActivateAllChildren` repetido en una marioneta: sus hijos que son piezas que dañan van por la cola de
+    /// <see cref="QueueDamagePart"/>, como un `ActivateGameObject`; los demás, al momento. Antes se repetía tal cual y
+    /// apagaba esas piezas sin pasar por la cola: en `Idle Stance` el Vaso Puro apaga todas sus cajas y enciende `Idle`, y
+    /// ese encendido, que la cola daba por hecho, no llegaba nunca. La marioneta se quedaba sin cajas y, al retomarlo, el
+    /// jefe caía a través del suelo y moría (issue #36).
+    /// </summary>
+    private static void ReplayActivateAllChildren(Enemy enemy, HutongGames.PlayMaker.Actions.ActivateAllChildren action,
+        double tick) {
+        var parent = action.gameObject?.Value;
+        if (parent == null) {
+            return;
+        }
+
+        var active = action.activate;
+        foreach (Transform child in parent.transform) {
+            var part = Array.Find(enemy.Parts, p => p.Transform == child && p.Damage != null);
+            if (part != null && QueueDamagePart(part, active,
+                    part.HasWanted ? part.WantedCollider : part.Collider == null || part.Collider.enabled, enemy, tick)) {
+                continue;
+            }
+
+            if (child.gameObject.activeSelf != active) {
+                child.gameObject.SetActive(active);
+            }
+        }
     }
 
     /// <summary>Cuántos ticks más tarde se apaga en una marioneta una pieza que daña (ver QueueDamagePart).</summary>
