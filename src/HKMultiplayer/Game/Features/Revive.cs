@@ -236,6 +236,9 @@ internal sealed class Revive {
 
     // ---- Pantalla ----
     private Text _status;
+
+    /// <summary>Si se ve arriba el letrero de caído (el aviso de conexión se aparta, ver <see cref="ConnectionHud"/>).</summary>
+    public static bool StatusShown { get; private set; }
     private RectTransform _prompt;
     private Text _promptText;
     private Image _promptBar;
@@ -2322,6 +2325,7 @@ internal sealed class Revive {
             _prompt.gameObject.SetActive(false);
             _statusKey = 0;
             _promptKey = 0;
+            StatusShown = false;
         }
     }
 
@@ -2340,6 +2344,7 @@ internal sealed class Revive {
 
         if (statusKey != _statusKey) {
             _statusKey = statusKey;
+            StatusShown = statusKey != 0;
             _status.gameObject.SetActive(statusKey != 0);
             if (statusKey != 0) {
                 var who = _party.Get((ushort) (statusKey & 0xFFFF))?.Name ?? Lang.T("Tu compañero", "Your partner");

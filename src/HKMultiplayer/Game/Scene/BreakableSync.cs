@@ -57,6 +57,10 @@ internal sealed class BreakableSync {
 
     private readonly List<Tracked> _tracked = new();
     private readonly Dictionary<uint, Tracked> _byId = new();
+    /// <summary>Los componentes ya apuntados (antes se buscaba cada uno en la lista: cuadrático en salas con mucha hierba).</summary>
+    private readonly HashSet<MonoBehaviour> _components = new();
+    /// <summary>Siguiente tipo que repasar (-1: repaso terminado). Ver <see cref="ScanBudget"/>.</summary>
+    private int _scanKind = -1;
     private readonly List<uint> _out = new();
     /// <summary>Rotos en otro PC antes de encontrarlos aquí, y si llegaron como estado para quien entra.</summary>
     private readonly Dictionary<uint, bool> _pending = new();
@@ -255,6 +259,8 @@ internal sealed class BreakableSync {
     private void Clear() {
         _tracked.Clear();
         _byId.Clear();
+        _components.Clear();
+        _scanKind = -1;
         _pending.Clear();
         _scene = string.Empty;
         _sceneHash = 0;
@@ -269,6 +275,8 @@ internal sealed class BreakableSync {
             var hash = PlayerSnapshot.HashScene(scene);
             _tracked.Clear();
             _byId.Clear();
+            _components.Clear();
+            _scanKind = -1;
             // Una foto pedida en la sala anterior no se envía en esta
             _sendSnapshot = false;
             if (hash != _sceneHash) {
@@ -300,6 +308,7 @@ internal sealed class BreakableSync {
             Scan();
         }
 
+        ContinueScan();
         _out.Clear();
         for (var i = 0; i < _tracked.Count; i++) {
             var item = _tracked[i];
@@ -327,8 +336,8 @@ internal sealed class BreakableSync {
         }
 
         var snapshot = false;
-        if (_sendSnapshot) {
-            // Alguien entró en la sala: le llegan todos los que ya están rotos aquí
+        if (_sendSnapshot && _scanKind < 0) {
+            // Alguien entró en la sala: le llegan todos los que ya están rotos aquí (con el repaso terminado)
             _sendSnapshot = false;
             snapshot = true;
             _out.Clear();
@@ -359,28 +368,45 @@ internal sealed class BreakableSync {
         }
     }
 
+    /// <summary>Empieza (o vuelve a empezar) el repaso de la sala, un tipo por paso.</summary>
     private void Scan() {
-        foreach (var kind in Kinds) {
-            foreach (var found in UnityEngine.Object.FindObjectsByType(kind.Type, FindObjectsInactive.Include,
-                         FindObjectsSortMode.None)) {
-                var component = (MonoBehaviour) found;
-                if (IsPoolObject(component.gameObject)) {
-                    continue;
-                }
+        _scanKind = 0;
+        ContinueScan();
+    }
 
-                // Un componente derivado (p. ej. de Breakable) se apunta una sola vez, con el primer tipo que encaje
-                var id = ScenePaths.StableHash(component.transform) ^ ScenePaths.Fnv(kind.Type.Name);
-                if (_byId.ContainsKey(id) || IsTrackedObject(component)) {
-                    continue;
-                }
+    private void ContinueScan() {
+        while (_scanKind >= 0 && ScanBudget.HasTime()) {
+            var start = ScanBudget.Begin();
+            ScanKind(Kinds[_scanKind]);
+            ScanBudget.End(start);
+            _scanKind++;
+            if (_scanKind >= Kinds.Count) {
+                _scanKind = -1;
+            }
+        }
+    }
 
-                var item = new Tracked { Id = id, Component = component, Kind = kind, LastValue = kind.IsBroken(component) };
-                _tracked.Add(item);
-                _byId[id] = item;
-                if (_pending.TryGetValue(id, out var pendingSnapshot)) {
-                    _pending.Remove(id);
-                    BreakRemote(item, pendingSnapshot);
-                }
+    private void ScanKind(Kind kind) {
+        foreach (var found in UnityEngine.Object.FindObjectsByType(kind.Type, FindObjectsInactive.Include,
+                     FindObjectsSortMode.None)) {
+            var component = (MonoBehaviour) found;
+            // Un componente derivado (p. ej. de Breakable) se apunta una sola vez, con el primer tipo que encaje
+            if (_components.Contains(component) || IsPoolObject(component.gameObject)) {
+                continue;
+            }
+
+            var id = ScenePaths.StableHash(component.transform) ^ ScenePaths.Fnv(kind.Type.Name);
+            if (_byId.ContainsKey(id)) {
+                continue;
+            }
+
+            var item = new Tracked { Id = id, Component = component, Kind = kind, LastValue = kind.IsBroken(component) };
+            _tracked.Add(item);
+            _byId[id] = item;
+            _components.Add(component);
+            if (_pending.TryGetValue(id, out var pendingSnapshot)) {
+                _pending.Remove(id);
+                BreakRemote(item, pendingSnapshot);
             }
         }
     }
@@ -394,16 +420,6 @@ internal sealed class BreakableSync {
     private static bool IsPoolObject(GameObject gameObject) =>
         ObjectPool.IsSpawned(gameObject) || gameObject.GetComponentInParent<ObjectPool>(true) != null ||
         gameObject.GetComponent<AutoRecycleSelf>() != null;
-
-    private bool IsTrackedObject(MonoBehaviour component) {
-        foreach (var item in _tracked) {
-            if (item.Component == component) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     private void OnBroken(SessionPlayer from, PacketReader reader) {
         var sceneHash = reader.ReadUShort();

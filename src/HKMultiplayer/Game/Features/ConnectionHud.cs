@@ -71,11 +71,16 @@ internal sealed class ConnectionHud {
         SetVisible(false);
     }
 
+    private const float DefaultY = -150f;
+
+    /// <summary>Debajo del letrero de caído (<see cref="Revive.StatusShown"/>, a −150 y de 60 de alto).</summary>
+    private const float StatusShownY = -215f;
+
     private void Build() {
         _root = HudCanvas.NewGroup("Conexión");
         _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 1f);
         // Debajo de la fila de máscaras de los compañeros (que con mucha vida llega hasta el centro)
-        _root.anchoredPosition = new Vector2(0f, -150f);
+        _root.anchoredPosition = new Vector2(0f, DefaultY);
         // Fondo oscuro detrás del icono y el texto: sobre una sala clara no se leía
         _background = HudCanvas.NewImage("Fondo", _root, null, new Vector2(400f, 52f), new Color(0f, 0f, 0f, 0.6f));
         _background.rectTransform.anchorMin = _background.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -154,6 +159,12 @@ internal sealed class ConnectionHud {
         }
 
         SetVisible(true);
+        // Con el letrero de caído arriba (mismo sitio), el aviso baja debajo de él: antes se pisaban y no se leía ninguno
+        var y = Revive.StatusShown ? StatusShownY : DefaultY;
+        if (_root.anchoredPosition.y != y) {
+            _root.anchoredPosition = new Vector2(0f, y);
+        }
+
         // El texto solo se rehace cuando cambia lo que dice (los segundos o el ping, de 10 en 10 ms)
         var value = level == Level.Lost ? (int) silent : level == Level.HighPing ? ping / 10 * 10 : 0;
         var name = player?.Name;

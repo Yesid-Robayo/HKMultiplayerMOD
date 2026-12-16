@@ -48,6 +48,13 @@ release notes.
   one player's game to the other's, it could fall through the floor: it vanished, came back with only its nail sticking
   out of the ground and died a moment later without anyone beating it. Now it stays on the floor for the whole fight.
   Reported on Discord.
+- **Fixed: no more stutter from the mod when entering a room.** On entering a room (or when a pantheon boss
+  appeared) the mod searched the whole room for doors, walls, grass and characters all at once, and on a slow PC that
+  froze the game for a tenth of a second or more. Now the search is spread over a few frames and done once for
+  everyone who needs it, so the game no longer stutters. The mod also no longer creates new memory every frame while
+  you play, which made the game stop to clean it up more often. Reported on Discord.
+- **Fixed: the "fallen" banner no longer covers the high ping warning.** Both were shown in the same spot at the top
+  of the screen; now the connection warning moves down while the banner is shown.
 
 ## 0.58.0
 

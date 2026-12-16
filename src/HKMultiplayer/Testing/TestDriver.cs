@@ -1230,6 +1230,10 @@ internal sealed class TestDriver : MonoBehaviour {
             case "allocrate":
                 StartCoroutine(MeasureAllocations(ParseFloat(args[1])));
                 break;
+            case "modalloc":
+                // modalloc <segundos>: memoria que crea el mod por parte y por sistema (KB/s), además del tiempo
+                StartCoroutine(MeasureModAllocations(ParseFloat(args[1])));
+                break;
             case "frametime":
                 StartCoroutine(MeasureFrames(ParseFloat(args[1])));
                 break;
@@ -2458,6 +2462,14 @@ internal sealed class TestDriver : MonoBehaviour {
         StartCoroutine(MeasureFrames(seconds));
         yield return new WaitForSecondsRealtime(seconds);
         Log.Info($"{Tag}coste del mod: {FrameCost.DescribeAndReset()}");
+    }
+
+    private static IEnumerator MeasureModAllocations(float seconds) {
+        FrameCost.TrackAllocations = true;
+        FrameCost.DescribeAndReset();
+        yield return new WaitForSecondsRealtime(seconds);
+        Log.Info($"{Tag}memoria del mod: {FrameCost.DescribeAndReset()}");
+        FrameCost.TrackAllocations = false;
     }
 
     private static IEnumerator MeasureFrames(float seconds) {

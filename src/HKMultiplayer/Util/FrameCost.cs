@@ -46,13 +46,124 @@ internal static class FrameCost {
     private static float _nextSlowWarn;
 
     /// <summary>Empieza a contar (al principio del Update o del LateUpdate del mod).</summary>
-    public static void Start() => _mark = Stopwatch.GetTimestamp();
+    public static void Start() {
+        _mark = _detailMark = Stopwatch.GetTimestamp();
+        if (TrackAllocations) {
+            _allocMark = _allocDetailMark = GC.GetTotalMemory(false);
+        }
+    }
+
+    /// <summary>
+    /// Si además se cuenta la memoria que crea cada parte y cada sistema (solo para el diagnóstico: leer el tamaño del
+    /// montón en cada marca cuesta más que el reloj).
+    /// </summary>
+    public static bool TrackAllocations;
+
+    private static readonly long[] AllocParts = new long[Parts];
+    private static long _allocMark;
+    private static long _allocDetailMark;
+    private const int MaxAllocDetails = 32;
+    private static readonly string[] AllocDetailNames = new string[MaxAllocDetails];
+    private static readonly long[] AllocDetailBytes = new long[MaxAllocDetails];
+    private static int _allocDetails;
+    private static float _allocSince;
 
     /// <summary>Lo que pasó desde la marca anterior es de esa parte.</summary>
     public static void Lap(Part part) {
         var now = Stopwatch.GetTimestamp();
         Frame[(int) part] += now - _mark;
         _mark = now;
+        _detailMark = now;
+        if (TrackAllocations) {
+            var heap = GC.GetTotalMemory(false);
+            // Si bajó, pasó una recolección: ese tramo no cuenta
+            if (heap > _allocMark) {
+                AllocParts[(int) part] += heap - _allocMark;
+            }
+
+            _allocMark = _allocDetailMark = heap;
+        }
+    }
+
+    // Desglose dentro de una parte (qué sistema de la sala tardó), solo para el aviso de tirón: nombres fijos y arrays
+    // reutilizados, sin crear nada por frame
+    private const int MaxDetails = 32;
+    private static readonly string[] DetailNames = new string[MaxDetails];
+    private static readonly long[] DetailTicks = new long[MaxDetails];
+    private static int _details;
+    private static long _detailMark;
+
+    // Peor frame de cada sistema desde el último DescribeAndReset (para el diagnóstico de coste; nombres fijos)
+    private const int MaxWorstDetails = 32;
+    private static readonly string[] WorstDetailNames = new string[MaxWorstDetails];
+    private static readonly long[] WorstDetailTicks = new long[MaxWorstDetails];
+    private static int _worstDetails;
+
+    /// <summary>Lo que pasó desde la marca anterior (de parte o de detalle) es de ese sistema, dentro de su parte.</summary>
+    public static void Detail(string name) {
+        var now = Stopwatch.GetTimestamp();
+        if (_details < MaxDetails) {
+            DetailNames[_details] = name;
+            DetailTicks[_details] = now - _detailMark;
+            _details++;
+        }
+
+        RecordWorstDetail(name, now - _detailMark);
+        if (TrackAllocations) {
+            var heap = GC.GetTotalMemory(false);
+            if (heap > _allocDetailMark) {
+                RecordAlloc(name, heap - _allocDetailMark);
+            }
+
+            _allocDetailMark = heap;
+        }
+
+        _detailMark = now;
+    }
+
+    private static void RecordAlloc(string name, long bytes) {
+        for (var i = 0; i < _allocDetails; i++) {
+            if (ReferenceEquals(AllocDetailNames[i], name)) {
+                AllocDetailBytes[i] += bytes;
+                return;
+            }
+        }
+
+        if (_allocDetails < MaxAllocDetails) {
+            AllocDetailNames[_allocDetails] = name;
+            AllocDetailBytes[_allocDetails] = bytes;
+            _allocDetails++;
+        }
+    }
+
+    private static void RecordWorstDetail(string name, long ticks) {
+        for (var i = 0; i < _worstDetails; i++) {
+            if (ReferenceEquals(WorstDetailNames[i], name)) {
+                if (ticks > WorstDetailTicks[i]) {
+                    WorstDetailTicks[i] = ticks;
+                }
+
+                return;
+            }
+        }
+
+        if (_worstDetails < MaxWorstDetails) {
+            WorstDetailNames[_worstDetails] = name;
+            WorstDetailTicks[_worstDetails] = ticks;
+            _worstDetails++;
+        }
+    }
+
+    private static string DetailBreakdown() {
+        var text = new StringBuilder();
+        for (var i = 0; i < _details; i++) {
+            var ms = DetailTicks[i] * MsPerTick;
+            if (ms >= 1.0) {
+                text.Append(text.Length > 0 ? ", " : " (").Append($"{DetailNames[i]} {ms:0.0}");
+            }
+        }
+
+        return text.Length > 0 ? text.Append(')').ToString() : string.Empty;
     }
 
     /// <summary>Al final del frame del mod: suma lo de este frame y avisa si fue un tirón.</summary>
@@ -66,9 +177,11 @@ internal static class FrameCost {
             _slowFrames++;
             if (UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
                 _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
-                Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}");
+                Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}{DetailBreakdown()}");
             }
         }
+
+        _details = 0;
 
         _worstFrame = Math.Max(_worstFrame, sum);
         for (var i = 0; i < Parts; i++) {
@@ -106,6 +219,32 @@ internal static class FrameCost {
             text.Append($" {Names[i]}={Total[i] * MsPerTick / Math.Max(1, _frames):0.00}/{Worst[i] * MsPerTick:0.0}");
         }
 
+        var first = true;
+        for (var i = 0; i < _worstDetails; i++) {
+            var ms = WorstDetailTicks[i] * MsPerTick;
+            if (ms >= 1.0) {
+                text.Append(first ? " | peor por sistema:" : ",").Append($" {WorstDetailNames[i]} {ms:0.0}");
+                first = false;
+            }
+        }
+
+        _worstDetails = 0;
+        var seconds = Math.Max(0.001f, UnityEngine.Time.unscaledTime - _allocSince);
+        _allocSince = UnityEngine.Time.unscaledTime;
+        if (TrackAllocations) {
+            text.Append(" | memoria (KB/s):");
+            for (var i = 0; i < Parts; i++) {
+                text.Append($" {Names[i]}={AllocParts[i] / 1024f / seconds:0.0}");
+            }
+
+            text.Append(" | por sistema:");
+            for (var i = 0; i < _allocDetails; i++) {
+                text.Append($" {AllocDetailNames[i]}={AllocDetailBytes[i] / 1024f / seconds:0.0}");
+            }
+        }
+
+        _allocDetails = 0;
+        Array.Clear(AllocParts, 0, Parts);
         Array.Clear(Total, 0, Parts);
         Array.Clear(Worst, 0, Parts);
         _worstFrame = 0;

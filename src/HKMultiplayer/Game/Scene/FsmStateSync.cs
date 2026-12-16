@@ -1134,8 +1134,7 @@ internal sealed class FsmStateSync {
 
     private void Scan() {
         var hero = Knight.Instance;
-        foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
+        foreach (var fsm in ScanBudget.Fsms()) {
             // Solo lo de la sala: no lo persistente (DontDestroyOnLoad) ni lo del caballero, como en AddBattleListeners
             if (fsm.gameObject.scene.buildIndex < 0 || hero != null && fsm.transform.IsChildOf(hero.transform)) {
                 continue;

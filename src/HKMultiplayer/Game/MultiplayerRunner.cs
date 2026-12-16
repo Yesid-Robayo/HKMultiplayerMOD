@@ -371,16 +371,27 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         MultiplayerMenu.ShowRoomWhenIdle();
         SessionMenu.UpdateInstalled(Session != null);
         UpdateCheck.Update();
+        FrameCost.Detail("menús y guardado");
         World.Update();
         Progress.Update();
+        FrameCost.Detail("mundo y progreso");
         Skins.Update();
         Colors.Update();
-        Safely(() => { Duel.Update(); }, "Duel.Update");
+        FrameCost.Detail("skins y colores");
+        // Sin Safely: su lambda captura `this` y creaba un delegado nuevo en cada frame
+        try {
+            Duel.Update();
+        } catch (Exception e) {
+            Log.Error($"Error en el duelo: {e}");
+        }
+
         if (Session != null) {
             Features.HostSettings.Current.Update();
             Actions.Update();
             Travel.Update();
         }
+
+        FrameCost.Detail("duelo, acciones y viajes");
     }
 
     private void LateUpdate() {
@@ -424,13 +435,21 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         try {
             session.SetLocalScene(scene);
             Players.SetLocalScene(scene);
+            FrameCost.Detail("sala y jugadores");
             SceneObjects.Update(scene);
+            FrameCost.Detail("objetos");
             MovingObjects.Update(scene);
+            FrameCost.Detail("móviles");
             QuestNpcs.Update(scene);
+            FrameCost.Detail("personajes");
             KeyDoors.Update(scene);
+            FrameCost.Detail("puertas");
             Breakables.Update(scene);
+            FrameCost.Detail("rompibles");
             Hazards.Update(scene);
+            FrameCost.Detail("trampas");
             Desync.Update(scene);
+            FrameCost.Detail("desincronía");
         } catch (Exception e) {
             Log.Error($"Error en la sala: {e}");
         }
@@ -442,6 +461,8 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         } catch (Exception e) {
             ReportFailure("los enemigos al cambiar de sala", e);
         }
+
+        FrameCost.Detail("enemigos de la sala");
 
         FrameCost.Lap(FrameCost.Part.Room);
 
@@ -463,7 +484,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         FrameCost.Lap(FrameCost.Part.Network);
         try {
             Players.UpdateAvatars();
+            FrameCost.Detail("jugadores");
             Enemies.Update(scene);
+            FrameCost.Detail("enemigos");
         } catch (Exception e) {
             ReportFailure("los jugadores y enemigos", e);
         }
@@ -473,8 +496,11 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         try {
             Vitals.Update();
             UI.HudCanvas.Sync();
+            FrameCost.Detail("vida");
             Revive.Update(scene);
+            FrameCost.Detail("revivir");
             Shades.Update(scene);
+            FrameCost.Detail("sombras");
         } catch (Exception e) {
             ReportFailure("revivir y las sombras", e);
         }
@@ -483,11 +509,14 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
         try {
             Hud.Update(scene);
+            FrameCost.Detail("HUD de compañeros");
             ConnectionHud.Update(scene);
             BossBar.Update(scene);
             EnemyBars.Update(scene);
+            FrameCost.Detail("barras");
             Skins.LateUpdate(scene);
             Skins.ApplyToBodies(Revive.Bodies);
+            FrameCost.Detail("skins");
         } catch (Exception e) {
             ReportFailure("el HUD y las skins", e);
         }
@@ -498,23 +527,27 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Cutscenes.Update();
             Presentations.Update();
             Dreams.Update(scene);
+            FrameCost.Detail("cinemáticas y sueños");
             MenderBug.Update(scene);
             Grimmchild.Update(scene);
             ShamanQuest.Update(scene);
             Stag.Update(scene);
             DreamGateTravel.Update(scene);
             Colosseum.Update(scene);
+            FrameCost.Detail("objetos de misión y coliseo");
             Features.LocalConversation.Update();
             PartnerMap.Update(scene);
             QuickChat.Update(scene);
             Chat.Update();
             MapMarkers.Update();
+            FrameCost.Detail("mapa y chat");
             FinalBossRoom.Update(scene);
             MatchHost.Update();
             Presence.Update();
             Summary.Update();
             DreamThoughts.Update(scene);
             Conversations.Update(scene);
+            FrameCost.Detail("presencia y conversaciones");
             Features.ForcedTravelLeftovers.Update(scene, Features.PartyState.IsDown(session.LocalId));
             Features.BossReplay.Update(scene);
             Features.TramWaits.Update(scene);
@@ -528,6 +561,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
                     ? Features.PlayerStatus.Joining
                 : Features.PlayerStatus.Standing,
                 GameManager.instance != null && GameManager.instance.isPaused);
+            FrameCost.Detail("resto de funciones");
         } catch (Exception e) {
             ReportFailure("las funciones del coop", e);
         }

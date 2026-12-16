@@ -457,8 +457,18 @@ internal sealed class PartnerConversations {
         }
 
         var now = Time.unscaledTime;
-        _unapplied.RemoveAll(entry => now - entry.At > HeardWindow * 2f);
-        _unsent.RemoveAll(entry => now - entry.At > HeardWindow);
+        // A mano y no con RemoveAll: su lambda captura `now` y creaba memoria nueva en cada frame
+        for (var i = _unapplied.Count - 1; i >= 0; i--) {
+            if (now - _unapplied[i].At > HeardWindow * 2f) {
+                _unapplied.RemoveAt(i);
+            }
+        }
+
+        for (var i = _unsent.Count - 1; i >= 0; i--) {
+            if (now - _unsent[i].At > HeardWindow) {
+                _unsent.RemoveAt(i);
+            }
+        }
         if (playerData != _snapshotOwner) {
             // Partida recién cargada: lo que hay es la referencia, no un cambio
             _snapshotOwner = playerData;

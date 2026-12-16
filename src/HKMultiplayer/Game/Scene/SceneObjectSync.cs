@@ -166,6 +166,8 @@ internal sealed class SceneObjectSync {
     private int _seenLoads;
     private float _loadRescanAt;
     private bool _sendSnapshot;
+    /// <summary>Siguiente paso del repaso de la sala (-1: terminado). Ver <see cref="ScanBudget"/>.</summary>
+    private int _scanStep = -1;
 
     static SceneObjectSync() {
         MessageRoutes.Register(ObjectActivated, Route.SameScene, reliable: true);
@@ -228,6 +230,7 @@ internal sealed class SceneObjectSync {
         _pendingActivated.Clear();
         _pendingRocks.Clear();
         _sendSnapshot = false;
+        _scanStep = -1;
         _scene = string.Empty;
         _sceneHash = 0;
         // Solo al cambiar de sala: los de la sala anterior ya se destruyeron
@@ -268,6 +271,7 @@ internal sealed class SceneObjectSync {
             Scan();
         }
 
+        ContinueScan();
         var now = Time.unscaledTime;
         for (var i = 0; i < _tracked.Count; i++) {
             var item = _tracked[i];
@@ -314,7 +318,7 @@ internal sealed class SceneObjectSync {
             }
         }
 
-        if (_sendSnapshot && _session.CanSend) {
+        if (_sendSnapshot && _scanStep < 0 && _session.CanSend) {
             // Alguien entró en la sala: le llega lo que ya está activado y los golpes de cada piedra (su juego cargó la
             // sala con lo guardado, que puede ser anterior)
             _sendSnapshot = false;
@@ -376,9 +380,75 @@ internal sealed class SceneObjectSync {
         }
     }
 
-    /// <summary>Busca los objetos guardables de la sala (solo crea memoria al entrar en una sala).</summary>
+    /// <summary>Empieza (o vuelve a empezar) el repaso de la sala, una búsqueda por paso.</summary>
     private void Scan() {
-        foreach (var persistent in Object.FindObjectsByType<PersistentBoolItem>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        _scanStep = 0;
+        ContinueScan();
+    }
+
+    private void ContinueScan() {
+        while (_scanStep >= 0 && ScanBudget.HasTime()) {
+            var start = ScanBudget.Begin();
+            var more = ScanStep(_scanStep);
+            ScanBudget.End(start);
+            _scanStep = more ? _scanStep + 1 : -1;
+        }
+    }
+
+    /// <summary>Busca una clase de objetos de la sala (solo crea memoria al entrar en una sala); false tras el último.</summary>
+    private bool ScanStep(int step) {
+        switch (step) {
+            case 0:
+                ScanPersistent();
+                return true;
+            case 1:
+                ScanBreakableFsms();
+                return true;
+            case 2:
+                ScanRocks();
+                return true;
+            case 3:
+                foreach (var stalactite in Object.FindObjectsByType<StalactiteControl>(FindObjectsInactive.Include,
+                             FindObjectsSortMode.None)) {
+                    _stalactites[ScenePaths.StableHash(stalactite.transform)] = stalactite;
+                }
+
+                return true;
+            case 4:
+                foreach (var lever in Object.FindObjectsByType<BridgeLever>(FindObjectsInactive.Include,
+                             FindObjectsSortMode.None)) {
+                    _levers[ScenePaths.StableHash(lever.transform)] = lever;
+                }
+
+                return true;
+            case 5:
+                foreach (var trigger in Object.FindObjectsByType<FlipPlatform>(FindObjectsInactive.Include,
+                             FindObjectsSortMode.None)) {
+                    _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
+                }
+
+                return true;
+            case 6:
+                foreach (var trigger in Object.FindObjectsByType<DropPlatform>(FindObjectsInactive.Include,
+                             FindObjectsSortMode.None)) {
+                    _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
+                }
+
+                return true;
+            default:
+                foreach (var trigger in Object.FindObjectsByType<JellyEgg>(FindObjectsInactive.Include,
+                             FindObjectsSortMode.None)) {
+                    _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
+                }
+
+                return false;
+        }
+    }
+
+    /// <summary>Los objetos guardables de la sala.</summary>
+    private void ScanPersistent() {
+        foreach (var persistent in Object.FindObjectsByType<PersistentBoolItem>(FindObjectsInactive.Include,
+                     FindObjectsSortMode.None)) {
             var id = persistent.persistentBoolData?.id;
             if (string.IsNullOrEmpty(id)) {
                 id = persistent.name;
@@ -410,10 +480,14 @@ internal sealed class SceneObjectSync {
                 Activate(tracked);
             }
         }
+    }
 
-        // Rompibles con la FSM genérica del juego sin guardable (el letrero de Cruces Olvidados): su "Activated" es
-        // estar roto. No se guardan, pero quien entra después los ve como están en la sala
-        foreach (var fsm in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+    /// <summary>
+    /// Rompibles con la FSM genérica del juego sin guardable (el letrero de Cruces Olvidados): su "Activated" es estar
+    /// roto. No se guardan, pero quien entra después los ve como están en la sala.
+    /// </summary>
+    private void ScanBreakableFsms() {
+        foreach (var fsm in ScanBudget.Fsms()) {
             if (fsm.GetComponent<PersistentBoolItem>() != null || !FsmStateSync.IsBreakableTemplate(fsm)) {
                 continue;
             }
@@ -439,7 +513,9 @@ internal sealed class SceneObjectSync {
                 Activate(tracked);
             }
         }
+    }
 
+    private void ScanRocks() {
         foreach (var geoRock in Object.FindObjectsByType<GeoRock>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             var id = geoRock.geoRockData?.id;
             if (string.IsNullOrEmpty(id)) {
@@ -459,27 +535,6 @@ internal sealed class SceneObjectSync {
                 _pendingRocks.Remove(id);
                 ApplyRockHits(rock, pendingHits);
             }
-        }
-
-        foreach (var stalactite in Object.FindObjectsByType<StalactiteControl>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            _stalactites[ScenePaths.StableHash(stalactite.transform)] = stalactite;
-        }
-
-        foreach (var lever in Object.FindObjectsByType<BridgeLever>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-            _levers[ScenePaths.StableHash(lever.transform)] = lever;
-        }
-
-        foreach (var trigger in Object.FindObjectsByType<FlipPlatform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-            _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
-        }
-
-        foreach (var trigger in Object.FindObjectsByType<DropPlatform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-            _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
-        }
-
-        foreach (var trigger in Object.FindObjectsByType<JellyEgg>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-            _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
         }
     }
 

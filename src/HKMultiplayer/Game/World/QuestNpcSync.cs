@@ -88,6 +88,8 @@ internal sealed class QuestNpcSync {
 
     /// <summary>Datos cambiados en otro PC cuyas FSM aún hay que volver a comprobar (se espera a que haya control).</summary>
     private readonly List<string> _pending = new();
+    /// <summary>Siguiente paso del repaso de la sala (-1: terminado). Ver <see cref="Scene.ScanBudget"/>.</summary>
+    private int _scanStep = -1;
 
     /// <summary>
     /// Sí/no que cambió un compañero que estaba en esta sala: los personajes que lo miran se quedan como en su PC (ver
@@ -141,6 +143,7 @@ internal sealed class QuestNpcSync {
         _startReaders.Clear();
         _fsmReads.Clear();
         _toggles.Clear();
+        _scanStep = -1;
         _remoteChangedAt.Clear();
         _pending.Clear();
         _changedHere.Clear();
@@ -205,7 +208,8 @@ internal sealed class QuestNpcSync {
             _beforeRemote[field] = before;
         }
 
-        if ((_startReaders.ContainsKey(field) || _toggles.ContainsKey(field) || RemovedReads(field)) &&
+        // Con el repaso de la sala a medias aún no se sabe quién lo lee: se apunta igual y se mira al terminarlo
+        if ((_scanStep >= 0 || _startReaders.ContainsKey(field) || _toggles.ContainsKey(field) || RemovedReads(field)) &&
             !_pending.Contains(field)) {
             _pending.Add(field);
         }
@@ -315,7 +319,8 @@ internal sealed class QuestNpcSync {
             _beforeRemote.Clear();
         }
 
-        if (_pending.Count == 0 || !CanRecheck()) {
+        ContinueScan();
+        if (_pending.Count == 0 || _scanStep >= 0 || !CanRecheck()) {
             return;
         }
 
@@ -599,12 +604,55 @@ internal sealed class QuestNpcSync {
     // Qué FSM miran cada dato al empezar
     // =====================================================================================================
 
+    /// <summary>Empieza el repaso de la sala, una búsqueda por paso.</summary>
     private void Scan() {
-        ScanToggles();
+        _scanStep = 0;
+        ContinueScan();
+    }
+
+    private void ContinueScan() {
+        while (_scanStep >= 0 && Scene.ScanBudget.HasTime()) {
+            var start = Scene.ScanBudget.Begin();
+            var more = ScanStep(_scanStep);
+            Scene.ScanBudget.End(start);
+            _scanStep = more ? _scanStep + 1 : -1;
+        }
+    }
+
+    /// <summary>false tras el último paso.</summary>
+    private bool ScanStep(int step) {
+        switch (step) {
+            case 0:
+                TurnedOffAtLoad.RemoveWhere(toggle => toggle == null);
+                AddToggles<DeactivateIfPlayerdataTrue>(toggle => toggle.boolName);
+                return true;
+            case 1:
+                AddToggles<DeactivateIfPlayerdataFalse>(toggle => toggle.boolName);
+                return true;
+            case 2:
+                AddToggles<ActivateIfPlayerdataTrue>(toggle => toggle.boolName);
+                return true;
+            case 3:
+                // Solo en GG_Atrium (el camino escondido, `top2`): apaga su objeto un rato después de encenderse
+                AddToggles<DeactivateIfPlayerdataFalseDelayed>(toggle => toggle.boolName);
+                return true;
+            default:
+                ScanStartReaders();
+                return false;
+        }
+    }
+
+    private void AddToggles<T>(Func<T, string> field) where T : MonoBehaviour {
+        foreach (var toggle in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            AddToggle(field(toggle), toggle);
+        }
+    }
+
+    /// <summary>Las FSM que miran un dato del mundo al empezar.</summary>
+    private void ScanStartReaders() {
         var hero = Knight.Instance;
         var reads = new List<string>();
-        foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
+        foreach (var fsm in Scene.ScanBudget.Fsms()) {
             if (fsm.Fsm == null || fsm.gameObject.scene.buildIndex < 0 ||
                 hero != null && fsm.transform.IsChildOf(hero.transform) ||
                 Scene.EnemySync.IsEnemyObject(fsm.transform) || Scene.FsmStateSync.IsSharedController(fsm.Fsm) ||
@@ -634,30 +682,6 @@ internal sealed class QuestNpcSync {
                     list.Add(fsm);
                 }
             }
-        }
-    }
-
-    private void ScanToggles() {
-        TurnedOffAtLoad.RemoveWhere(toggle => toggle == null);
-        foreach (var toggle in UnityEngine.Object.FindObjectsByType<DeactivateIfPlayerdataTrue>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            AddToggle(toggle.boolName, toggle);
-        }
-
-        foreach (var toggle in UnityEngine.Object.FindObjectsByType<DeactivateIfPlayerdataFalse>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            AddToggle(toggle.boolName, toggle);
-        }
-
-        foreach (var toggle in UnityEngine.Object.FindObjectsByType<ActivateIfPlayerdataTrue>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            AddToggle(toggle.boolName, toggle);
-        }
-
-        // Solo en GG_Atrium (el camino escondido, `top2`): apaga su objeto un rato después de encenderse
-        foreach (var toggle in UnityEngine.Object.FindObjectsByType<DeactivateIfPlayerdataFalseDelayed>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            AddToggle(toggle.boolName, toggle);
         }
     }
 
