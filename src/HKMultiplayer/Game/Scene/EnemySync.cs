@@ -508,6 +508,9 @@ internal sealed class EnemySync {
         /// </summary>
         public Enemy Parent;
 
+        /// <summary>Si <see cref="Parent"/> es el que lo saca o con quien pelea (por nombre), no aquel del que cuelga.</summary>
+        public bool ParentByName;
+
         /// <summary>Veces que se buscó (el padre puede apuntarse después que el hijo al entrar en la sala).</summary>
         public int ParentChecks;
         public float ScannedAt;
@@ -4154,10 +4157,14 @@ internal sealed class EnemySync {
     /// Los mueve el mismo PC que a él: el Príncipe Gris Zote escupe un Zoteling poniéndolo en su boca, dándole velocidad y
     /// mandándole SPAWN. Si el Zoteling lo movía el otro PC, allí solo llegaba el SPAWN y salía desde donde espera, bajo
     /// el suelo y fuera de la arena: a veces no salía ninguno y la cabeza escupida aparecía en otro sitio (issue #15).
+    /// Los hermanos Oro y Mato se coordinan por su lógica (combos juntos, esperar al otro, el aviso de que uno cayó): si
+    /// los movían PCs distintos, el aviso de uno llegaba a la marioneta del otro y se perdía, y el que quedaba se paraba
+    /// para siempre esperando a su hermano (Panteón del Maestro).
     /// </summary>
     private static readonly Dictionary<string, string> Summoners = new() {
         ["Zoteling"] = "Grey Prince",
-        ["Zote Balloon"] = "Grey Prince"
+        ["Zote Balloon"] = "Grey Prince",
+        ["Mato"] = "Oro"
     };
 
     /// <summary>Nombre sin el " (n)" que Unity pone a las copias de un objeto en la sala ("Zoteling (2)" → "Zoteling").</summary>
@@ -4185,14 +4192,17 @@ internal sealed class EnemySync {
                 foreach (var other in _enemies) {
                     if (other != enemy && other.Root != null && other.Root.name == summoner) {
                         enemy.Parent = other;
+                        enemy.ParentByName = true;
                         break;
                     }
                 }
             }
         }
 
+        // El que lo saca o su hermano sigue mandando aunque caiga (Oro cae y vuelve en el cambio de fase, y vencido sigue en la
+        // arena mientras Mato pelea); del que cuelga, solo mientras vive
         var p = enemy.Parent;
-        return p != null && p.Root != null && p.Health != null && !p.Health.isDead ? p : null;
+        return p != null && p.Root != null && p.Health != null && (enemy.ParentByName || !p.Health.isDead) ? p : null;
     }
 
     /// <summary>

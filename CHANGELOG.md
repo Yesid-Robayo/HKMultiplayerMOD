@@ -19,6 +19,9 @@ release notes.
   see and, when you killed it, it suddenly vanished on their screen. Now one player moves the shade (its owner, if they
   are in the room) and everyone else sees it in the same place doing the same thing, with everyone's hits taking its
   health and its death in plain view. Reported on GitHub.
+- **Fixed: Oro and Mato no longer get stuck halfway in the Pantheon of the Master.** If each player hit a different
+  brother, when one fell the other could freeze forever waiting for his brother, and the fight never ended. Now both
+  brothers always fight in step and the fight ends with their bow, as in the game. Reported on Discord.
 
 ## 0.58.0
 

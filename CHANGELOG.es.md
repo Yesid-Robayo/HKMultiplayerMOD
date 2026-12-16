@@ -20,6 +20,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   veían y, al matarla, en su pantalla desaparecía de golpe. Ahora la sombra la mueve un solo jugador (su dueño, si está
   en la sala) y los demás la ven en el mismo sitio y haciendo lo mismo, con los golpes de todos quitándole vida y su
   muerte a la vista. Lo reportaron en GitHub.
+- **Arreglado: Oro y Mato ya no se quedan a medias en el Panteón del Maestro.** Si cada jugador le pegaba a un hermano
+  distinto, cuando caía uno el otro podía quedarse quieto para siempre esperando a su hermano, y el combate no
+  terminaba. Ahora los dos hermanos pelean siempre coordinados y el combate acaba con la reverencia, como en el juego.
+  Lo reportaron en Discord.
 
 ## 0.58.0
 
