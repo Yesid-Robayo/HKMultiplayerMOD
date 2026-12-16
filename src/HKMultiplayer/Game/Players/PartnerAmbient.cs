@@ -132,8 +132,11 @@ internal sealed class PartnerAmbient {
     /// <summary>El avatar de un compañero se dibujó en <paramref name="position"/>.</summary>
     public void Touch(ushort playerId, Vector3 position, Transform avatar) {
         var now = Time.unscaledTime;
-        if (_scanAt >= 0f && now >= _scanAt) {
+        // Con el tiempo de repaso de la sala de este frame (ver Scene.ScanBudget): si no queda, en el siguiente
+        if (_scanAt >= 0f && now >= _scanAt && Scene.ScanBudget.HasTime()) {
+            var start = Scene.ScanBudget.Begin();
             Scan();
+            Scene.ScanBudget.End(start);
         }
 
         _avatars[playerId] = avatar;
@@ -336,7 +339,7 @@ internal sealed class PartnerAmbient {
         }
 
         // También los apagados: los trozos de cristal de las farolas se encienden al romperlas, después de buscar
-        foreach (var fsm in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (var fsm in Scene.ScanBudget.Fsms()) {
             switch (fsm.FsmName) {
                 case PigeonFsm:
                     var range = fsm.transform.Find("Hero Range")?.GetComponent<CircleCollider2D>();
@@ -353,8 +356,9 @@ internal sealed class PartnerAmbient {
 
                     break;
                 default:
-                    if (fsm.name.StartsWith(SpawnerName, System.StringComparison.Ordinal) &&
-                        fsm.Fsm.GetState(SpawnerDetect) != null && fsm.GetComponent<Collider2D>() is { } spawnBox) {
+                    // El estado antes que el nombre: leer `name` crea una cadena nueva por cada FSM de la sala
+                    if (fsm.Fsm.GetState(SpawnerDetect) != null && fsm.name.StartsWith(SpawnerName, System.StringComparison.Ordinal) &&
+                        fsm.GetComponent<Collider2D>() is { } spawnBox) {
                         _spawners.Add(new Rubble { Fsm = fsm, Box = spawnBox });
                     }
 
