@@ -728,8 +728,10 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
 
         Log.Info($"Red de prueba: {LaggyTransport.NextLatency * 1000:0} ms ± {LaggyTransport.NextJitter * 1000:0} ms, " +
-                 $"{LaggyTransport.NextLoss * 100:0}% de pérdida");
-        return new LaggyTransport(transport, LaggyTransport.NextLatency, LaggyTransport.NextJitter, LaggyTransport.NextLoss);
+                 $"{LaggyTransport.NextLoss * 100:0}% de pérdida" +
+                 (LaggyTransport.NextRate > 0 ? $", subida del otro de {LaggyTransport.NextRate / 1024:0} KB/s" : ""));
+        return new LaggyTransport(transport, LaggyTransport.NextLatency, LaggyTransport.NextJitter, LaggyTransport.NextLoss,
+            LaggyTransport.NextRate);
     }
 
     /// <summary>Se une a la partida de <paramref name="address"/>.</summary>

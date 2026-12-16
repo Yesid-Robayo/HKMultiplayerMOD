@@ -6,7 +6,7 @@ namespace HKMultiplayer.Net.Transport;
 
 /// <summary>
 /// Envuelve otro transporte y estropea lo que llega como una mala conexión (retraso,
-/// variación que desordena y pérdidas). Se aplica a lo recibido, así que con las dos partes activas el ida y vuelta
+/// variación que desordena, pérdidas y, si se pide, una subida lenta con la cola de un router). Se aplica a lo recibido, así que con las dos partes activas el ida y vuelta
 /// suma los dos retrasos. No crea memoria por datagrama: los retenidos van en una lista con capacidad reservada.
 /// </summary>
 public sealed class LaggyTransport : ITransport, IWakeableTransport {
@@ -16,21 +16,31 @@ public sealed class LaggyTransport : ITransport, IWakeableTransport {
     public static double NextJitter;
     public static double NextLoss;
 
-    public static bool Configured => NextLatency > 0 || NextJitter > 0 || NextLoss > 0;
+    /// <summary>Bytes por segundo de la subida del otro extremo (0: sin límite).</summary>
+    public static double NextRate;
+
+    public static bool Configured => NextLatency > 0 || NextJitter > 0 || NextLoss > 0 || NextRate > 0;
+
+    /// <summary>Cola del router como mucho (lo que no cabe se pierde, como en un router doméstico).</summary>
+    private const double MaxQueueSeconds = 1.0;
 
     private readonly ITransport _inner;
     private readonly double _latency;
     private readonly double _jitter;
     private readonly double _loss;
+    private readonly double _rate;
+    private double _linkFree;
     private readonly Random _random = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly List<(Datagram Datagram, double Release)> _held = new(512);
 
-    public LaggyTransport(ITransport inner, double latencySeconds, double jitterSeconds, double lossRate) {
+    public LaggyTransport(ITransport inner, double latencySeconds, double jitterSeconds, double lossRate,
+        double bytesPerSecond = 0) {
         _inner = inner;
         _latency = latencySeconds;
         _jitter = jitterSeconds;
         _loss = lossRate;
+        _rate = bytesPerSecond;
     }
 
     public int LocalPort => _inner.LocalPort;
@@ -52,7 +62,20 @@ public sealed class LaggyTransport : ITransport, IWakeableTransport {
                 continue;
             }
 
-            _held.Add((incoming, now + _latency + _random.NextDouble() * _jitter));
+            var sent = now;
+            if (_rate > 0) {
+                // Subida lenta: cada datagrama espera a que salgan los de delante; con la cola llena, se pierde
+                var start = System.Math.Max(now, _linkFree);
+                if (start - now > MaxQueueSeconds) {
+                    _inner.Return(incoming.Buffer);
+                    continue;
+                }
+
+                _linkFree = start + incoming.Length / _rate;
+                sent = _linkFree;
+            }
+
+            _held.Add((incoming, sent + _latency + _random.NextDouble() * _jitter));
         }
 
         // El primero cuyo momento ya llegó (con variación, pueden salir en otro orden que el de llegada)

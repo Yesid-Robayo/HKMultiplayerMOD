@@ -828,10 +828,12 @@ internal sealed class TestDriver : MonoBehaviour {
 
                 break;
             case "netsim":
-                // netsim <retraso ms> <variación ms> <pérdida %>: la próxima partida (host o unirse) va como una mala conexión
+                // netsim <retraso ms> <variación ms> <pérdida %> [KB/s]: la próxima partida (host o unirse) va como una mala
+                // conexión; con KB/s, la subida del otro extremo tiene ese límite y la cola de un router
                 HKMultiplayer.Net.Transport.LaggyTransport.NextLatency = ParseFloat(args[1]) / 1000f;
                 HKMultiplayer.Net.Transport.LaggyTransport.NextJitter = ParseFloat(args[2]) / 1000f;
                 HKMultiplayer.Net.Transport.LaggyTransport.NextLoss = ParseFloat(args[3]) / 100f;
+                HKMultiplayer.Net.Transport.LaggyTransport.NextRate = args.Length > 4 ? ParseFloat(args[4]) * 1024f : 0f;
                 break;
             case "hitall":
                 // hitall <daño> [real]: golpea a todos los enemigos vivos de la sala, como el caballero. Con "real" no hiere

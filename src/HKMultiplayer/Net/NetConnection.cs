@@ -91,29 +91,48 @@ public sealed class NetConnection : ReliableReceiver.ISink {
     private bool _outboundClosed;
 
     /// <summary>
-    /// Ritmo de las transferencias grandes de baja prioridad (skins): unos 2 MB/s mientras la latencia no sube. Si sube
-    /// (la subida del PC no da para tanto y los paquetes hacen cola en el router) baja a
-    /// <see cref="LowPriorityCongestedBytesPerSecond"/>, para que no compitan con golpes ni eventos.
+    /// Ritmo más alto de las transferencias grandes de baja prioridad (skins): unos 2 MB/s. El ritmo de verdad se ajusta
+    /// a la latencia: si sube sobre la de base (la subida del PC no da para tanto y los paquetes hacen cola en el router),
+    /// se reduce a la mitad hasta que la cola se vacía, y si no hay cola crece poco a poco. Así una skin nunca sube el
+    /// ping de la partida más de unas decenas de milisegundos, aunque la conexión sea lenta: tarda más en llegar.
     /// </summary>
     public const int LowPriorityBytesPerSecond = 2 * 1024 * 1024;
 
-    /// <summary>Ritmo de baja prioridad con la latencia alta (unos 0,25 MB/s).</summary>
-    public const int LowPriorityCongestedBytesPerSecond = 256 * 1024;
+    /// <summary>Ritmo de baja prioridad al empezar (unos 0,25 MB/s).</summary>
+    private const double LowPriorityStartBytesPerSecond = 256 * 1024;
 
-    /// <summary>Cuánto puede subir la latencia sobre la más baja vista antes de frenar las transferencias de fondo.</summary>
+    /// <summary>Ritmo de baja prioridad más bajo (unos 16 KB/s): con la subida llena por otra cosa, casi se para.</summary>
+    private const double LowPriorityMinBytesPerSecond = 16 * 1024;
+
+    /// <summary>Cola (latencia sobre la de base) a partir de la cual las transferencias de fondo se frenan a la mitad.</summary>
     private const double CongestionRttMargin = 0.06;
+
+    /// <summary>Cola por debajo de la cual las transferencias de fondo pueden ir más rápido.</summary>
+    private const double QueueTarget = 0.025;
 
     /// <summary>
     /// Trozos de baja prioridad que se dejan sin confirmar a la vez en el canal Bulk como mucho (unos 160 KB: los
-    /// 2 MB/s con 80 ms de latencia), para no llenar la ventana ni las colas del router.
+    /// 2 MB/s con 80 ms de latencia), para no llenar la ventana. Con un ritmo menor, menos: lo que sale en la latencia
+    /// de base más <see cref="CongestionRttMargin"/>, para no llenar la cola del router.
     /// </summary>
     private const int LowPriorityMaxInFlight = 160;
+
+    /// <summary>
+    /// Ventana de la latencia de base (la más baja vista en los últimos uno a dos minutos): si la ruta cambia y la
+    /// latencia sube para siempre, deja de contar como cola.
+    /// </summary>
+    private const double BaseRttWindow = 60;
 
     // Transferencias grandes salientes y entrantes (solo hilo de red; las de baja prioridad, en su propia cola)
     private readonly Queue<LargeOutgoing> _largeOut = new();
     private readonly Queue<LargeOutgoing> _largeLow = new();
     private double _lowBudget;
     private double _lowBudgetAt = -1;
+    private double _lowRate = LowPriorityStartBytesPerSecond;
+    private double _lowRateAdjustAt;
+    private double _baseRttNow = double.MaxValue;
+    private double _baseRttPrevious = double.MaxValue;
+    private double _baseRttRotateAt;
     private ushort _nextLargeId;
     private readonly Dictionary<ushort, LargeIncoming> _largeIn = new();
 
@@ -513,6 +532,33 @@ public sealed class NetConnection : ReliableReceiver.ISink {
         return System.Math.Max(delay, System.Math.Min(MaxResendDelay, silent * 0.25));
     }
 
+    /// <summary>Latencia sin cola: la más baja de la ventana, o la de ahora si aún no hay muestras.</summary>
+    private double BaseRtt {
+        get {
+            var low = System.Math.Min(_baseRttNow, _baseRttPrevious);
+            return low == double.MaxValue ? _smoothedRtt : low;
+        }
+    }
+
+    /// <summary>
+    /// Ajusta el ritmo de baja prioridad una vez por ida y vuelta: a la mitad si hay cola (la latencia supera la de base
+    /// en <see cref="CongestionRttMargin"/>) y un 25 % más si casi no la hay.
+    /// </summary>
+    private void AdjustLowRate(double now) {
+        if (now < _lowRateAdjustAt) {
+            return;
+        }
+
+        var queue = _smoothedRtt - BaseRtt;
+        if (queue > CongestionRttMargin) {
+            _lowRate = System.Math.Max(LowPriorityMinBytesPerSecond, _lowRate * 0.5);
+        } else if (queue < QueueTarget) {
+            _lowRate = System.Math.Min(LowPriorityBytesPerSecond, _lowRate * 1.25);
+        }
+
+        _lowRateAdjustAt = now + System.Math.Max(0.1, _smoothedRtt);
+    }
+
     /// <summary>
     /// Encola trozos de transferencias grandes en el canal <see cref="ReliableChannel.Bulk"/> mientras quede sitio en
     /// su ventana. Las de baja prioridad, solo sin otras pendientes, con su presupuesto de bytes y con pocos trozos sin
@@ -539,15 +585,17 @@ public sealed class NetConnection : ReliableReceiver.ISink {
             _lowBudgetAt = now;
         }
 
-        // Presupuesto acumulado como mucho para un tick: cada acuse cubre los últimos 64 paquetes, y una ráfaga mayor se
-        // quedaría sin confirmar y se reenviaría. Con la latencia alta, más lento
-        var rate = _smoothedRtt > _minRtt + CongestionRttMargin
-            ? LowPriorityCongestedBytesPerSecond
-            : LowPriorityBytesPerSecond;
-        _lowBudget = System.Math.Min(_lowBudget + (now - _lowBudgetAt) * rate, (double) rate / NetConstants.TickRate);
+        // Presupuesto acumulado como mucho para un tick (y un trozo, para que a poco ritmo siga saliendo): cada acuse
+        // cubre los últimos 64 paquetes, y una ráfaga mayor se quedaría sin confirmar y se reenviaría
+        AdjustLowRate(now);
+        var rate = _lowRate;
+        _lowBudget = System.Math.Min(_lowBudget + (now - _lowBudgetAt) * rate,
+            System.Math.Max(rate / NetConstants.TickRate, LargeChunkData));
         _lowBudgetAt = now;
+        var maxInFlight = (int) System.Math.Min(LowPriorityMaxInFlight,
+            System.Math.Max(4, rate * (BaseRtt + CongestionRttMargin) / LargeChunkData));
         while (_largeOut.Count == 0 && _largeLow.Count > 0 && _lowBudget >= LargeChunkData &&
-               bulk.InFlight < LowPriorityMaxInFlight) {
+               bulk.InFlight < maxInFlight) {
             _lowBudget -= EnqueueChunk(_largeLow, bulk);
             enqueued = true;
         }
@@ -804,6 +852,14 @@ public sealed class NetConnection : ReliableReceiver.ISink {
                 if (sample < _minRtt) {
                     Volatile.Write(ref _minRtt, sample);
                 }
+
+                if (now >= _baseRttRotateAt) {
+                    _baseRttPrevious = _baseRttNow;
+                    _baseRttNow = double.MaxValue;
+                    _baseRttRotateAt = now + BaseRttWindow;
+                }
+
+                _baseRttNow = System.Math.Min(_baseRttNow, sample);
             }
         }
 

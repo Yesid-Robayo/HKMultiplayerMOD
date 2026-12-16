@@ -25,6 +25,10 @@ release notes.
 - **Fixed: the Multiplayer menu no longer stutters with the waiting room open.** When hosting or joining from the
   title menu, the waiting room dropped the FPS a lot (to about 45 on a fast PC, lower on others). Now the menu runs as
   smoothly with the room open as without it. Reported on GitHub.
+- **Fixed: a large skin no longer sends the ping through the roof while it arrives.** On a slow connection, a partner's
+  skin (CustomKnight ones weigh up to 25 MB) filled the host's upload for minutes and everyone's ping went from 400 ms
+  to over a second. Now the skin only uses the spare bandwidth: the ping stays almost the same and the skin takes as
+  long as the connection allows. Reported on GitHub.
 
 ## 0.58.0
 

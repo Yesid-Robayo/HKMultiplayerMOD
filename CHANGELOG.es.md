@@ -27,6 +27,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: el menú Multijugador ya no va a tirones con la sala de espera abierta.** Al hostear o unirse desde el
   menú del título, la sala de espera bajaba mucho los FPS (a unos 45 en un PC rápido y menos en otros). Ahora el menú va
   igual de fluido con la sala abierta que sin ella. Lo reportaron en GitHub.
+- **Arreglado: una skin grande ya no dispara el ping mientras llega.** Con una conexión lenta, la skin de un compañero
+  (las de CustomKnight pesan hasta 25 MB) llenaba la subida del host durante minutos y el ping de todos pasaba de 400
+  ms a más de un segundo. Ahora la skin va solo con la conexión que sobra: el ping se queda casi igual y la skin tarda
+  lo que permita la conexión. Lo reportaron en GitHub.
 
 ## 0.58.0
 

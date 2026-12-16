@@ -12,6 +12,69 @@ public static partial class Program {
     private static void RunCongestionTests() {
         Run("Enlace estrecho (1 Mbit/s): una ráfaga fiable de 400 KB no corta ni congela", NarrowLinkBurst);
         Run("Silencio de la red: queda en el registro al empezar y al volver", SilenceLogged);
+        Run("Subida lenta (1 Mbit/s) con una skin de fondo: los eventos no hacen cola", NarrowLinkBackgroundSkin);
+    }
+
+    /// <summary>
+    /// Una skin de 1 MB de baja prioridad por una subida de 1 Mbit/s con la cola grande de un router doméstico (2 s):
+    /// llega, pero los eventos del juego que van a la vez no esperan detrás de ella. Pasado el arranque, ninguno tarda
+    /// mucho más que la latencia.
+    /// </summary>
+    private static void NarrowLinkBackgroundSkin() {
+        var pair = new Pair();
+        pair.Network.Latency = 0.03;
+        pair.Network.Jitter = 0.005;
+        pair.ConnectOrFail();
+        pair.Network.Bandwidth = 128 * 1024;
+        pair.Network.QueueBytes = 256 * 1024;
+        var server = pair.ServerListener.Connected[0];
+        var data = new byte[1024 * 1024];
+        new Random(12).NextBytes(data);
+        server.SendLarge(9, data, data.Length, true);
+
+        var start = NetPeer.Now;
+        var sentAt = new Dictionary<uint, double>();
+        uint next = 0;
+        var nextAt = start;
+        var seen = 0;
+        double worst = 0, worstRtt = 0, total = 0;
+        var counted = 0;
+        while (pair.ClientListener.Large.Count == 0 && NetPeer.Now - start < 40) {
+            if (NetPeer.Now >= nextAt) {
+                var writer = server.BeginReliable();
+                writer.WriteByte(20);
+                writer.WriteUInt(next);
+                server.EndMessage();
+                sentAt[next++] = NetPeer.Now;
+                nextAt += 0.1;
+            }
+
+            pair.Pump(() => false, 1.0 / 60);
+            for (; seen < pair.ClientListener.Reliable.Count; seen++) {
+                var id = pair.ClientListener.Reliable[seen];
+                // Los primeros 3 s el ritmo aún se ajusta a la subida
+                if (sentAt[id] - start < 3) {
+                    continue;
+                }
+
+                var delay = NetPeer.Now - sentAt[id];
+                worst = Math.Max(worst, delay);
+                total += delay;
+                counted++;
+            }
+
+            if (NetPeer.Now - start > 3) {
+                worstRtt = Math.Max(worstRtt, server.Rtt);
+            }
+        }
+
+        var seconds = NetPeer.Now - start;
+        Assert(pair.ClientListener.Large.Count == 1, $"la skin no llegó en {seconds:0} s");
+        Assert(counted > 10, "no llegaron eventos");
+        Assert(worst < 0.3, $"un evento tardó {worst * 1000:0} ms");
+        Assert(worstRtt < 0.3, $"la latencia llegó a {worstRtt * 1000:0} ms");
+        Console.Write($"[{seconds:0.0} s, {data.Length / 1024.0 / seconds:0} KB/s, evento medio {total / counted * 1000:0} ms, " +
+                      $"peor {worst * 1000:0} ms, latencia más alta {worstRtt * 1000:0} ms] ");
     }
 
     private static void SilenceLogged() {
