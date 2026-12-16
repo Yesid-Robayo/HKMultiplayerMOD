@@ -287,7 +287,7 @@ internal sealed class SharedItems {
 
         _nextCheck = now + CheckInterval;
         var world = CoopSaves.ActiveWorld?.Id;
-        if (HeroController.instance == null || world == null) {
+        if (Knight.Instance == null || world == null) {
             // En el menú o sin mundo: al volver se toma de nuevo el punto de partida
             _hasSnapshot = false;
             return;
@@ -505,7 +505,7 @@ internal sealed class SharedItems {
         }
 
         _pending.Add((from.Name, fields, items));
-        if (HeroController.instance != null && PlayerData.instance != null && _hasSnapshot) {
+        if (Knight.Instance != null && PlayerData.instance != null && _hasSnapshot) {
             ApplyPending(PlayerData.instance);
         }
     }
@@ -524,7 +524,7 @@ internal sealed class SharedItems {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         for (var i = 0; i < Entries.Length; i++) {
             _before[i] = Read(Entries[i], pd);
         }
@@ -659,7 +659,7 @@ internal sealed class SharedItems {
         SceneData.instance?.SaveMyState(new PersistentBoolData {
             sceneName = scene, id = id, activated = true, semiPersistent = false
         });
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         for (var i = _roomItems.Count - 1; i >= 0; i--) {
             var item = _roomItems[i];
             if (item == null) {

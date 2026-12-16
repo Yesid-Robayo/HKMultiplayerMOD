@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System.Collections.Generic;
 using System.Linq;
 using HutongGames.PlayMaker;
@@ -200,7 +201,7 @@ internal sealed class PartnerWater {
     }
 
     private static void PlaySound(AudioPlayerOneShotSingle sound, Vector3 position) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var clip = sound.audioClip.Value as AudioClip;
         if (sound.audioPlayer.Value == null || clip == null || hero == null ||
             (hero.transform.position - position).sqrMagnitude > RemoteEffects.AudibleDistance * RemoteEffects.AudibleDistance) {
@@ -220,7 +221,7 @@ internal sealed class PartnerWater {
     private void Scan() {
         _scanAt = -1f;
         _regions.Clear();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var box = hero != null ? hero.GetComponent<BoxCollider2D>() : null;
         if (box != null) {
             _size = box.size;

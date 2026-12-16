@@ -909,7 +909,7 @@ internal sealed class SceneObjectSync {
 
     /// <summary>Suelta la estalactita sin caer más cercana al jugador, como si pasara debajo.</summary>
     public bool TestDropStalactite() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         StalactiteControl nearest = null;
         var best = float.MaxValue;
         foreach (var stalactite in _stalactites.Values) {

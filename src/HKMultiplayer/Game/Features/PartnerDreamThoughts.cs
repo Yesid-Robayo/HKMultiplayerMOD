@@ -67,7 +67,7 @@ internal sealed class PartnerDreamThoughts {
         };
         On.HutongGames.PlayMaker.Actions.ListenForDreamNail.OnEnter += (orig, self) => {
             orig(self);
-            if (_active != null && self.Fsm?.GameObject == HeroController.instance?.gameObject) {
+            if (_active != null && self.Fsm?.GameObject == Knight.Instance?.gameObject) {
                 _active._hitAt = Time.unscaledTime;
             }
         };

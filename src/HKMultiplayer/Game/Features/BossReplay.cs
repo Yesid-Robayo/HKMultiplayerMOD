@@ -186,7 +186,7 @@ internal sealed class BossReplay {
 
         var now = Time.unscaledTime;
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (now - _returnMarkedAt > ReturnTimeout) {
             _returnRoom = null;
             return;
@@ -349,7 +349,7 @@ internal sealed class BossReplay {
     private string WhyNot(bool pauseAllowed, out Entry entry) {
         entry = null;
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         var runner = MultiplayerRunner.Instance;
         if (_session == null || !_session.CanSend || gm == null || hero == null || pd == null || runner == null) {
@@ -460,7 +460,7 @@ internal sealed class BossReplay {
             return Lang.T("Ahora no se puede repetir el jefe", "You can't replay the boss right now");
         }
 
-        var gate = NearestGate(HeroController.instance.transform.position, out var distance);
+        var gate = NearestGate(Knight.Instance.transform.position, out var distance);
         if (gate == null) {
             Log.Warn($"Repetir jefe: {entry.Room} no tiene ninguna puerta por la que volver");
             return Lang.T("Ahora no se puede repetir el jefe", "You can't replay the boss right now");
@@ -492,7 +492,7 @@ internal sealed class BossReplay {
 
     private static string WhyNotLeave(bool pauseAllowed) {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var runner = MultiplayerRunner.Instance;
         if (!InRematch || gm == null || hero == null || runner == null || string.IsNullOrEmpty(_origin)) {
             return "no está en una revancha";
@@ -622,7 +622,7 @@ internal sealed class BossReplay {
         var why = WhyNot(false, out var entry);
         string gate = null;
         if (why == null) {
-            gate = NearestGate(HeroController.instance.transform.position, out _);
+            gate = NearestGate(Knight.Instance.transform.position, out _);
             if (gate == null) {
                 why = "la sala no tiene puertas";
             }
@@ -668,7 +668,7 @@ internal sealed class BossReplay {
     /// <summary>Para la prueba <c>rematchinfo</c>: si el botón aplica aquí, la fila de la tabla y la puerta de vuelta.</summary>
     public string Describe() {
         var why = WhyNot(true, out var entry);
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gate = hero != null ? NearestGate(hero.transform.position, out _) : null;
         var row = entry != null ? $"{entry.Room} → {entry.BossScene} ({string.Join("|", entry.Flags)})" : "ninguna";
         return $"aplica={why == null} motivo={why ?? "-"} fila={row} puerta de vuelta={gate ?? "-"}";

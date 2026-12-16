@@ -136,7 +136,7 @@ internal sealed class DreamSync {
     /// derecha se quedaba sin el sueño y con la reja cerrada. Se hace lo mismo que al entrar en esa zona.
     /// </summary>
     private static void StartCloakDream() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         if (hero == null || pd == null || hero.controlReqlinquished || !pd.GetBool("hasDash") ||
             pd.GetBool("dreamerScene1")) {
@@ -161,7 +161,7 @@ internal sealed class DreamSync {
 
     public void Update(string scene) {
         if (_pendingExit is { } exit && GameManager.instance is { isPaused: false, IsInSceneTransition: false } &&
-            HeroController.instance != null && Time.unscaledTime >= _pendingExitAt) {
+            Knight.Instance != null && Time.unscaledTime >= _pendingExitAt) {
             _pendingExit = null;
             if (InDream) {
                 ExitDream("El compañero", exit.Target, exit.Gate, exit.Visualization, exit.Delay, exit.PreventFade,
@@ -391,7 +391,7 @@ internal sealed class DreamSync {
         var delay = reader.ReadFloat();
         var preventFade = reader.ReadBool();
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         // En Godhome no hay entradas (ver InGodhome): el aviso es de un compañero con una versión anterior del mod
         if (sceneHash != _sceneHash || _scene.Length == 0 || gm == null || hero == null || gm.IsInSceneTransition ||
             hero.cState.dead || _revive != null && _revive.IsDowned || InDream || InGodhome(_scene)) {
@@ -505,7 +505,7 @@ internal sealed class DreamSync {
         }
 
         // Morir en un sueño también despierta, pero cada uno por su cuenta
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || hero.cState.dead || hero.heroDeathPrefab != null && hero.heroDeathPrefab.activeSelf ||
             _revive != null && _revive.IsDowned) {
             return;
@@ -532,7 +532,7 @@ internal sealed class DreamSync {
         var preventFade = reader.ReadBool();
         var waitFade = reader.ReadBool();
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (sceneHash != _sceneHash || !InDream || gm == null || hero == null || gm.IsInSceneTransition ||
             hero.cState.dead || _revive != null && _revive.IsDowned || target.Length == 0) {
             return;
@@ -571,7 +571,7 @@ internal sealed class DreamSync {
     private void ExitDream(string who, string target, string gate, GameManager.SceneLoadVisualizations visualization,
         float delay, bool preventFade, bool waitFade) {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         Log.Info($"{who} ganó el sueño y sale: se sale con él");
         _applying = true;
         try {

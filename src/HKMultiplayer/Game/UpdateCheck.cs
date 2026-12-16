@@ -194,7 +194,7 @@ internal static class UpdateCheck {
         }
 
         var gm = GameManager.instance;
-        var atMenu = gm != null && gm.gameState == GlobalEnums.GameState.MAIN_MENU && HeroController.instance == null &&
+        var atMenu = gm != null && gm.gameState == GlobalEnums.GameState.MAIN_MENU && Knight.Instance == null &&
                      UIManager.instance != null && UIManager.instance.menuState == GlobalEnums.MainMenuState.MAIN_MENU;
         if (!atMenu) {
             _atMenuSince = -1f;

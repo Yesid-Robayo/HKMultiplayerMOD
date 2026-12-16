@@ -121,7 +121,7 @@ internal sealed class PartyChat {
     /// donde más se charla. No hablando, en una cinemática ni en un menú del juego.
     /// </summary>
     private bool CanType() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gm = GameManager.instance;
         var pd = PlayerData.instance;
         var sitting = pd != null && pd.atBench && hero != null && hero.controlReqlinquished;
@@ -131,7 +131,7 @@ internal sealed class PartyChat {
 
     private void Open() {
         Build();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         _heroWasAccepting = hero.acceptingInput;
         if (_heroWasAccepting) {
             hero.IgnoreInput();
@@ -167,7 +167,7 @@ internal sealed class PartyChat {
             _heldInput = false;
             InputHandler.Instance?.StartAcceptingInput();
             if (_heroWasAccepting) {
-                HeroController.instance?.AcceptInput();
+                Knight.Instance?.AcceptInput();
             }
         }
     }

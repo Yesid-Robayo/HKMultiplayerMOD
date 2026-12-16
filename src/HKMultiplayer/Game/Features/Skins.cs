@@ -1041,7 +1041,7 @@ internal sealed class Skins {
     /// <summary>Cada frame, después de dibujar a los demás: el cuerpo, los efectos y el HUD con su skin.</summary>
     public void LateUpdate(string scene) {
         _texturesThisFrame = 0;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return;
         }
@@ -1550,13 +1550,13 @@ internal sealed class Skins {
     /// <summary>Si ahora no se está jugando: cargando una sala, en pausa o sin caballero (cuando no se notan los tirones).</summary>
     private static bool QuietMoment() {
         var gm = GameManager.instance;
-        return gm == null || HeroController.instance == null || gm.IsInSceneTransition || gm.isPaused ||
+        return gm == null || Knight.Instance == null || gm.IsInSceneTransition || gm.isPaused ||
                gm.gameState != GlobalEnums.GameState.PLAYING;
     }
 
     private bool CanCreateTextureNow() {
         var gm = GameManager.instance;
-        if (gm == null || HeroController.instance == null || gm.IsInSceneTransition || gm.isPaused ||
+        if (gm == null || Knight.Instance == null || gm.IsInSceneTransition || gm.isPaused ||
             gm.gameState != GlobalEnums.GameState.PLAYING) {
             _waitingTextureSince = -1f;
             return true;
@@ -1597,7 +1597,7 @@ internal sealed class Skins {
         if (_session != null && _players != null) {
             foreach (var player in _session.Players) {
                 var avatar = player.IsLocal ? null : _players.AvatarOf(player.Id);
-                var renderer = player.IsLocal ? HeroController.instance?.GetComponent<MeshRenderer>() : avatar?.Renderer;
+                var renderer = player.IsLocal ? Knight.Instance?.GetComponent<MeshRenderer>() : avatar?.Renderer;
                 if (renderer == null) {
                     continue;
                 }

@@ -22,6 +22,9 @@ release notes.
 - **Fixed: Oro and Mato no longer get stuck halfway in the Pantheon of the Master.** If each player hit a different
   brother, when one fell the other could freeze forever waiting for his brother, and the fight never ended. Now both
   brothers always fight in step and the fight ends with their bow, as in the game. Reported on Discord.
+- **Fixed: the Multiplayer menu no longer stutters with the waiting room open.** When hosting or joining from the
+  title menu, the waiting room dropped the FPS a lot (to about 45 on a fast PC, lower on others). Now the menu runs as
+  smoothly with the room open as without it. Reported on GitHub.
 
 ## 0.58.0
 

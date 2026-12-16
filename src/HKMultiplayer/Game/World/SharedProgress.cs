@@ -245,7 +245,7 @@ internal sealed partial class SharedProgress {
         var session = _session;
         // Volviendo al menú: la partida se vacía en cualquier momento
         if (session == null || CoopSaves.ActiveWorld == null || QuitToMenu.IsQuitting ||
-            HeroController.instance == null || PlayerData.instance == null) {
+            Knight.Instance == null || PlayerData.instance == null) {
             return false;
         }
 

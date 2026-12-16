@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -272,7 +273,7 @@ internal sealed class PartnerAmbient {
 
     /// <summary>El caballero local o el avatar de compañero más cercano a ese punto.</summary>
     private Transform Nearest(Vector3 point) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var best = hero != null ? hero.transform : null;
         var bestDistance = best != null ? ((Vector2) (best.position - point)).sqrMagnitude : float.MaxValue;
         foreach (var avatar in _avatars.Values) {
@@ -297,9 +298,9 @@ internal sealed class PartnerAmbient {
         if (_avatars.TryGetValue(playerId, out var gone)) {
             _avatars.Remove(playerId);
             foreach (var scuttler in _scuttlers) {
-                if (scuttler.Control != null && HeroField != null && HeroController.instance != null &&
+                if (scuttler.Control != null && HeroField != null && Knight.Instance != null &&
                     ReferenceEquals(HeroField.GetValue(scuttler.Control), gone)) {
-                    HeroField.SetValue(scuttler.Control, HeroController.instance.transform);
+                    HeroField.SetValue(scuttler.Control, Knight.Instance.transform);
                 }
             }
         }
@@ -327,7 +328,7 @@ internal sealed class PartnerAmbient {
         _shrooms.Clear();
         _scuttlers.Clear();
         _spawners.Clear();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroBox = hero != null ? hero.GetComponent<BoxCollider2D>() : null;
         if (heroBox != null) {
             _size = heroBox.size;

@@ -402,7 +402,7 @@ internal sealed class PartnerConversations {
             PlayerData.instance.disablePause = false;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null && hero.controlReqlinquished && (session == null || !PartyState.IsDown(session.LocalId))) {
             hero.RegainControl();
             hero.StartAnimationControl();

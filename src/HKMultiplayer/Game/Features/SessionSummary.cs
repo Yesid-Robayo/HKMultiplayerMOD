@@ -120,7 +120,7 @@ internal sealed class SessionSummary {
     /// <summary>Cada frame: el geo que entra y las caídas y muertes del jugador local.</summary>
     public void Update() {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_session == null || pd == null || hero == null) {
             return;
         }

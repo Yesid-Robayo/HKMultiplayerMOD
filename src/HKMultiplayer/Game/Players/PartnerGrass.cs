@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -169,7 +170,7 @@ internal sealed class PartnerGrass {
     private void Scan() {
         _scanAt = -1f;
         _grass.Clear();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var box = hero != null ? hero.GetComponent<BoxCollider2D>() : null;
         if (box != null) {
             _size = box.size;

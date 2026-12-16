@@ -108,7 +108,7 @@ internal sealed class StagTogether {
         }
 
         Log.Info($"Viaje en ciervo a {toScene}: los compañeros cercanos de la sala vienen también");
-        var position = HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero;
+        var position = Knight.Instance != null ? Knight.Instance.transform.position : Vector3.zero;
         var writer = _session.Begin(StagTravel);
         writer.WriteString(_scene);
         writer.WriteString(toScene);
@@ -127,7 +127,7 @@ internal sealed class StagTogether {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         var why = !HostSettings.Current.StagTogether ? "desactivado por el host"
             : hero == null || pd == null ? "sin caballero"

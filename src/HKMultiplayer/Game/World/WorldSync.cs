@@ -160,7 +160,7 @@ internal sealed class WorldSync {
         // En un Panteón con los amuletos atados, `equippedCharms` está vacío hasta que acaba: guardado así, el invitado
         // perdía todos sus amuletos equipados (se queda el último personaje guardado)
         if (_session == null || _session.IsHost || CoopSaves.ActiveWorld == null || CoopSaves.IsHostWorld ||
-            gm == null || gm.playerData == null || HeroController.instance == null || BossSequenceController.IsInSequence) {
+            gm == null || gm.playerData == null || Knight.Instance == null || BossSequenceController.IsInSequence) {
             return;
         }
 
@@ -296,7 +296,7 @@ internal sealed class WorldSync {
     /// </summary>
     private static bool HostPlaying() {
         var gm = GameManager.instance;
-        return gm != null && HeroController.instance != null && !gm.IsInSceneTransition &&
+        return gm != null && Knight.Instance != null && !gm.IsInSceneTransition &&
                gm.gameState is GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED or GlobalEnums.GameState.CUTSCENE;
     }
 
@@ -494,7 +494,7 @@ internal sealed class WorldSync {
 
     private static bool IsQuietMoment() {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return gm != null && hero != null && gm.gameState == GlobalEnums.GameState.PLAYING &&
                !gm.IsInSceneTransition && hero.acceptingInput && !hero.cState.dead && !BossSequenceController.IsInSequence;
     }

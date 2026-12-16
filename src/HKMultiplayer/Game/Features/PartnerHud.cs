@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using HKMultiplayer.Game.Players;
 using HKMultiplayer.Session;
 using HKMultiplayer.UI;
@@ -281,7 +282,7 @@ internal sealed class PartnerHud {
         var gm = GameManager.instance;
         var playing = _session != null && _party != null && scene.Length > 0 && gm != null && !gm.isPaused &&
                       !UI.HudCanvas.GameHudHidden() &&
-                      gm.gameState == GlobalEnums.GameState.PLAYING && HeroController.instance != null;
+                      gm.gameState == GlobalEnums.GameState.PLAYING && Knight.Instance != null;
         if (!playing) {
             SetVisible(false);
             return;

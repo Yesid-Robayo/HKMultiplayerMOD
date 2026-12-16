@@ -162,7 +162,7 @@ internal sealed class TestDriver : MonoBehaviour {
 
     private void Execute(string[] args) {
         var runner = MultiplayerRunner.Instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         switch (args[0]) {
             case "host":
                 // host <nombre> <puerto> [código]
@@ -1893,7 +1893,7 @@ internal sealed class TestDriver : MonoBehaviour {
     private static string DescribeStatus() {
         var runner = MultiplayerRunner.Instance;
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var text = new StringBuilder();
         text.Append($"scene={gm?.sceneName} ");
         if (hero != null) {
@@ -2043,7 +2043,7 @@ internal sealed class TestDriver : MonoBehaviour {
         var lastScene = string.Empty;
         while (Time.unscaledTime - start < seconds) {
             var gm = GameManager.instance;
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (scene != lastScene || Time.unscaledTime >= next) {
                 next = Time.unscaledTime + 0.2f;
@@ -2144,7 +2144,7 @@ internal sealed class TestDriver : MonoBehaviour {
         var start = Time.time;
         var last = false;
         while (Time.time - start < seconds) {
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             var now = hero != null && hero.cState.invulnerable;
             if (now != last) {
                 last = now;
@@ -2192,7 +2192,7 @@ internal sealed class TestDriver : MonoBehaviour {
     }
 
     private static IEnumerator FindMoving(float seconds) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var start = new Dictionary<Transform, (Vector3 Position, float Angle)>();
         foreach (var collider in FindObjectsByType<Collider2D>(FindObjectsSortMode.None)) {
             var t = collider.transform;
@@ -2231,7 +2231,7 @@ internal sealed class TestDriver : MonoBehaviour {
     }
 
     private static IEnumerable<string> DescribeArenas() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var fsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             if (fsm.gameObject.scene.buildIndex < 0 || HKMultiplayer.Game.Scene.EnemySync.IsEnemyObject(fsm.transform) ||
                 hero != null && fsm.transform.IsChildOf(hero.transform)) {
@@ -2511,7 +2511,7 @@ internal sealed class TestDriver : MonoBehaviour {
                     partner.Add(avatar.y - y);
                 }
 
-                var hero = HeroController.instance;
+                var hero = Knight.Instance;
                 if (hero != null) {
                     self.Add(hero.transform.position.y - y);
                 }
@@ -2535,7 +2535,7 @@ internal sealed class TestDriver : MonoBehaviour {
 
         bool TryGetPosition(out Vector3 position) {
             if (self) {
-                var hero = HeroController.instance;
+                var hero = Knight.Instance;
                 position = hero != null ? hero.transform.position : default;
                 return hero != null;
             }

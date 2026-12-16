@@ -128,7 +128,7 @@ internal static class CoopSaves {
     public static bool AtMainMenu {
         get {
             var gm = GameManager.instance;
-            return gm != null && gm.gameState == GlobalEnums.GameState.MAIN_MENU && HeroController.instance == null;
+            return gm != null && gm.gameState == GlobalEnums.GameState.MAIN_MENU && Knight.Instance == null;
         }
     }
 
@@ -212,7 +212,7 @@ internal static class CoopSaves {
             return;
         }
 
-        if (HeroController.instance != null) {
+        if (Knight.Instance != null) {
             _enteredGame = true;
         } else if (_enteredGame && GameManager.instance != null &&
                    GameManager.instance.gameState == GlobalEnums.GameState.MAIN_MENU) {

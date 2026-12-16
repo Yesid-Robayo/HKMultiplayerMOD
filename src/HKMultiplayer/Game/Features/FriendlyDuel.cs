@@ -269,7 +269,7 @@ internal sealed class FriendlyDuel {
         _revive != null && (id == _session?.LocalId ? _revive.IsDowned : _revive.Bodies.ContainsKey(id));
 
     private float Distance(ushort partner) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return hero != null && _players != null && _players.TryGetAvatarPosition(partner, out var at)
             ? Vector2.Distance(hero.transform.position, at)
             : float.MaxValue;
@@ -357,7 +357,7 @@ internal sealed class FriendlyDuel {
     private void Finish(string notice) {
         var had = _opponent != 0;
         var taken = _taken;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         Reset();
         if (!had) {
             return;
@@ -412,7 +412,7 @@ internal sealed class FriendlyDuel {
         }
 
         _lastHitSent[owner] = now;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         // Desde dónde le llega: si el caballero está a su izquierda, el golpe entra por la izquierda y lo empuja a la derecha
         var side = hero != null && hero.transform.position.x < targetPosition.x ? CollisionSide.left : CollisionSide.right;
         var writer = _session.Begin(HitMessage);
@@ -431,7 +431,7 @@ internal sealed class FriendlyDuel {
     /// compañero visible y jugando (no en pausa, ni caído, ni en una cinemática o un sueño compartido).
     /// </summary>
     private bool CanHitPartner(ushort id) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || hero.cState.dead || _revive?.IsDowned == true || BossSceneController.IsBossScene ||
             !_session.TryGetPlayer(id, out var player) || player.IsLocal) {
             return false;
@@ -465,7 +465,7 @@ internal sealed class FriendlyDuel {
         }
 
         var now = Time.unscaledTime;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         if (_lastHitTaken.TryGetValue(from.Id, out var last) && now - last < HitCooldown * 0.5f || hero == null ||
             pd == null || hero.cState.dead || _revive?.IsDowned == true || BossSceneController.IsBossScene) {
@@ -582,7 +582,7 @@ internal sealed class FriendlyDuel {
         }
 
         // Caer por otra cosa (un enemigo, el vacío) o entrar en una pelea de la Ciudad de los dioses termina el duelo
-        if (_revive?.IsDowned == true || HeroController.instance is { cState.dead: true } || BossSceneController.IsBossScene) {
+        if (_revive?.IsDowned == true || Knight.Instance is { cState.dead: true } || BossSceneController.IsBossScene) {
             Send(_opponent, End, EndCancelled);
             Finish(Lang.T("Duelo terminado", "Duel over"));
             return;

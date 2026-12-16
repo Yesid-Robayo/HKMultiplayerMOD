@@ -1004,7 +1004,7 @@ internal sealed class FsmStateSync {
     /// </summary>
     private bool RideHeight(ushort playerId, float x, float y, out float rideY) {
         rideY = y;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroBox = hero != null ? hero.GetComponent<Collider2D>() : null;
         if (heroBox == null) {
             return false;
@@ -1121,7 +1121,7 @@ internal sealed class FsmStateSync {
     }
 
     private void Scan() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             // Solo lo de la sala: no lo persistente (DontDestroyOnLoad) ni lo del caballero, como en AddBattleListeners
@@ -1219,7 +1219,7 @@ internal sealed class FsmStateSync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             if (_byFsm.ContainsKey(fsm.Fsm) || fsm.gameObject.scene.buildIndex < 0 ||
@@ -1413,7 +1413,7 @@ internal sealed class FsmStateSync {
     /// el juego con el que pasa por la zona). Si no, el que se quedaba abajo reaparecía dentro del abismo una y otra vez.
     /// </summary>
     private static void FollowAbyssRaise(Tracked item) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var marker = item.Fsm.transform.Find(AbyssRespawnMarker);
         if (item.Fsm.FsmName != AbyssRaiserFsm || hero == null || marker == null) {
             return;
@@ -1711,7 +1711,7 @@ internal sealed class FsmStateSync {
             pd.disablePause = false;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null) {
             var dreamNail = PlayMakerFSM.FindFsmOnGameObject(hero.gameObject, "Dream Nail");
             var dreamConvo = dreamNail?.FsmVariables.FindFsmBool("Dream Convo");
@@ -2107,7 +2107,7 @@ internal sealed class FsmStateSync {
     /// <param name="fsm">La FSM de la acción: en una que aún no arrancó, <c>action.Fsm</c> sigue sin poner (el caballero falso
     /// del Maestro de Almas, encendido como copia, fallaba aquí y la escena no se veía en los demás PCs).</param>
     private static bool TouchesHero(FsmStateAction action, Fsm fsm) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return false;
         }
@@ -2295,7 +2295,7 @@ internal sealed class FsmStateSync {
 
             // Lo que le manda el propio caballero de este PC (el foco que absorbe el cuerpo del Hollow Knight): lo usa este
             // jugador, así que lo lleva este PC
-            var localHero = HeroController.instance;
+            var localHero = Knight.Instance;
             if (sender?.GameObject != null && localHero != null && sender.GameObject.transform.IsChildOf(localHero.transform) &&
                 Handles(fsm, fsmEvent.Name) && !IsController(item)) {
                 TakeControl(item, $"{fsmEvent.Name}: lo usa su caballero");
@@ -2612,7 +2612,7 @@ internal sealed class FsmStateSync {
 
     /// <summary>Si los caballeros de todos los jugadores de la sala están dentro de la zona del combate.</summary>
     private bool EveryoneInside(Tracked item) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return false;
         }
@@ -2719,7 +2719,7 @@ internal sealed class FsmStateSync {
     /// <summary>Lado de la arena de una zona fina: hacia donde va el caballero que acaba de entrar en ella (0 si no es fina).</summary>
     private static sbyte ArenaSide(Collider2D zone) {
         var size = zone.bounds.size;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || Mathf.Min(size.x, size.y) >= ThinZone) {
             return 0;
         }
@@ -2744,7 +2744,7 @@ internal sealed class FsmStateSync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || !InsideZone(item, hero.transform.position, 1.5f)) {
             item.PendingStart = null;
             HKMultiplayer.UI.Notice.Hide(WaitNotice);
@@ -2895,7 +2895,7 @@ internal sealed class FsmStateSync {
             item.BonkDetector = detector != null ? detector.GetComponent<Collider2D>() : null;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
         if (item.BonkDetector == null || !item.BonkDetector.isActiveAndEnabled || heroCollider == null) {
             return false;
@@ -2962,7 +2962,7 @@ internal sealed class FsmStateSync {
         }
 
         // Una reja cerrada desde que se cargó la sala (p. ej. la derecha de Mamá Gruz) no es de una batalla: sólida
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (!item.GateWasOpen || hero == null) {
             RestoreGate(item);
             return;
@@ -3070,7 +3070,7 @@ internal sealed class FsmStateSync {
     /// </summary>
     public static bool HeroOutsideClosedArena() {
         var sync = _active;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (sync == null || hero == null) {
             return false;
         }
@@ -3220,7 +3220,7 @@ internal sealed class FsmStateSync {
 
     /// <summary>Si el caballero local va encima de la plataforma; cuando cambia, se avisa a los demás.</summary>
     private void UpdateAboard(Tracked item) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var aboard = false;
         if (hero != null && item.Platform != null) {
             var bounds = item.Platform.bounds;

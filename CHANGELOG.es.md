@@ -24,6 +24,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   distinto, cuando caía uno el otro podía quedarse quieto para siempre esperando a su hermano, y el combate no
   terminaba. Ahora los dos hermanos pelean siempre coordinados y el combate acaba con la reverencia, como en el juego.
   Lo reportaron en Discord.
+- **Arreglado: el menú Multijugador ya no va a tirones con la sala de espera abierta.** Al hostear o unirse desde el
+  menú del título, la sala de espera bajaba mucho los FPS (a unos 45 en un PC rápido y menos en otros). Ahora el menú va
+  igual de fluido con la sala abierta que sin ella. Lo reportaron en GitHub.
 
 ## 0.58.0
 

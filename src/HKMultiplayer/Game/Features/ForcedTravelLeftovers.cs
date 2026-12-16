@@ -52,7 +52,7 @@ internal static class ForcedTravelLeftovers {
 
     /// <summary>Llamar justo antes de un cambio de sala que fuerza el mod.</summary>
     public static void Mark() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gm = GameManager.instance;
         if (hero == null || gm == null) {
             return;
@@ -84,7 +84,7 @@ internal static class ForcedTravelLeftovers {
         }
 
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (scene == _origin || gm == null || hero == null || gm.IsInSceneTransition ||
             gm.gameState != GlobalEnums.GameState.PLAYING || localDown || !hero.acceptingInput || hero.controlReqlinquished ||
             hero.cState.dead || hero.cState.transitioning) {

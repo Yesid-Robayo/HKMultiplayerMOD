@@ -141,7 +141,7 @@ internal sealed class MatchHostLevel {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || hero.cState.transitioning || GameManager.instance == null || !GameManager.instance.IsGameplayScene()) {
             _noticeAt = -1f;
             return;
@@ -182,7 +182,7 @@ internal sealed class MatchHostLevel {
 
     private static bool Sitting() {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return pd != null && hero != null && pd.atBench && hero.controlReqlinquished;
     }
 
@@ -201,7 +201,7 @@ internal sealed class MatchHostLevel {
         if (!Sitting()) {
             Status = Lang.T("Siéntate en un banco para cambiar tu personaje", "Sit on a bench to change your character");
             Log.Info($"Ponerse al nivel del host: no está sentado (atBench={PlayerData.instance?.atBench}, " +
-                     $"control cedido={HeroController.instance?.controlReqlinquished})");
+                     $"control cedido={Knight.Instance?.controlReqlinquished})");
             return;
         }
 
@@ -373,7 +373,7 @@ internal sealed class MatchHostLevel {
     /// <summary>Segundo paso: aplica lo del resumen (guardando antes una copia para deshacerlo).</summary>
     public void Confirm() {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (!HostSettings.Current.AllowMatchHost) {
             _pending = null;
             Status = Lang.T("El host no lo permite en este mundo", "The host doesn't allow it in this world");
@@ -434,7 +434,7 @@ internal sealed class MatchHostLevel {
     /// <summary>Devuelve el personaje a como estaba antes del último cambio (la copia guardada en este PC).</summary>
     public void Undo() {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var path = BackupPath();
         if (pd == null || hero == null || !File.Exists(path)) {
             return;

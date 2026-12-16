@@ -57,7 +57,7 @@ internal static class LocalConversation {
         }
 
         // Quien habla tiene el control cedido: sin eso no hay charla que cortar y no se busca nada
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || !hero.controlReqlinquished) {
             return false;
         }

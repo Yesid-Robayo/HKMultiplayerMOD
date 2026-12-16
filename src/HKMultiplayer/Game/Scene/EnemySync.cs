@@ -1931,7 +1931,7 @@ internal sealed class EnemySync {
     /// sale donde está él (el caballero se parte en su sitio) y no lo veía. Se sube a la última plataforma.
     /// </summary>
     private static void BringHeroToFinale(Enemy enemy) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || enemy.Root == null || hero.transform.position.y >= enemy.Transform.position.y - FinaleReach) {
             return;
         }
@@ -2791,7 +2791,7 @@ internal sealed class EnemySync {
         action is HutongGames.PlayMaker.Actions.CallMethodProper { methodName.Value: "SetHazardRespawn" };
 
     private static bool MovesSceneObject(Enemy enemy, GameObject moved) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return moved != null && enemy.Root != null && moved != enemy.Root && !moved.transform.IsChildOf(enemy.Root.transform) &&
                (hero == null || !moved.transform.IsChildOf(hero.transform)) &&
                moved.GetComponentInChildren<HealthManager>() == null && !IsEnemyObject(moved.transform);
@@ -2857,7 +2857,7 @@ internal sealed class EnemySync {
             // tiene vida, daño o choque
             case HutongGames.PlayMaker.Actions.SetPosition setPosition:
                 var moved = action.Fsm.GetOwnerDefaultTarget(setPosition.gameObject);
-                var movedHero = HeroController.instance;
+                var movedHero = Knight.Instance;
                 return moved != null && enemy.Root != null && moved != enemy.Root &&
                        (movedHero == null || !moved.transform.IsChildOf(movedHero.transform)) &&
                        moved.GetComponent<HealthManager>() == null && moved.GetComponent<DamageHero>() == null &&
@@ -2865,7 +2865,7 @@ internal sealed class EnemySync {
             // La reaparición tras los pinchos es para el caballero de cada PC (la Radiancia la sube con la pelea en
             // `Climb Plats1`): sin ella, el compañero que caía al abismo reaparecía en el punto viejo
             case HutongGames.PlayMaker.Actions.CallMethodProper { methodName.Value: "SetHazardRespawn" } respawn:
-                var respawnHero = HeroController.instance;
+                var respawnHero = Knight.Instance;
                 return respawnHero != null && action.Fsm.GetOwnerDefaultTarget(respawn.gameObject) == respawnHero.gameObject;
             case HutongGames.PlayMaker.Actions.SpawnRandomObjects random:
                 return random.gameObject.Value != null && !IsGeo(random.gameObject.Value);
@@ -2908,7 +2908,7 @@ internal sealed class EnemySync {
                     return false;
                 }
 
-                var hero = HeroController.instance;
+                var hero = Knight.Instance;
                 return receiver != null && receiver != enemy.Root &&
                        (hero == null || receiver.transform != hero.transform && !receiver.transform.IsChildOf(hero.transform));
             default:
@@ -3004,7 +3004,7 @@ internal sealed class EnemySync {
     /// es de la sala.
     /// </summary>
     private static void BroadcastToRoom(Enemy enemy, string eventName) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var receivers = new List<PlayMakerFSM>();
         foreach (var fsm in PlayMakerFSM.FsmList) {
             if (fsm == null || !fsm.enabled || !fsm.gameObject.activeInHierarchy || fsm.gameObject.scene.buildIndex < 0 ||
@@ -3027,7 +3027,7 @@ internal sealed class EnemySync {
     /// enemigo (su lógica está parada en la marioneta) y a las del caballero.
     /// </summary>
     private static void BroadcastFromDead(Enemy enemy, string eventName) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var receivers = new List<PlayMakerFSM>();
         foreach (var fsm in PlayMakerFSM.FsmList) {
             if (fsm == null || !fsm.enabled || !fsm.gameObject.activeInHierarchy ||
@@ -3441,7 +3441,7 @@ internal sealed class EnemySync {
 
     private bool TryGetPlayerPosition(ushort playerId, out Vector3 position) {
         if (playerId == _session.LocalId) {
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             position = hero != null ? hero.transform.position : default;
             return hero != null;
         }
@@ -3974,7 +3974,7 @@ internal sealed class EnemySync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return;
         }
@@ -5025,7 +5025,7 @@ internal sealed class EnemySync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
         var zone = AlertZone(enemy);
         if (heroCollider == null || zone == null || !zone.enabled || !zone.gameObject.activeInHierarchy ||
@@ -5091,7 +5091,7 @@ internal sealed class EnemySync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
         if (heroCollider == null) {
             return;
@@ -5136,7 +5136,7 @@ internal sealed class EnemySync {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
         if (heroCollider == null) {
             return;
@@ -5214,7 +5214,7 @@ internal sealed class EnemySync {
 
     /// <summary>Quién está dentro de la zona: el caballero de este PC o un compañero de pie de la sala (null: nadie).</summary>
     private string KnightInside(Collider2D zone) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null && TouchesKnight(zone, hero.transform.position)) {
             return "el caballero de este PC";
         }
@@ -5637,13 +5637,13 @@ internal sealed class EnemySync {
     /// porque nadie llegaría nunca a estar cerca.
     /// </summary>
     private static bool LocalNear(Enemy enemy) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return hero != null && ((Vector2) (hero.transform.position - enemy.Transform.position)).sqrMagnitude <= WakeRange * WakeRange;
     }
 
     private bool EveryoneNear(Enemy enemy) {
         var position = enemy.Transform.position;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || ((Vector2) (hero.transform.position - position)).sqrMagnitude > WakeRange * WakeRange) {
             return false;
         }
@@ -5698,7 +5698,7 @@ internal sealed class EnemySync {
             }
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null && ((Vector2) (hero.transform.position - position)).sqrMagnitude > WakeRange * WakeRange) {
             names.Add(Lang.T("ti", "you"));
         }
@@ -5733,7 +5733,7 @@ internal sealed class EnemySync {
             return default;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null && target == hero.gameObject) {
             return new ObjectRef { Kind = ObjectKind.Hero };
         }
@@ -5928,7 +5928,7 @@ internal sealed class EnemySync {
     private static GameObject Resolve(Enemy enemy, ObjectRef reference) {
         switch (reference.Kind) {
             case ObjectKind.Hero:
-                return HeroController.instance != null ? HeroController.instance.gameObject : null;
+                return Knight.Instance != null ? Knight.Instance.gameObject : null;
             case ObjectKind.Own:
                 foreach (var child in enemy.Root.GetComponentsInChildren<Transform>(true)) {
                     if (OwnPath(enemy.Transform, child) == reference.Path) {
@@ -7418,7 +7418,7 @@ internal sealed class EnemySync {
         }
 
         List<Part> external = null;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var enemyScene = enemy.Root.scene;
         for (var f = 0; f < enemy.Fsms.Length && f < 256; f++) {
             var fsm = enemy.Fsms[f];
@@ -7536,7 +7536,7 @@ internal sealed class EnemySync {
             }
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var enemyScene = enemy.Root.scene;
         var notifiers = PiecesThatNotify(enemy, hero);
         if (events == null && direct == null && registered == null && notifiers == null) {
@@ -8194,7 +8194,7 @@ internal sealed class EnemySync {
         }
 
         List<Linked> linked = null;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var fsm in enemy.Fsms) {
             if (fsm == null) {
                 continue;
@@ -9180,7 +9180,7 @@ internal sealed class EnemySync {
     /// `ROAR EXIT` lo mandará el PC que lo toma a su propio caballero y este se quedaba congelado. Se suelta aquí.
     /// </summary>
     private static void ReleaseRoarLock(Enemy enemy) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var roar = hero != null ? PlayMakerFSM.FindFsmOnGameObject(hero.gameObject, "Roar Lock") : null;
         if (roar == null || !roar.ActiveStateName.StartsWith("Lock", StringComparison.Ordinal) || !SendsRoar(enemy)) {
             return;
@@ -10204,7 +10204,7 @@ internal sealed class EnemySync {
     }
 
     public bool TestHitId(uint id, int damage) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var enemy in _enemies) {
             if (enemy.Id == id && enemy.Root != null && enemy.Root.activeInHierarchy && enemy.Health != null &&
                 !enemy.Health.isDead) {
@@ -10220,7 +10220,7 @@ internal sealed class EnemySync {
     }
 
     public bool TestHit(string namePrefix, int damage, AttackTypes type = AttackTypes.Nail) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var enemy in _enemies) {
             if (enemy.Root != null && enemy.Root.activeInHierarchy && enemy.Health != null && !enemy.Health.isDead &&
                 string.Equals(enemy.Root.name, namePrefix, StringComparison.OrdinalIgnoreCase)) {
@@ -10258,7 +10258,7 @@ internal sealed class EnemySync {
     }
 
     public int TestHitAll(int damage, bool ignoreInvulnerable = true) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var count = 0;
         foreach (var enemy in _enemies.ToArray()) {
             if (enemy.Root != null && enemy.Root.activeInHierarchy && enemy.Health != null && !enemy.Health.isDead &&

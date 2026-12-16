@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System;
 using System.Collections.Generic;
 using HKMultiplayer.Net;
@@ -191,7 +192,7 @@ internal sealed class Vitals {
         }
 
         var pd = PlayerData.instance;
-        if (pd == null || HeroController.instance == null) {
+        if (pd == null || Knight.Instance == null) {
             return;
         }
 

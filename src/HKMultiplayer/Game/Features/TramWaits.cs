@@ -166,7 +166,7 @@ internal static class TramWaits {
 
         // Cada frame: el aviso perdido se reconoce porque la conversación no se movió en el frame en que se pidió
         var now = Time.unscaledTime;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var stuck = hero != null && hero.controlReqlinquished;
         foreach (var talker in _talkers) {
             CheckLostConvo(talker, stuck, now);

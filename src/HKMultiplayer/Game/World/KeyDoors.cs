@@ -416,7 +416,7 @@ internal sealed class KeyDoors {
         (name.Contains("NPC TITLE") || name.Contains("BOX"));
 
     private static bool IsHero(GameObject target) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return hero != null && (target == hero.gameObject || target.transform.IsChildOf(hero.transform));
     }
 
@@ -513,7 +513,7 @@ internal sealed class KeyDoors {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || hero.controlReqlinquished) {
             return;
         }
@@ -593,7 +593,7 @@ internal sealed class KeyDoors {
             Log.Info("Reja de la Ciudad: abierta; caerá cuando hayan pasado todos los jugadores");
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_slamSent || hero == null || !Passed(hero.transform.position.x)) {
             return;
         }

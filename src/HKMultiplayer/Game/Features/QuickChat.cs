@@ -227,7 +227,7 @@ internal sealed class QuickChat {
     /// diálogos, banco), ni escribiendo en el chat (un «1» en el texto no es un mensaje).
     /// </summary>
     private static bool CanSendNow(InputHandler input) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gm = GameManager.instance;
         var chat = MultiplayerRunner.Instance?.Chat;
         return hero != null && gm != null && !gm.isPaused && !hero.cState.transitioning && !hero.cState.dead &&
@@ -257,7 +257,7 @@ internal sealed class QuickChat {
 
     /// <summary>Envía un mensaje rápido del caballero local (también lo usan las órdenes de diagnóstico).</summary>
     public bool Send(byte kind) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var now = Time.unscaledTime;
         if (_session == null || !_session.CanSend || hero == null || _scene.Length == 0 || now < _nextSend || kind > Attack) {
             return false;
@@ -306,7 +306,7 @@ internal sealed class QuickChat {
     private static bool Valid(float value) => !float.IsNaN(value) && Mathf.Abs(value) <= MaxCoordinate;
 
     private void ShowMarker(ushort playerId, byte kind, Vector3 point, uint enemy) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return;
         }
@@ -376,7 +376,7 @@ internal sealed class QuickChat {
     /// <summary>Pone la marca en su sitio (sobre el enemigo si sigue vivo). False si su enemigo ya no está.</summary>
     private bool Place(Marker marker) {
         var bob = Mathf.Sin(Time.unscaledTime * 4f) * 0.15f;
-        var z = HeroController.instance != null ? HeroController.instance.transform.position.z - 0.1f : 0f;
+        var z = Knight.Instance != null ? Knight.Instance.transform.position.z - 0.1f : 0f;
         if (marker.Enemy != 0) {
             if (_enemies == null || !_enemies.TryGetEnemyTop(marker.Enemy, out var top)) {
                 return false;

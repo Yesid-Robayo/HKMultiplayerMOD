@@ -219,7 +219,7 @@ internal sealed class HazardSync {
 
     /// <summary>Animados con algo que daña o que es sólido (lo que se puede tocar), sin enemigos ni el caballero.</summary>
     private void Scan() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         foreach (var animator in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
             var transform = animator.transform;
             if (animator.gameObject.scene.buildIndex < 0 || EnemySync.IsEnemyObject(transform) ||

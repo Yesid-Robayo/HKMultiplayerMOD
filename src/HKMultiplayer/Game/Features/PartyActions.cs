@@ -69,7 +69,7 @@ internal sealed class PartyActions {
     /// <summary>Da geo a un compañero. Devuelve el error o null si se envió.</summary>
     public string TryGiftGeo(ushort targetId, int amount) {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_session == null || !_session.CanSend) {
             return Lang.T("No estás conectado a ninguna partida", "You aren't connected to any game");
         }
@@ -159,7 +159,7 @@ internal sealed class PartyActions {
     }
 
     private void GiveGeo(int amount) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null) {
             hero.AddGeo(amount);
         } else {
@@ -193,7 +193,7 @@ internal sealed class PartyActions {
 
     /// <summary>Llamar cada frame: hace lo pendiente en cuanto se juega (sin pausa ni cambio de sala).</summary>
     public void Update() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_pendingGeo > 0 && hero != null) {
             hero.AddGeo(_pendingGeo);
             _pendingGeo = 0;

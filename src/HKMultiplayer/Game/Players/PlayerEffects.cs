@@ -410,7 +410,7 @@ internal sealed class PlayerEffects {
 
     /// <summary>Plantillas del caballero local; se rehacen si el caballero es otro (se cargó otra partida).</summary>
     private HeroEffectTemplates Templates() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return null;
         }
@@ -453,7 +453,7 @@ internal sealed class PlayerEffects {
     /// LateUpdate, solo jugando en una sala.
     /// </summary>
     public void UpdateLocal() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || _session == null || Templates() == null) {
             _pendingCount = 0;
             return;
@@ -527,7 +527,7 @@ internal sealed class PlayerEffects {
                 continue;
             }
 
-            if (!CanSend() || templates.Hero != HeroController.instance) {
+            if (!CanSend() || templates.Hero != Knight.Instance) {
                 return;
             }
 
@@ -571,7 +571,7 @@ internal sealed class PlayerEffects {
 
     /// <summary>La fuente de un sonido si es del caballero local y se envía; si no, null.</summary>
     private AudioSource LocalSource(HeroAudioController audio, GlobalEnums.HeroSounds sound) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         return hero != null && audio != null && audio.gameObject == hero.gameObject && IsRelayedSound(sound)
             ? SourceOf(audio, sound)
             : null;
@@ -601,7 +601,7 @@ internal sealed class PlayerEffects {
 
     /// <summary>El juego paró un sonido del caballero local (o todos, con <paramref name="sound"/> null).</summary>
     private void OnHeroSoundStop(HeroAudioController audio, GlobalEnums.HeroSounds? sound) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || audio == null || audio.gameObject != hero.gameObject || _loopsSent == 0) {
             return;
         }
@@ -711,7 +711,7 @@ internal sealed class PlayerEffects {
                     effect.Kind = EffectKind.HazardDeath;
                     effect.X = position.x;
                     effect.Y = position.y;
-                    effect.Scale = HeroController.instance != null ? HeroController.instance.transform.localScale.x : 1f;
+                    effect.Scale = Knight.Instance != null ? Knight.Instance.transform.localScale.x : 1f;
                     break;
                 case CharmTemplates.SpawnKind.Fluke:
                     effect.Kind = EffectKind.Fluke;
@@ -920,7 +920,7 @@ internal sealed class PlayerEffects {
 
         On.NailSlash.StartSlash += (orig, self) => {
             orig(self);
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             if (_active != null && hero != null) {
                 _active.OnSlash(hero, self);
             }
@@ -928,21 +928,21 @@ internal sealed class PlayerEffects {
 
         On.HeroController.HeroDash += (orig, self) => {
             orig(self);
-            if (_active != null && self == HeroController.instance) {
+            if (_active != null && self == Knight.Instance) {
                 _active.OnDash(self);
             }
         };
 
         On.HeroController.DoDoubleJump += (orig, self) => {
             orig(self);
-            if (self == HeroController.instance) {
+            if (self == Knight.Instance) {
                 _active?.Send(new EffectEvent { Kind = EffectKind.DoubleJump });
             }
         };
 
         On.HeroController.DoWallJump += (orig, self) => {
             orig(self);
-            if (self == HeroController.instance) {
+            if (self == Knight.Instance) {
                 _active?.Send(new EffectEvent { Kind = EffectKind.WallJump });
             }
         };
@@ -969,7 +969,7 @@ internal sealed class PlayerEffects {
             var before = data != null ? data.health + data.healthBlue : 0;
             orig(self, source, side, amount, hazard);
             var after = data != null ? data.health + data.healthBlue : 0;
-            if (after < before && self == HeroController.instance) {
+            if (after < before && self == Knight.Instance) {
                 // Bit 1: se llevó una máscara azul (sin las partículas del golpe normal). Bit 2: fue de 2 o más (el juego
                 // crea además takeHitDoublePrefab; con la azul no, porque no hay efecto de daño). Bit 4: sin retroceso,
                 // que es lo que saca las partículas del golpe: de un peligro (pinchos, ácido, foso) o mortal (va a Die)

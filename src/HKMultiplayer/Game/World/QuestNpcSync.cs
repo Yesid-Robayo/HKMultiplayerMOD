@@ -304,7 +304,7 @@ internal sealed class QuestNpcSync {
         // La conversación de este jugador empieza cuando su caballero pierde el control y acaba cuando lo recupera
         // Sin control por otra cosa no es una conversación: la presentación de jefe de otro PC (hasta 30 s), el banco. Antes
         // contaba igual y, mientras, una FSM que leía ese dato podía leer el valor viejo o perder una suma de verdad
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null && hero.controlReqlinquished && !Features.BossPresentation.PartnerLocked &&
             PlayerData.instance is { atBench: false }) {
             if (_conversationStart < 0f) {
@@ -331,7 +331,7 @@ internal sealed class QuestNpcSync {
     /// quedaría sin control a mitad del diálogo).
     /// </summary>
     private static bool CanRecheck() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gm = GameManager.instance;
         return hero != null && gm != null && !hero.controlReqlinquished && !gm.IsInSceneTransition;
     }
@@ -601,7 +601,7 @@ internal sealed class QuestNpcSync {
 
     private void Scan() {
         ScanToggles();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var reads = new List<string>();
         foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
@@ -1030,7 +1030,7 @@ internal sealed class QuestNpcSync {
         }
 
         var fsm = FsmExecutionStack.ExecutingFsm;
-        return HeroController.instance is { controlReqlinquished: true } && fsm?.Owner != null && Concerns(fsm, field);
+        return Knight.Instance is { controlReqlinquished: true } && fsm?.Owner != null && Concerns(fsm, field);
     }
 
     /// <summary>
@@ -1058,7 +1058,7 @@ internal sealed class QuestNpcSync {
     /// <summary>Si el dato cambió en otro PC durante la conversación de este jugador (sin control).</summary>
     private bool ChangedDuringConversation(string field) =>
         _conversationStart >= 0f && field != null && _remoteChangedAt.TryGetValue(field, out var at) &&
-        at >= _conversationStart && HeroController.instance is { controlReqlinquished: true };
+        at >= _conversationStart && Knight.Instance is { controlReqlinquished: true };
 
     /// <summary>Si la FSM lee el dato en algún estado, o lo mira al empezar otra FSM del mismo objeto.</summary>
     private bool Concerns(Fsm fsm, string field) {

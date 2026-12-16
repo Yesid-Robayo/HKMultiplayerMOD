@@ -96,7 +96,7 @@ internal sealed class SceneTravel {
         }
 
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null || gm.IsInSceneTransition || UnitySceneManager.GetActiveScene().name != _target) {
             if (gm == null || !gm.IsInSceneTransition && Time.unscaledTime - _startedAt > Timeout) {
                 Log.Warn($"El viaje a {_target} no terminó");

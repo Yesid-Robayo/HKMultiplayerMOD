@@ -187,7 +187,7 @@ internal sealed class PartnerTravel {
         }
 
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null || gm.IsInSceneTransition || hero.cState.transitioning || _travel.Active ||
             _revive != null && _revive.IsTraveling) {
             return Lang.T("Estás cambiando de sala: espera a llegar", "You're changing rooms: wait until you arrive");
@@ -262,7 +262,7 @@ internal sealed class PartnerTravel {
         }
 
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null || gm.isPaused || gm.gameState != GlobalEnums.GameState.PLAYING) {
             return;
         }
@@ -375,7 +375,7 @@ internal sealed class PartnerTravel {
 
     /// <summary>Al llegar a la sala del compañero: se coloca a su lado (con la sala ya cargada para mirar el suelo).</summary>
     private Vector3 OnArrival(Vector3 target) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return target;
         }
@@ -634,7 +634,7 @@ internal sealed class PartnerTravel {
         scene = string.Empty;
         position = Vector3.zero;
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_revive != null && _revive.IsDowned) {
             return Refusal.Downed;
         }
@@ -669,7 +669,7 @@ internal sealed class PartnerTravel {
     /// <summary>Apunta el último suelo que pisa el caballero local (sin pinchos ni caída en curso).</summary>
     private void TrackGround() {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null || gm.gameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition) {
             return;
         }

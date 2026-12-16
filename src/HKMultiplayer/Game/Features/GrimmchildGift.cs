@@ -194,7 +194,7 @@ internal sealed class GrimmchildGift {
             pd.UnequipCharm(GrimmchildCharm);
             pd.CalculateNotchesUsed();
             // Como al cambiar de amuletos en un banco: el compañero de Grimmchild desaparece
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             if (hero != null) {
                 hero.CharmUpdate();
             }

@@ -289,7 +289,7 @@ internal sealed class ShadeSync {
         }
 
         var gm = GameManager.instance;
-        if (gm == null || HeroController.instance == null || gm.IsInSceneTransition || scene.Length == 0) {
+        if (gm == null || Knight.Instance == null || gm.IsInSceneTransition || scene.Length == 0) {
             return;
         }
 
@@ -947,7 +947,7 @@ internal sealed class ShadeSync {
             // rendía sin volver a informar, el host ya la daba por muerta y la sombra desaparecía para los demás sin
             // devolver el geo
             var waitUntil = Time.unscaledTime + 60f;
-            while ((HeroController.instance == null || GameManager.instance == null || GameManager.instance.sm == null) &&
+            while ((Knight.Instance == null || GameManager.instance == null || GameManager.instance.sm == null) &&
                    Time.unscaledTime < waitUntil) {
                 yield return new WaitForSecondsRealtime(1f);
             }
@@ -957,7 +957,7 @@ internal sealed class ShadeSync {
                 var prefab = GameManager.instance != null && GameManager.instance.sm != null
                     ? GameManager.instance.sm.hollowShadeObject
                     : null;
-                var hero = HeroController.instance;
+                var hero = Knight.Instance;
                 if (prefab == null || hero == null) {
                     yield break;
                 }
@@ -1047,7 +1047,7 @@ internal sealed class ShadeSync {
     /// vía normal del juego, como al pegarle.
     /// </summary>
     public bool TestHitNearest(int damage) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return false;
         }

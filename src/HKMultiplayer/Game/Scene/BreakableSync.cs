@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -510,7 +511,7 @@ internal sealed class BreakableSync {
 
     /// <summary>Rompe los <paramref name="amount"/> rompibles enteros más cercanos al héroe, como si los golpeara.</summary>
     public int TestBreakNearest(int amount) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return 0;
         }

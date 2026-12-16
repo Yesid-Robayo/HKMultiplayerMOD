@@ -368,7 +368,7 @@ internal sealed class SharedCutscenes {
         _travel.Update();
         KeepVideoInFront();
         var gm = GameManager.instance;
-        var ready = gm != null && !gm.IsInSceneTransition && HeroController.instance != null && !gm.isPaused &&
+        var ready = gm != null && !gm.IsInSceneTransition && Knight.Instance != null && !gm.isPaused &&
                     gm.gameState == GlobalEnums.GameState.PLAYING;
 
         if (_returnPending && ready && !_travel.Active) {
@@ -384,7 +384,7 @@ internal sealed class SharedCutscenes {
                 _pendingPull = null;
                 _pulled = true;
                 _returnScene = gm.sceneName;
-                _returnPosition = HeroController.instance.transform.position;
+                _returnPosition = Knight.Instance.transform.position;
                 Log.Info($"Un compañero empezó {scene}: viéndola juntos");
                 // Sale de la sala sin levantarse del banco: solo la FSM del banco quita `atBench`, y puesto después
                 // impedía "Ir con" y revivir en el siguiente banco (que espera a que pase de no a sí)

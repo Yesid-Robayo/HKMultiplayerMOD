@@ -1338,7 +1338,7 @@ internal sealed class Revive {
     /// <summary>Al sentarse en un banco, el host lo sabe (para revivir ahí a los caídos).</summary>
     private void UpdateBench() {
         var pd = PlayerData.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var atBench = pd != null && pd.atBench;
         if (atBench && !_wasAtBench && !_downed && hero != null && _session.CanSend) {
             var writer = _session.Begin(BenchRest);
@@ -1373,7 +1373,7 @@ internal sealed class Revive {
     private void UpdateBodies(string scene) {
         // Cada caída se apunta en cuanto se sabe, esté donde esté este jugador (si no, al entrar después en la sala se
         // tomaría por recién caído); lo de los que ya no están caídos se olvida (la próxima caída es otra)
-        var self = HeroController.instance;
+        var self = Knight.Instance;
         foreach (var member in _party?.Members ?? EmptyMembers) {
             if (member.Id == _session?.LocalId) {
                 continue;
@@ -1390,8 +1390,8 @@ internal sealed class Revive {
 
         if (!_downed && _session != null) {
             _falls.Remove(_session.LocalId);
-        } else if (_downed && _session != null && !_falls.ContainsKey(_session.LocalId) && HeroController.instance != null) {
-            NoteFall(_session.LocalId, HeroController.instance);
+        } else if (_downed && _session != null && !_falls.ContainsKey(_session.LocalId) && Knight.Instance != null) {
+            NoteFall(_session.LocalId, Knight.Instance);
         }
 
         if (scene != _bodiesScene) {
@@ -1400,7 +1400,7 @@ internal sealed class Revive {
             _nextBodyCheck = Time.unscaledTime + BodySettleSeconds;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (scene.Length == 0 || hero == null || _party == null) {
             return;
         }
@@ -1494,7 +1494,7 @@ internal sealed class Revive {
         }
 
         _nextBodyCheck = now + BodyCheckInterval;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var gm = GameManager.instance;
         if (hero == null || gm == null || gm.IsInSceneTransition || hero.cState.dead) {
             return;
@@ -1565,7 +1565,7 @@ internal sealed class Revive {
 
     private void UpdateDowned(string scene) {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null) {
             return;
         }
@@ -1660,7 +1660,7 @@ internal sealed class Revive {
     }
 
     private void FinishArrival() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var action = _arrival;
         _arrival = Arrival.None;
         _downed = false;
@@ -1795,7 +1795,7 @@ internal sealed class Revive {
         }
 
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (gm == null || hero == null || gm.IsInSceneTransition || UnitySceneManager.GetActiveScene().name != _travelTarget) {
             // El juego puede rechazar el cambio de sala: sin este límite se esperaría para siempre
             if (gm != null && !gm.IsInSceneTransition && Time.unscaledTime - _travelStartedAt > TravelTimeout) {
@@ -1874,7 +1874,7 @@ internal sealed class Revive {
     /// <summary>Recarga la sala actual en el mismo punto (panel: "Recargar sala"). False si ahora no se puede.</summary>
     public bool ReloadCurrentRoom() {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (_downed || _travelTarget != null || gm == null || hero == null || gm.IsInSceneTransition) {
             return false;
         }
@@ -1890,7 +1890,7 @@ internal sealed class Revive {
 
     /// <summary>Caballero invisible, sin colisión ni gravedad, invencible y sin control (el juego lo devuelve al entrar en cada sala).</summary>
     private void ApplyHiddenState() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return;
         }
@@ -1943,7 +1943,7 @@ internal sealed class Revive {
         }
 
         _hiddenRenderers.Clear();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             return;
         }
@@ -2012,7 +2012,7 @@ internal sealed class Revive {
     }
 
     private void ExitSpectatorCameraAreas() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var heroCollider = hero != null ? hero.GetComponent<Collider2D>() : null;
         if (heroCollider != null) {
             foreach (var area in _insideCameraAreas) {
@@ -2032,7 +2032,7 @@ internal sealed class Revive {
     // =====================================================================================================
 
     private void UpdateReviving(string scene) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null || scene.Length == 0 || _bodies.Count == 0 || Time.unscaledTime < _cooldownUntil ||
             hero.cState.dead) {
             ResetProgress();
@@ -2206,7 +2206,7 @@ internal sealed class Revive {
         }
 
         Log.Info($"Otro revivió antes a {_party?.Get(target)?.Name ?? target.ToString()}: se devuelven {_requestSoul} de alma");
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null) {
             hero.AddMPCharge(_requestSoul);
         }
@@ -2231,7 +2231,7 @@ internal sealed class Revive {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null) {
             hero.AddMPCharge(_reservedSoul);
         }
@@ -2264,7 +2264,7 @@ internal sealed class Revive {
         if (member.Status == PlayerStatus.Downed && previous != PlayerStatus.Downed) {
             var entry = _vitals?.Get(member.Id);
             var zone = entry != null ? Zones.Name(entry.Zone) : member.BodyScene;
-            ReviveAudio.PlayPartnerDown(HeroController.instance);
+            ReviveAudio.PlayPartnerDown(Knight.Instance);
             if (HostSettings.Current.ShowNotices) {
                 Notice.Show(Lang.F("{0} cayó en {1}\nVe a su cuerpo y mantén Focus para revivirlo", "{0} went down in {1}\nGo to their body and hold Focus to revive them", member.Name, zone), 6f);
             }

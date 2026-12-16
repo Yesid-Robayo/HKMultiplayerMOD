@@ -1,3 +1,4 @@
+using HKMultiplayer.Util;
 using System.Collections.Generic;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
@@ -266,7 +267,7 @@ internal sealed class PlayerSync {
     }
 
     private bool RefreshHero() {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero == null) {
             _hero = null;
             return false;

@@ -74,7 +74,7 @@ internal sealed class DreamGateTogether {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != _hero) {
             _hero = hero;
             _fsm = hero != null ? PlayMakerFSM.FindFsmOnGameObject(hero.gameObject, DreamNailFsm) : null;
@@ -129,7 +129,7 @@ internal sealed class DreamGateTogether {
         var y = reader.ReadFloat();
         var fromPosition = new Vector2(reader.ReadFloat(), reader.ReadFloat());
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         if (gm == null || hero == null || pd == null || gm.sceneName != scene || string.IsNullOrEmpty(target) ||
             !Valid(x) || !Valid(y) || !Valid(fromPosition.x) || !Valid(fromPosition.y)) {

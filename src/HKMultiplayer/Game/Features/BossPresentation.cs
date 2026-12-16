@@ -183,7 +183,7 @@ internal sealed class BossPresentation {
 
     private void OnLock(SessionPlayer from, PacketReader reader) {
         var locked = reader.ReadBool();
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var local = _session?.LocalPlayer;
         if (hero == null || local == null) {
             return;
@@ -235,7 +235,7 @@ internal sealed class BossPresentation {
             return;
         }
 
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         Log.Info($"Caballero suelto: {reason}");
         // No en medio de una muerte, una reaparición o un cambio de sala: el juego devuelve el control cuando acaba
         var gm = GameManager.instance;
@@ -261,7 +261,7 @@ internal sealed class BossPresentation {
         // El juego a veces devuelve el control sin RegainControl (al reaparecer tras morir o tras los pinchos): las marcas
         // se quedaban puestas. Con `_localWantsLock` el siguiente bloqueo de otro no devolvía el control; con `_sentLock`,
         // quien murió a mitad de la presentación no volvía a quietar a los demás en el siguiente intento
-        var self = HeroController.instance;
+        var self = Knight.Instance;
         if ((_localWantsLock || _sentLock) && self != null && !self.controlReqlinquished && self.acceptingInput) {
             _localWantsLock = false;
             if (_sentLock) {

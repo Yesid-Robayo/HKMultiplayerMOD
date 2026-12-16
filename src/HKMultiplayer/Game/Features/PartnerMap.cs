@@ -161,7 +161,7 @@ internal sealed class PartnerMap {
             } else if (_sentState == StateStanding) {
                 _sentState = StateDowned;
             }
-        } else if (TryGetLocalPosition(scene, HeroController.instance != null ? HeroController.instance.transform.position : Vector3.zero,
+        } else if (TryGetLocalPosition(scene, Knight.Instance != null ? Knight.Instance.transform.position : Vector3.zero,
                        out var mapScene, out var x, out var y)) {
             _sentState = StateStanding;
             _sentScene = mapScene;
@@ -194,7 +194,7 @@ internal sealed class PartnerMap {
         mapScene = null;
         x = y = 0f;
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (scene.Length == 0 || gm == null || hero == null || gm.gameMap == null || HiddenZone(gm.GetCurrentMapZone())) {
             return false;
         }

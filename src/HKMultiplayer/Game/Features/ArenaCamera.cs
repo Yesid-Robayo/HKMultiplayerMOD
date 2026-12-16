@@ -56,7 +56,7 @@ internal static class ArenaCamera {
     private static bool LeavesHeroOut(CameraLockArea area, out Vector3 position) {
         position = Vector3.zero;
         var session = MultiplayerRunner.Instance != null ? MultiplayerRunner.Instance.Session : null;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (session == null || !session.IsActive || hero == null) {
             return false;
         }

@@ -353,7 +353,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         if (_backToMenuWhenReady) {
             if (CoopSaves.CanStart) {
                 _backToMenuWhenReady = false;
-            } else if (HeroController.instance != null && !CoopSaves.IntroPlaying &&
+            } else if (Knight.Instance != null && !CoopSaves.IntroPlaying &&
                        GameManager.instance is { IsInSceneTransition: false, gameState: GlobalEnums.GameState.PLAYING }) {
                 _backToMenuWhenReady = false;
                 ReturnToMenu(save: false);
@@ -520,7 +520,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Party.ReportLocal(Cutscenes.Watching ? Features.PlayerStatus.Cutscene
                 : Dreams.InDream ? Features.PlayerStatus.Dream
                 : InStagTravel() ? Features.PlayerStatus.StagTravel
-                : HeroController.instance == null || !session.IsHost && CoopSaves.ActiveWorld == null || CoopSaves.IntroPlaying
+                : Knight.Instance == null || !session.IsHost && CoopSaves.ActiveWorld == null || CoopSaves.IntroPlaying
                     ? Features.PlayerStatus.Joining
                 : Features.PlayerStatus.Standing,
                 GameManager.instance != null && GameManager.instance.isPaused);
@@ -553,7 +553,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Sala en la que se está jugando, o vacía (menú, cinemática, cargando).</summary>
     internal static string CurrentScene() {
         var gm = GameManager.instance;
-        if (gm == null || HeroController.instance == null || !gm.IsGameplayScene()) {
+        if (gm == null || Knight.Instance == null || !gm.IsGameplayScene()) {
             return string.Empty;
         }
 
@@ -953,7 +953,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// </summary>
     private static void SaveHostWorldAlone() {
         var gm = GameManager.instance;
-        if (!CoopSaves.IsHostWorld || HeroController.instance == null || gm == null || gm.IsInSceneTransition ||
+        if (!CoopSaves.IsHostWorld || Knight.Instance == null || gm == null || gm.IsInSceneTransition ||
             gm.gameState is not (GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED)) {
             return;
         }
@@ -968,7 +968,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
     private System.Collections.IEnumerator CollectGuestsAndQuit() {
         yield return World.CollectGuests(CollectTimeout);
-        if (CoopSaves.IsHostWorld && HeroController.instance != null) {
+        if (CoopSaves.IsHostWorld && Knight.Instance != null) {
             GameManager.instance.SaveGame();
         }
 
@@ -1253,7 +1253,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             // mundo del host, con todo lo que se guardaba tirado
             if (CoopSaves.ActiveWorld != null && !CoopSaves.IsHostWorld) {
                 Notice.Show(DescribeDisconnect(reason), 6f);
-                if (HeroController.instance != null && !CoopSaves.IntroPlaying &&
+                if (Knight.Instance != null && !CoopSaves.IntroPlaying &&
                     GameManager.instance is { IsInSceneTransition: false }) {
                     ReturnToMenu(save: false);
                 } else {

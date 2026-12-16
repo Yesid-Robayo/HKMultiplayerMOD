@@ -270,7 +270,7 @@ internal sealed class PantheonTogether {
         var gm = GameManager.instance;
         var controller = BossSceneController.Instance;
         if (gm == null || gm.sceneName != scene || !BossSequenceController.IsInSequence || controller == null ||
-            HeroController.instance == null || HeroController.instance.cState.dead) {
+            Knight.Instance == null || Knight.Instance.cState.dead) {
             return;
         }
 
@@ -300,7 +300,7 @@ internal sealed class PantheonTogether {
     /// puerta empuja hacia atrás al que la toca de espaldas).
     /// </summary>
     private static void WalkInto(TransitionPoint exit) {
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var area = exit.GetComponent<Collider2D>();
         if (hero == null || area == null || hero.cState.transitioning) {
             return;
@@ -346,7 +346,7 @@ internal sealed class PantheonTogether {
         var dream = reader.ReadBool();
         var bossSceneName = reader.ReadString(128);
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         if (gm == null || hero == null || pd == null || gm.sceneName != scene) {
             return;
@@ -438,7 +438,7 @@ internal sealed class PantheonTogether {
     /// preparado <c>BossSceneController.SetupEvent</c> y la sala y la puerta a las que se vuelve.
     /// </summary>
     internal static void TravelToBossRoom(string sceneName) {
-        HeroController.instance.RelinquishControl();
+        Knight.Instance.RelinquishControl();
         CoverWithWhite();
         ForcedTravelLeftovers.Mark();
         GameManager.instance.BeginSceneTransition(new GameManager.SceneLoadInfo {
@@ -519,7 +519,7 @@ internal sealed class PantheonTogether {
         var doorName = reader.ReadString(128);
         var bindings = (BossSequenceController.ChallengeBindings) reader.ReadByte();
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         if (gm == null || hero == null || pd == null || gm.sceneName != scene) {
             return;
@@ -591,7 +591,7 @@ internal sealed class PantheonTogether {
     /// </summary>
     private static void Enter(BossSequenceDoor door, BossSequenceController.ChallengeBindings bindings) {
         var gm = GameManager.instance;
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         var pd = PlayerData.instance;
         // La sala y la puerta a las que se vuelve al acabar (lo pone la FSM del desafío de la puerta: sin la sala, se
         // volvía a la del último sueño)

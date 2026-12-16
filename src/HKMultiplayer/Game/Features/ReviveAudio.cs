@@ -74,7 +74,7 @@ internal static class ReviveAudio {
         HKMultiplayerMod.Settings.ReviveVolume = VolumeSteps[index];
         HKMultiplayerMod.SaveSettings();
         Log.Info($"Volumen de revivir: {HKMultiplayerMod.Settings.ReviveVolume} %");
-        var hero = HeroController.instance;
+        var hero = Knight.Instance;
         if (hero != null) {
             PlayRevived(hero, vibrate: false);
         }
@@ -91,7 +91,7 @@ internal static class ReviveAudio {
         }
 
         try {
-            var hero = HeroController.instance;
+            var hero = Knight.Instance;
             if (hero == null || !EnsureSources(hero) || _chargeClip == null) {
                 return;
             }
