@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.60.0 (not released yet)
+## 0.60.0
 
 - **Fixed: the Gruz Mother hurts everyone again with three or more players.** When she passed from one player to
   another before waking up, she could wake up unable to hurt anyone but the player moving her, and sometimes nobody at

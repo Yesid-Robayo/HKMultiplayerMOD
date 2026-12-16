@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.60.0 (sin publicar todavía)
+## 0.60.0
 
 - **Arreglado: la Madre Gruz vuelve a hacer daño a todos con tres jugadores o más.** Si pasaba de un jugador a otro
   antes de despertar, podía despertar sin hacer daño más que a quien la movía, y a veces a nadie. Lo mismo podía pasar
