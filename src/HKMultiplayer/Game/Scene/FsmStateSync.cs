@@ -48,6 +48,10 @@ internal sealed class FsmStateSync {
     /// <summary>Máximo de variables de una FSM que se copian (los ascensores tienen unas pocas).</summary>
     private const int MaxVars = 32;
 
+    // Variables recién leídas de un paquete, antes de saber a qué van (se reutilizan)
+    private static readonly int[] ReadInts = new int[MaxVars];
+    private static readonly bool[] ReadBools = new bool[MaxVars];
+
     /// <summary>Cada cuánto envía el controlador la posición y variables de un objeto quieto.</summary>
     private const float PoseInterval = 1f;
 
@@ -3324,14 +3328,24 @@ internal sealed class FsmStateSync {
     /// El controlador envía las variables de su FSM cuando cambian (después del estado, en orden): así quien tome el
     /// control parte del piso real y no de uno viejo, que haría saltar el ascensor.
     /// </summary>
-    private void SendVarsIfChanged(Tracked item, bool always = false) {
+    private void SendVarsIfChanged(Tracked item) => SendVars(item, false);
+
+    /// <summary>
+    /// Las variables de una batalla antes de un paso de su cadena: solo para quien entre en ella desde otro estado (ver
+    /// <see cref="TakeChainVars"/>). No se aplican al llegar: son las de antes del paso y pueden venir de quien la empieza
+    /// tarde. Aplicadas, el contador de enemigos a 0 de quien entraba en la arena con la batalla en marcha terminaba la
+    /// oleada de los demás con su enemigo vivo y sacaba la siguiente encima (issue #36, Centinela pesado de la Ciudad).
+    /// </summary>
+    private void SendChainVars(Tracked item) => SendVars(item, true);
+
+    private void SendVars(Tracked item, bool chainOnly) {
         if (!_session.CanSend) {
             return;
         }
 
         var ints = item.Fsm.FsmVariables.IntVariables;
         var bools = item.Fsm.FsmVariables.BoolVariables;
-        var changed = !item.VarsSent || always;
+        var changed = !item.VarsSent || chainOnly;
         for (var i = 0; i < ints.Length && i < MaxVars && !changed; i++) {
             changed = ints[i].Value != item.SentInts[i];
         }
@@ -3344,22 +3358,33 @@ internal sealed class FsmStateSync {
             return;
         }
 
-        item.VarsSent = true;
+        // Las de la cadena no cuentan como enviadas: las del controlador siguen saliendo cuando cambian, como antes
+        if (!chainOnly) {
+            item.VarsSent = true;
+        }
+
         var writer = _session.Begin(Vars);
         writer.WriteUShort(_sceneHash);
         writer.WriteUInt(item.Id);
         writer.WriteByte((byte) Math.Min(ints.Length, MaxVars));
         for (var i = 0; i < ints.Length && i < MaxVars; i++) {
-            item.SentInts[i] = ints[i].Value;
+            if (!chainOnly) {
+                item.SentInts[i] = ints[i].Value;
+            }
+
             writer.WriteInt(ints[i].Value);
         }
 
         writer.WriteByte((byte) Math.Min(bools.Length, MaxVars));
         for (var i = 0; i < bools.Length && i < MaxVars; i++) {
-            item.SentBools[i] = bools[i].Value;
+            if (!chainOnly) {
+                item.SentBools[i] = bools[i].Value;
+            }
+
             writer.WriteBool(bools[i].Value);
         }
 
+        writer.WriteBool(chainOnly);
         _session.End();
     }
 
@@ -3371,35 +3396,44 @@ internal sealed class FsmStateSync {
             item = null;
         }
 
-        // Las de una batalla se guardan siempre, para el próximo paso de su cadena (ver OnTransition)
+        var intCount = Math.Min((int) reader.ReadByte(), MaxVars);
+        for (var i = 0; i < intCount; i++) {
+            ReadInts[i] = reader.ReadInt();
+        }
+
+        var boolCount = Math.Min((int) reader.ReadByte(), MaxVars);
+        for (var i = 0; i < boolCount; i++) {
+            ReadBools[i] = reader.ReadBool();
+        }
+
+        var chainOnly = reader.ReadBool();
+
+        // Las de una batalla se guardan siempre, para el próximo paso de su cadena (ver OnTransition); las que van antes
+        // de un paso, solo para eso (ver SendChainVars)
         var chain = item != null && SharesBattleVars(item) ? item : null;
-        if (item != null && !AcceptFrom(item, from)) {
+        if (item != null && (chainOnly || !AcceptFrom(item, from))) {
             item = null;
         }
 
         var ints = item?.Fsm.FsmVariables.IntVariables;
         var bools = item?.Fsm.FsmVariables.BoolVariables;
-        var intCount = reader.ReadByte();
         for (var i = 0; i < intCount; i++) {
-            var value = reader.ReadInt();
             if (ints != null && i < ints.Length) {
-                ints[i].Value = value;
+                ints[i].Value = ReadInts[i];
             }
 
-            if (chain != null && i < MaxVars) {
-                chain.ChainInts[i] = value;
+            if (chain != null) {
+                chain.ChainInts[i] = ReadInts[i];
             }
         }
 
-        var boolCount = reader.ReadByte();
         for (var i = 0; i < boolCount; i++) {
-            var value = reader.ReadBool();
             if (bools != null && i < bools.Length) {
-                bools[i].Value = value;
+                bools[i].Value = ReadBools[i];
             }
 
-            if (chain != null && i < MaxVars) {
-                chain.ChainBools[i] = value;
+            if (chain != null) {
+                chain.ChainBools[i] = ReadBools[i];
             }
         }
 
@@ -3472,7 +3506,7 @@ internal sealed class FsmStateSync {
         // volver a la sala con la batalla en marcha) se saltaba el "Start" que lo pone a 1, la daba por ganada al instante
         // y la terminaba en todos, con las rejas abiertas y el enemigo vivo (issue #36, Guerrero de Alma del Alma de Sombra)
         if (SharesBattleVars(item)) {
-            SendVarsIfChanged(item, true);
+            SendChainVars(item);
         }
 
         var writer = _session.Begin(Transition);
