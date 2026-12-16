@@ -416,6 +416,12 @@ internal sealed class FsmStateSync {
         /// <summary>Pared solo para los enemigos mientras el caballero de este PC cruza la reja (ver <c>RestoreGate</c>).</summary>
         public GameObject EnemyBlocker;
 
+        /// <summary>Tapa de la ranura del suelo de la reja mientras el caballero de este PC la cruza (ver <c>AddSlotPlug</c>).</summary>
+        public GameObject SlotPlug;
+
+        public float PlugRetryAt;
+        public bool PlugFailLogged;
+
         /// <summary>Cuándo volver a buscar el centro de la arena de la reja (ver <see cref="ArenaCenter"/>).</summary>
         public float ArenaRetryAt;
 
@@ -3036,6 +3042,12 @@ internal sealed class FsmStateSync {
             // EnemyOnlyLayer). Antes, mientras el caballero de este PC estaba fuera, los enemigos que movía salían tras él.
             // Ignorar el choque no basta (el caballero se para con rayos contra el terreno), y pasar la reja entera a esa
             // capa hacía que las piezas sueltas (la lanza del Centinela de Ruins2_03) la atravesaran solo en ese PC
+            // La ranura se tapa en cuanto se puede medir (si el caballero está a la altura de la reja)
+            if (vertical && item.SlotPlug == null && Time.unscaledTime >= item.PlugRetryAt) {
+                item.PlugRetryAt = Time.unscaledTime + 0.5f;
+                AddSlotPlug(item, gate, hero.gameObject, center, width, height);
+            }
+
             if (!item.Passing) {
                 gate.enabled = false;
                 AddEnemyBlocker(item, gate, hero.gameObject.layer);
@@ -3234,6 +3246,79 @@ internal sealed class FsmStateSync {
         }
 
         item.EnemyBlocker = null;
+        if (item.SlotPlug != null) {
+            UnityEngine.Object.Destroy(item.SlotPlug);
+        }
+
+        item.SlotPlug = null;
+    }
+
+    private static int _terrainMask = -1;
+
+    /// <summary>Distancias al borde de la reja a las que se busca el suelo de cada lado (ver <c>AddSlotPlug</c>).</summary>
+    private static readonly float[] PlugProbeSteps = { 0.1f, 0.35f, 0.7f, 1.1f };
+
+    /// <summary>
+    /// Tapa la ranura del suelo en la que encaja una reja vertical cerrada antes de apagarla para que la cruce el caballero
+    /// de este PC: una caja sólida del ancho de la reja, desde su pie hasta el suelo de los lados (el más bajo de los dos,
+    /// medido con un rayo hacia abajo desde la altura del caballero). La reja de entrada de la Madre Gruz baja más que el
+    /// suelo: apagada, el caballero caía en la ranura, quedaba bajo la arena y desde ahí cruzaba las rejas en los dos
+    /// sentidos (entraba y volvía a salir).
+    /// </summary>
+    private static void AddSlotPlug(Tracked item, BoxCollider2D gate, GameObject hero, Vector3 center, float width, float height) {
+        if (_terrainMask < 0) {
+            _terrainMask = LayerMask.GetMask("Terrain");
+        }
+
+        // De su forma y no de `bounds`, que con la colisión apagada queda en cero
+        var bounds = new Bounds(center, new Vector3(width, height, 0f));
+        var heroCollider = hero.GetComponent<Collider2D>();
+        var fromY = heroCollider != null ? heroCollider.bounds.center.y : hero.transform.position.y;
+        if (fromY <= bounds.min.y || fromY >= bounds.max.y) {
+            return;
+        }
+
+        // A cada lado, el primer suelo desde el borde de la reja hacia fuera (la ranura puede ser más ancha que ella)
+        var floor = float.MaxValue;
+        var left = bounds.min.x;
+        var right = bounds.max.x;
+        var found = 0;
+        for (var side = -1; side <= 1; side += 2) {
+            foreach (var step in PlugProbeSteps) {
+                var x = side < 0 ? bounds.min.x - step : bounds.max.x + step;
+                var hit = Physics2D.Raycast(new Vector2(x, fromY), Vector2.down, fromY - bounds.min.y + 0.5f, _terrainMask);
+                if (hit.collider == null || hit.collider == gate || hit.point.y <= bounds.min.y + 0.05f) {
+                    continue;
+                }
+
+                floor = Mathf.Min(floor, hit.point.y);
+                if (side < 0) {
+                    left = x;
+                } else {
+                    right = x;
+                }
+
+                found++;
+                break;
+            }
+        }
+
+        if (found == 0) {
+            if (!item.PlugFailLogged) {
+                item.PlugFailLogged = true;
+                Log.Info($"Reja {item.Fsm.gameObject.name}: no se encontró suelo a sus lados (y {bounds.min.y:0.00}..{fromY:0.00}); " +
+                         "su ranura queda sin tapar");
+            }
+
+            return;
+        }
+
+        var plug = new GameObject("HKMP Gate Slot Plug") { layer = gate.gameObject.layer };
+        plug.transform.position = new Vector3((left + right) * 0.5f, (bounds.min.y + floor) * 0.5f, gate.transform.position.z);
+        plug.AddComponent<BoxCollider2D>().size = new Vector2(right - left, floor - bounds.min.y);
+        item.SlotPlug = plug;
+        Log.Info($"Reja {item.Fsm.gameObject.name}: se tapa su ranura del suelo (x {left:0.00}..{right:0.00}) hasta y={floor:0.00} " +
+                 "mientras se cruza");
     }
 
     private static void RestoreGate(Tracked item) {

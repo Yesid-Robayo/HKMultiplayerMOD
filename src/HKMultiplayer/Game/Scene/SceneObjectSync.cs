@@ -878,8 +878,51 @@ internal sealed class SceneObjectSync {
             return;
         }
 
+        // Su cadena ya empezó aquí (una batalla en marcha que espera a sus enemigos): solo la variable, como hace el juego
+        // (el cadáver de la Madre Gruz la pone al morir, con sus crías aún por salir). Saltar al estado de "activado al
+        // cargar" en plena batalla se saltaba su final: `Activate` destruye una reja y deja la otra cerrada, y quien iba
+        // por detrás se ponía al día a ese estado; nadie llegaba a `End`, el que abre las dos
+        if (!BeforeItsChain(item) && FsmStateSync.CopiesChain(item.Fsm, out _, out _)) {
+            item.Activated.Value = true;
+            item.LastValue = true;
+            Log.Info($"{from.Name} activó {id}: su cadena ya empezó aquí ({item.Fsm.ActiveStateName}), solo la variable");
+            return;
+        }
+
         Activate(item);
         Log.Info($"{from.Name} activó {id} en esta sala");
+    }
+
+    /// <summary>
+    /// La FSM aún no salió de su arranque: su estado inicial, el que comprueba "Activated" o adonde va si no lo está (la
+    /// espera de una batalla, `Detect`). Ahí sí se pone en su estado de "activado", como si la sala se cargara así.
+    /// </summary>
+    private static bool BeforeItsChain(Tracked item) {
+        var fsm = item.Fsm.Fsm;
+        var active = fsm.ActiveStateName;
+        if (string.IsNullOrEmpty(active) || active == fsm.StartState) {
+            return true;
+        }
+
+        foreach (var state in fsm.States) {
+            foreach (var action in state.Actions) {
+                if (action is not BoolTest test || test.boolVariable == null || test.boolVariable.Name != ActivatedVariable) {
+                    continue;
+                }
+
+                if (state.Name == active) {
+                    return true;
+                }
+
+                foreach (var transition in state.Transitions) {
+                    if (transition.FsmEvent != test.isTrue && transition.ToState == active) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Deja el objeto como activado, igual que al cargar la sala con él activado.</summary>

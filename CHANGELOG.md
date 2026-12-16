@@ -9,6 +9,23 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.60.0 (not released yet)
+
+- **Fixed: the Gruz Mother hurts everyone again with three or more players.** When she passed from one player to
+  another before waking up, she could wake up unable to hurt anyone but the player moving her, and sometimes nobody at
+  all. The same could happen to any enemy that hurts with a separate part. Now her hits land on every screen.
+  Reported on Discord.
+- **Fixed: the gates open at the end of the Gruz Mother fight.** When she died, one gate could vanish and the other
+  stay closed for good, so nobody could leave the arena that way. Now both open when her babies are dead, as in the
+  game, on every screen. Reported on Discord.
+- **Fixed: the puffy Royal Waterways enemies hurt and take hits the same on every screen.** Once puffed up, on the
+  screens of the players who weren't moving one, it was still small to the touch: it only hurt and took hits right
+  in the middle, so it seemed to do no damage and needed many more hits. Now it's the same size for everyone.
+  Reported on Discord.
+- **Fixed: crossing a closed arena gate to help can no longer drop you into the floor.** When a partner outside
+  crossed into an arena whose gate sits in a slot in the floor, they could fall into it. Now the slot is covered while
+  they cross.
+
 ## 0.59.0
 
 - **New: heal a partner with Focus.** A host setting (under *Falling and reviving*): hold Focus right next to a hurt

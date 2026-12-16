@@ -176,6 +176,13 @@ internal sealed class EnemySync {
     /// <summary>En el mensaje de piezas, en lugar del número de pieza: va una de fuera, identificada por su clave.</summary>
     private const byte ExternalPartIndex = byte.MaxValue;
 
+    /// <summary>
+    /// Entrada de las piezas que no es una pieza sino la forma de la caja del propio enemigo, que su lógica cambia y en la
+    /// marioneta está parada: el Inflater de los Canales la agranda de 0,43 a 2,2 al inflarse. Sin ella, en los demás PCs
+    /// se veía inflado con la caja pequeña: no dañaba al tocarlo y los golpes le pasaban de largo.
+    /// </summary>
+    private const byte RootShapeIndex = byte.MaxValue - 1;
+
     /// <summary>A partir de aquí, las piezas siguientes van en otro mensaje (cada pieza ocupa 28 bytes, 32 las de fuera).</summary>
     private const int PartsMessageLimit = 900;
 
@@ -603,6 +610,23 @@ internal sealed class EnemySync {
 
         /// <summary>Último estado recibido del PC que lo mueve (ver <see cref="OrphanSeconds"/>).</summary>
         public float LastStateAt;
+
+        /// <summary>
+        /// El PC del que llegaron los últimos estados y piezas de esta marioneta (0: ninguno). Sus ticks son de su propio reloj
+        /// (el tiempo desde que abrió el juego): al cambiar, lo guardado con el reloj del anterior no vale (ver
+        /// <see cref="ForgetSenderClock"/>).
+        /// </summary>
+        public ushort ClockFrom;
+
+        /// <summary>
+        /// Forma de su caja (ver <see cref="ReadShape"/>): la última enviada (dueño) o recibida (marioneta), si ya se
+        /// conoce, si alguna vez cambió (entonces va también en los repasos) y el tick con que llegó la última.
+        /// </summary>
+        public Vector4 ShapeSent;
+
+        public bool ShapeKnown;
+        public bool ShapeChanged;
+        public long ShapeTick = -1;
 
         /// <summary>El dueño de la sala no lo tiene: los PCs que sí (ver <see cref="EnemyOrphan"/>); null si no es el caso.</summary>
         public HashSet<ushort> OrphanHolders;
@@ -7865,6 +7889,34 @@ internal sealed class EnemySync {
             _lastPartsKeepAlive = tick;
         }
 
+        var partCountPosition = -1;
+        var partCount = 0;
+
+        // Abre la entrada del enemigo (y un mensaje nuevo si hace falta) antes de escribir una pieza suya
+        void BeginEntry(Enemy owner) {
+            if (writer == null || writer.Position > PartsMessageLimit) {
+                if (writer != null) {
+                    FinishParts(writer, enemyCountPosition, enemyCount, partCountPosition, partCount);
+                    partCountPosition = -1;
+                    partCount = 0;
+                }
+
+                writer = _session.Begin(EnemyParts);
+                writer.WriteUShort(_sceneHash);
+                writer.WriteUInt(tick);
+                enemyCountPosition = writer.Position;
+                writer.WriteByte(0);
+                enemyCount = 0;
+            }
+
+            if (partCountPosition < 0) {
+                writer.WriteUInt(owner.Id);
+                partCountPosition = writer.Position;
+                writer.WriteByte(0);
+                enemyCount++;
+            }
+        }
+
         foreach (var enemy in _enemies) {
             // Muerto, solo su cadáver y solo un rato: sale despedido con física, y algunos explotan (el Gruzzer
             // volátil); así cae y explota en el mismo sitio en todos los PCs
@@ -7875,16 +7927,34 @@ internal sealed class EnemySync {
             }
 
             // (muerto, el juego suele destruir el enemigo; su cadáver ya se soltó y sigue)
-            if (enemy.Parts == null || enemy.Puppet ||
+            if (enemy.Puppet ||
                 (corpseOnly
-                    ? Time.unscaledTime - enemy.DiedAt > CorpseFollowSeconds
+                    ? enemy.Parts == null || Time.unscaledTime - enemy.DiedAt > CorpseFollowSeconds
                     : enemy.Root == null || !enemy.Root.activeInHierarchy)) {
                 continue;
             }
 
-            var partCountPosition = -1;
-            var partCount = 0;
-            for (var i = 0; i < enemy.Parts.Length; i++) {
+            partCountPosition = -1;
+            partCount = 0;
+            // La forma de su caja: cuando cambia y, si alguna vez cambió, en los repasos (por si se perdió)
+            if (!corpseOnly && ReadShape(enemy.Collider, out var shape)) {
+                if (!enemy.ShapeKnown) {
+                    enemy.ShapeKnown = true;
+                    enemy.ShapeSent = shape;
+                } else if (shape != enemy.ShapeSent || enemy.ShapeChanged && (keepAlive || enemy.SendFull)) {
+                    enemy.ShapeChanged = true;
+                    enemy.ShapeSent = shape;
+                    BeginEntry(enemy);
+                    writer.WriteByte(RootShapeIndex);
+                    writer.WriteFloat(shape.x);
+                    writer.WriteFloat(shape.y);
+                    writer.WriteFloat(shape.z);
+                    writer.WriteFloat(shape.w);
+                    partCount++;
+                }
+            }
+
+            for (var i = 0; enemy.Parts != null && i < enemy.Parts.Length; i++) {
                 var part = enemy.Parts[i];
                 if (part.Transform == null || corpseOnly && !part.IsCorpse) {
                     continue;
@@ -7934,28 +8004,7 @@ internal sealed class EnemySync {
                 part.Rotation = rotation;
                 part.Clip = clip;
                 part.Frame = frame;
-                if (writer == null || writer.Position > PartsMessageLimit) {
-                    if (writer != null) {
-                        FinishParts(writer, enemyCountPosition, enemyCount, partCountPosition, partCount);
-                        partCountPosition = -1;
-                        partCount = 0;
-                    }
-
-                    writer = _session.Begin(EnemyParts);
-                    writer.WriteUShort(_sceneHash);
-                    writer.WriteUInt(tick);
-                    enemyCountPosition = writer.Position;
-                    writer.WriteByte(0);
-                    enemyCount = 0;
-                }
-
-                if (partCountPosition < 0) {
-                    writer.WriteUInt(enemy.Id);
-                    partCountPosition = writer.Position;
-                    writer.WriteByte(0);
-                    enemyCount++;
-                }
-
+                BeginEntry(enemy);
                 if (part.Key != 0 || i >= MaxParts) {
                     writer.WriteByte(ExternalPartIndex);
                     writer.WriteUInt(part.Key);
@@ -8015,8 +8064,26 @@ internal sealed class EnemySync {
             var alive = enemy != null && enemy.Puppet && (enemy.Health != null ? !enemy.Health.isDead : enemy.Root != null);
             var corpse = enemy != null && enemy.CorpseFollows && Time.unscaledTime - enemy.DiedAt <= CorpseFollowSeconds;
             var apply = sceneHash == _sceneHash && enemy?.Parts != null && (alive || corpse);
+            var fromMover = sceneHash == _sceneHash && alive && ControllerOf(enemy, _session.OwnerOf(_scene)) == from.Id;
+            if (fromMover) {
+                ForgetSenderClock(enemy, from.Id);
+            }
+
             for (var p = 0; p < partCount; p++) {
                 int index = reader.ReadByte();
+                if (index == RootShapeIndex) {
+                    var shape = new Vector4(reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat());
+                    // Solo de quien lo mueve y nunca una más vieja que la última (el canal no es fiable)
+                    if (fromMover && sentTick >= enemy.ShapeTick && ApplyShape(enemy.Collider, shape)) {
+                        enemy.ShapeTick = sentTick;
+                        enemy.ShapeSent = shape;
+                        enemy.ShapeKnown = true;
+                        enemy.ShapeChanged = true;
+                    }
+
+                    continue;
+                }
+
                 var key = index == ExternalPartIndex ? reader.ReadUInt() : 0u;
                 var flags = reader.ReadByte();
                 var x = reader.ReadFloat();
@@ -8057,6 +8124,43 @@ internal sealed class EnemySync {
             }
         }
     }
+
+    /// <summary>
+    /// Forma de la caja de un enemigo: radio y centro de un círculo (x, y, z) o tamaño y centro de una caja (x, y, z, w).
+    /// False si no tiene caja o es de otra forma.
+    /// </summary>
+    private static bool ReadShape(Collider2D collider, out Vector4 shape) {
+        switch (collider) {
+            case CircleCollider2D circle:
+                shape = new Vector4(circle.radius, circle.offset.x, circle.offset.y, 0f);
+                return true;
+            case BoxCollider2D box:
+                shape = new Vector4(box.size.x, box.size.y, box.offset.x, box.offset.y);
+                return true;
+            default:
+                shape = default;
+                return false;
+        }
+    }
+
+    /// <summary>Pone a la caja de una marioneta la forma que tiene en el PC que la mueve (ver <see cref="ReadShape"/>).</summary>
+    private static bool ApplyShape(Collider2D collider, Vector4 shape) {
+        switch (collider) {
+            case CircleCollider2D circle:
+                circle.radius = Mathf.Clamp(shape.x, 0f, MaxShapeSize);
+                circle.offset = new Vector2(Mathf.Clamp(shape.y, -MaxShapeSize, MaxShapeSize), Mathf.Clamp(shape.z, -MaxShapeSize, MaxShapeSize));
+                return true;
+            case BoxCollider2D box:
+                box.size = new Vector2(Mathf.Clamp(shape.x, 0f, MaxShapeSize), Mathf.Clamp(shape.y, 0f, MaxShapeSize));
+                box.offset = new Vector2(Mathf.Clamp(shape.z, -MaxShapeSize, MaxShapeSize), Mathf.Clamp(shape.w, -MaxShapeSize, MaxShapeSize));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Lo más grande que se acepta en una forma recibida (lo que llega de otro jugador se acota).</summary>
+    private const float MaxShapeSize = 100f;
 
     /// <summary>Lo más que espera en la cola un encendido o apagado (si el dibujo de la marioneta se parara).</summary>
     private const float MaxQueuedPartSeconds = 1f;
@@ -8129,6 +8233,47 @@ internal sealed class EnemySync {
             if (child.gameObject.activeSelf != active) {
                 child.gameObject.SetActive(active);
             }
+        }
+    }
+
+    /// <summary>
+    /// Llegan estados o piezas de una marioneta desde otro PC que el de antes (pasó de un PC a otro sin pasar por este).
+    /// Los ticks son del reloj de cada PC (el tiempo desde que abrió el juego): lo guardado con el del anterior no vale. Sin
+    /// olvidarlo, con 3 jugadores, cuando la tomaba alguien que había abierto el juego más tarde, sus encendidos de piezas
+    /// parecían viejos y se tiraban: la Madre Gruz despertada por el tercero no hacía daño a los otros dos, y al pasar a
+    /// uno de ellos se quedaba sin daño para todos (su pieza apagada en la marioneta pasaba al original). Lo pedido por el
+    /// anterior se aplica ya y las posiciones empiezan de cero.
+    /// </summary>
+    private static void ForgetSenderClock(Enemy enemy, ushort from) {
+        if (enemy.ClockFrom == from) {
+            return;
+        }
+
+        var first = enemy.ClockFrom == 0;
+        enemy.ClockFrom = from;
+        if (first) {
+            return;
+        }
+
+        enemy.Buffer.Clear();
+        enemy.ShapeTick = -1;
+        if (enemy.Parts == null) {
+            return;
+        }
+
+        foreach (var part in enemy.Parts) {
+            if (part.Transform != null && part.HasWanted) {
+                if (part.Collider != null) {
+                    part.Collider.enabled = part.WantedCollider;
+                }
+
+                if (part.Transform.gameObject.activeSelf != part.WantedActive) {
+                    part.Transform.gameObject.SetActive(part.WantedActive);
+                }
+            }
+
+            part.Pending?.Clear();
+            part.WantedTick = double.MinValue;
         }
     }
 
@@ -9028,6 +9173,7 @@ internal sealed class EnemySync {
             // enemigos (aún no son marionetas allí), recién cargados, y un tercer jugador los veía saltar al principio
             if (sceneHash == _sceneHash && _byId.TryGetValue(id, out var enemy) && enemy.Puppet &&
                 ControllerOf(enemy, _session.OwnerOf(_scene)) == from.Id) {
+                ForgetSenderClock(enemy, from.Id);
                 enemy.Buffer.Add(_incoming, time, reliableTiming);
                 enemy.LastStateAt = Time.unscaledTime;
                 // El dueño espera a que repose para pasarlo a otro: lo hace ya, sin esperar al siguiente reparto

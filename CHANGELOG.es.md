@@ -9,6 +9,23 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.60.0 (sin publicar todavía)
+
+- **Arreglado: la Madre Gruz vuelve a hacer daño a todos con tres jugadores o más.** Si pasaba de un jugador a otro
+  antes de despertar, podía despertar sin hacer daño más que a quien la movía, y a veces a nadie. Lo mismo podía pasar
+  con cualquier enemigo que golpea con una pieza aparte. Ahora sus golpes llegan en todas las pantallas. Reportado en
+  Discord.
+- **Arreglado: las rejas se abren al terminar la pelea con la Madre Gruz.** Al morir ella, una reja podía desaparecer y
+  la otra quedarse cerrada para siempre, y nadie podía salir de la arena por ese lado. Ahora las dos se abren al morir
+  sus crías, como en el juego, en todas las pantallas. Reportado en Discord.
+- **Arreglado: los enemigos que se inflan en los Canales Reales dañan y reciben golpes igual en todas las pantallas.**
+  Una vez inflado, en la pantalla de quien no lo movía seguía siendo pequeño al tocarlo: solo dañaba y recibía golpes
+  justo en el centro, así que parecía no hacer daño y aguantaba muchos más golpes. Ahora tiene el mismo tamaño para
+  todos. Reportado en Discord.
+- **Arreglado: cruzar una reja cerrada para ayudar ya no te hace caer en el suelo.** Si un compañero de fuera entraba
+  en una arena cuya reja encaja en una ranura del suelo, podía caer en ella. Ahora la ranura queda tapada mientras
+  cruza.
+
 ## 0.59.0
 
 - **Nuevo: curar al compañero con Focus.** Un ajuste del host (en *Caer y revivir*): mantén Focus pegado a un compañero
