@@ -608,14 +608,16 @@ internal sealed class Revive {
     /// Posición del cuerpo, que tiene que quedar donde el compañero pueda quedarse de pie a su lado manteniendo Focus (en
     /// el aire, sobre pinchos o en ácido no se puede): el suelo justo debajo de donde cayó. Si murió por un peligro
     /// (pinchos, ácido, un pozo), si debajo no hay suelo (cayó sobre un pozo) o si ese suelo es un peligro, el cuerpo
-    /// queda en el último sitio seguro, donde el juego hace reaparecer tras un peligro.
+    /// queda en el último sitio seguro, donde el juego hace reaparecer tras un peligro. También si cayó sobre una plataforma
+    /// que gira con pinchos (Cumbre de Cristal): quien subía a revivirlo la hacía girar y se pinchaba (issue #36).
     /// </summary>
     private static Vector3 BodyPosition(HeroController hero, int hazardType) {
         var safe = (Vector3) PlayerData.instance.hazardRespawnLocation;
         safe.z = hero.transform.position.z;
         // El sitio seguro es el de su marcador, que suele estar por encima del suelo: el juego lo baja al suelo antes de
         // poner ahí al caballero (`FindGroundPoint` con alcance largo)
-        if (GroundBelow(hero, safe, out var safeGround, 10f) && !InHazard(hero, safeGround)) {
+        if (GroundBelow(hero, safe, out var safeGround, out var safeFloor, 10f) && !InHazard(hero, safeGround) &&
+            !IsFlipPlatform(safeFloor)) {
             safe = safeGround;
         }
 
@@ -627,8 +629,13 @@ internal sealed class Revive {
         // Si cayó con el caballero metido en el suelo (un golpe que lo empuja contra él), el rayo nacía por debajo de una
         // plataforma fina y el cuerpo quedaba en el hueco de abajo, a la vista solo su nombre: se sale antes del terreno
         var start = OutOfTerrain(hero, hero.transform.position, "Al caer, el caballero");
-        if (!GroundBelow(hero, start, out var ground) || InHazard(hero, ground)) {
+        if (!GroundBelow(hero, start, out var ground, out var floor) || InHazard(hero, ground)) {
             Log.Info("El cuerpo no tiene suelo seguro debajo: queda en el último sitio seguro");
+            return safe;
+        }
+
+        if (IsFlipPlatform(floor)) {
+            Log.Info("El cuerpo cayó sobre una plataforma que gira con pinchos: queda en el último sitio seguro");
             return safe;
         }
 
@@ -639,8 +646,14 @@ internal sealed class Revive {
     /// El suelo justo debajo de <paramref name="position"/>, con los pies del caballero apoyados en él, si lo hay a menos
     /// de <paramref name="reach"/> unidades.
     /// </summary>
-    private static bool GroundBelow(HeroController hero, Vector3 position, out Vector3 ground, float reach = 100f) {
+    private static bool GroundBelow(HeroController hero, Vector3 position, out Vector3 ground, float reach = 100f) =>
+        GroundBelow(hero, position, out ground, out _, reach);
+
+    /// <summary>Como el otro, y además el colisionador de ese suelo (null si no se sabe).</summary>
+    private static bool GroundBelow(HeroController hero, Vector3 position, out Vector3 ground, out Collider2D floor,
+        float reach = 100f) {
         ground = position;
+        floor = null;
         if (hero.GetComponent<Collider2D>() == null) {
             return true;
         }
@@ -666,8 +679,15 @@ internal sealed class Revive {
 
         // Con 0,01 de holgura, como el juego al poner al caballero en el suelo (`HeroController.FindGroundPoint`)
         ground = new Vector3(position.x, hit.point.y + feetOffset + 0.01f, position.z);
+        floor = hit.collider;
         return true;
     }
+
+    /// <summary>
+    /// Si el suelo es una plataforma que gira al pisarla y enseña pinchos (`FlipPlatform`, Cumbre de Cristal): no sirve
+    /// para un cuerpo, porque quien se acerca a revivirlo la hace girar.
+    /// </summary>
+    private static bool IsFlipPlatform(Collider2D floor) => floor != null && floor.GetComponentInParent<FlipPlatform>() != null;
 
     private static int TerrainMask() {
         var mask = LayerMask.GetMask("Terrain");
@@ -1503,7 +1523,8 @@ internal sealed class Revive {
         foreach (var pair in _bodies) {
             var position = pair.Value.Position;
             // Metido en el terreno tampoco vale: el rayo nace dentro del suelo y lo daba por apoyado
-            if (GroundBelow(hero, position, out _, BodySupportReach) && !InHazard(hero, position) &&
+            if (GroundBelow(hero, position, out _, out var floor, BodySupportReach) && !IsFlipPlatform(floor) &&
+                !InHazard(hero, position) &&
                 !InsideTerrain(hero, position)) {
                 _bodyUnsupportedSince.Remove(pair.Key);
                 continue;
@@ -1529,20 +1550,23 @@ internal sealed class Revive {
     }
 
     /// <summary>
-    /// Dónde puede quedar un cuerpo sin suelo: en el suelo de debajo o, si no hay o es un peligro (los pinchos del Coliseo),
-    /// junto a este jugador si está pisando suelo: ahí se puede llegar seguro. Si no, se vuelve a mirar en la próxima.
+    /// Dónde puede quedar un cuerpo sin suelo: en el suelo de debajo o, si no hay o es un peligro (los pinchos del Coliseo,
+    /// una plataforma que gira), junto a este jugador si está pisando suelo firme: ahí se puede llegar seguro. Si no, se
+    /// vuelve a mirar en la próxima.
     /// </summary>
     private static bool FindBodySpot(HeroController hero, Vector3 position, out Vector3 spot) {
         if (InsideTerrain(hero, position) && LiftOutOfTerrain(hero, position, out spot) && !InHazard(hero, spot)) {
             return true;
         }
 
-        if (GroundBelow(hero, position, out spot) && !InHazard(hero, spot) && !InsideTerrain(hero, spot)) {
+        if (GroundBelow(hero, position, out spot, out var floor) && !IsFlipPlatform(floor) && !InHazard(hero, spot) &&
+            !InsideTerrain(hero, spot)) {
             return true;
         }
 
         spot = hero.transform.position;
-        return hero.cState.onGround && !InHazard(hero, spot);
+        return hero.cState.onGround && !InHazard(hero, spot) &&
+               !(GroundBelow(hero, spot, out _, out var heroFloor, BodySupportReach) && IsFlipPlatform(heroFloor));
     }
 
     private Font Font {

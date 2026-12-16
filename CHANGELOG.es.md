@@ -35,6 +35,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   caía y los demás se quedaban arriba cuando el jefe rompía el suelo, las barreras de la segunda fase no los dejaban
   bajar, y el caído quedaba abajo sin que nadie pudiera levantarlo. Ahora quien está encima cae dentro de la arena,
   como en las demás. Lo reportaron en Discord.
+- **Arreglado: quien cae sobre una plataforma que gira con pinchos ya se puede revivir.** En la Cumbre de Cristal, el
+  cuerpo se quedaba sobre la plataforma y quien subía a revivirlo la hacía girar y se pinchaba. Ahora el cuerpo queda en
+  el último sitio seguro, como al caer en pinchos. Lo reportaron en Discord.
 
 ## 0.58.0
 

@@ -33,6 +33,9 @@ release notes.
   the others were still up top when the boss broke the floor, the second-phase barriers wouldn't let them down, and
   the fallen player was left below where nobody could revive them. Now whoever is on top drops into the arena, as in
   the other fights. Reported on Discord.
+- **Fixed: someone who falls on a spiky flipping platform can now be revived.** In Crystal Peak the body stayed on
+  the platform, and whoever stepped up to revive them flipped it and got spiked. Now the body is left at the last safe
+  spot, as when falling on spikes. Reported on Discord.
 
 ## 0.58.0
 
