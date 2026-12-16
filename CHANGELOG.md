@@ -9,6 +9,12 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.59.0 (not released yet)
+
+- **Fixed: your partner no longer floats or sinks in the City of Tears lifts.** On a slow connection, whoever wasn't
+  running the lift saw their partner floating in the middle of the cage on the way down, or stuck under the floor on
+  the way up. Now they stand on the lift floor the whole ride, on both screens. Reported on Discord and GitHub.
+
 ## 0.58.0
 
 - **New: replay a boss.** In the original room of a boss your group has already beaten (Hornet in Greenpath, the

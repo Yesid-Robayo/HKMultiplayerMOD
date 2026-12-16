@@ -117,6 +117,11 @@ internal sealed class FsmStateSync {
     /// <summary>Lo que manda el ascensor de la Ciudad al bajar sobre el caballero (su detector de debajo): da la vuelta.</summary>
     private const string BonkEvent = "BONK";
 
+    /// <summary>Lo que manda la palanca de llamada al ascensor, tras ponerle en `Call Stop` el piso al que ir.</summary>
+    private const string CallEvent = "CALL";
+
+    private const string CallStopVariable = "Call Stop";
+
     private const string BonkDetectorName = "Hero Bonk Detector";
 
     private const string QuakeFloorFsm = "quake_floor";
@@ -380,6 +385,15 @@ internal sealed class FsmStateSync {
         public Collider2D BonkDetector;
         public bool BonkSearched;
         public float? BonkHoldY;
+
+        // Cómo se mueve aquí el ascensor (ver RideHeight): altura del frame anterior, velocidad y cuándo se movió por
+        // última vez
+        public float MotionY = float.NaN;
+        public float MotionVy;
+        public float MovedAt = -100f;
+
+        // Su velocidad en el último viaje (sigue valiendo un rato tras pararse aquí)
+        public float RideSpeed = 10f;
         public float BonkOrderAt = -100f;
 
         // Rejas de batalla y de jefes: cerradas por otro, se dejan cruzar hacia dentro pero no hacia fuera
@@ -476,6 +490,7 @@ internal sealed class FsmStateSync {
     private readonly MessageHandler _onOrderMessage;
     private readonly MessageHandler _onVars;
     private readonly MessageHandler _onConvoDone;
+    private readonly PlayerSync.RideAdjust _rideHeight;
     private uint _lastPositionTick;
     private PlayerSnapshot _incoming;
     private GameSession _session;
@@ -580,6 +595,7 @@ internal sealed class FsmStateSync {
         _onVars = OnVars;
         _onConvoDone = OnConvoDone;
         _onLeft = OnPlayerLeft;
+        _rideHeight = RideHeight;
     }
 
     private readonly Action<SessionPlayer> _onLeft;
@@ -611,6 +627,7 @@ internal sealed class FsmStateSync {
         session.On(Vars, _onVars);
         session.On(ConvoDone, _onConvoDone);
         session.PlayerLeft += _onLeft;
+        players.Ride = _rideHeight;
         _active = this;
         InstallHooks();
         Clear();
@@ -628,6 +645,10 @@ internal sealed class FsmStateSync {
             _session.On(Vars, null);
             _session.On(ConvoDone, null);
             _session.PlayerLeft -= _onLeft;
+        }
+
+        if (_players != null && _players.Ride == _rideHeight) {
+            _players.Ride = null;
         }
 
         // Las rejas que se dejaban cruzar vuelven a frenar
@@ -937,9 +958,89 @@ internal sealed class FsmStateSync {
             }
         }
 
+        TrackLiftMotion();
         if (anyControlled && _session.CanSend) {
             SendPositions();
         }
+    }
+
+    /// <summary>Velocidad de cada ascensor en este PC, ya colocado este frame (la usa <see cref="RideHeight"/>).</summary>
+    private void TrackLiftMotion() {
+        var now = Time.unscaledTime;
+        var dt = Time.unscaledDeltaTime;
+        foreach (var item in _tracked) {
+            if (item.Platform == null || item.Fsm == null || item.Fsm.FsmName != LiftFsm) {
+                continue;
+            }
+
+            var y = item.Fsm.transform.position.y;
+            if (!float.IsNaN(item.MotionY) && dt > 0f) {
+                var vy = (y - item.MotionY) / dt;
+                if (Mathf.Abs(y - item.MotionY) > 0.0005f) {
+                    item.MotionVy = vy;
+                    item.MovedAt = now;
+                } else if (now - item.MovedAt > RideSettleSeconds) {
+                    item.MotionVy = 0f;
+                }
+            }
+
+            item.MotionY = y;
+        }
+    }
+
+    /// <summary>
+    /// Tras pararse el ascensor aquí, cuánto se sigue poniendo de pie encima a quien va subido: su avatar llega con
+    /// retraso y aún va de camino.
+    /// </summary>
+    private const float RideSettleSeconds = 1f;
+
+    /// <summary>
+    /// Altura a la que se dibuja un compañero que va de pie en un ascensor que se mueve. Su posición llega con el retraso de
+    /// la red y de la interpolación, y la del ascensor de este PC (el que lo mueve, o su copia) con otro distinto: en el
+    /// PC que movía el ascensor, el compañero subiendo iba hundido en el suelo y bajando flotaba hasta 3 por encima
+    /// con un ping alto.
+    /// Solo se llama si pisa suelo en su PC (saltando se dibuja como llega): se pone sobre la plataforma, a la misma
+    /// altura que el caballero de este PC al estar encima.
+    /// </summary>
+    private bool RideHeight(ushort playerId, float x, float y, out float rideY) {
+        rideY = y;
+        var hero = HeroController.instance;
+        var heroBox = hero != null ? hero.GetComponent<Collider2D>() : null;
+        if (heroBox == null) {
+            return false;
+        }
+
+        var now = Time.unscaledTime;
+        foreach (var item in _tracked) {
+            if (item.Platform == null || item.Fsm == null || item.Fsm.FsmName != LiftFsm ||
+                !item.RemoteRiders.Contains(playerId) || now - item.MovedAt > RideSettleSeconds) {
+                continue;
+            }
+
+            var bounds = item.Platform.bounds;
+            if (x < bounds.min.x - 0.3f || x > bounds.max.x + 0.3f) {
+                continue;
+            }
+
+            // De pie en un suelo: lo que va el centro del caballero por encima de sus pies
+            var standY = bounds.max.y + (hero.transform.position.y - heroBox.bounds.min.y);
+            var speed = Mathf.Abs(item.MotionVy) > 0.5f ? Mathf.Abs(item.MotionVy) : item.RideSpeed;
+            if (Mathf.Abs(item.MotionVy) > 0.5f) {
+                item.RideSpeed = speed;
+            }
+
+            // Lo más que puede ir desplazado por el retraso (hasta unos 0,6 s de viaje) y algo de margen: más lejos pisa
+            // otra cosa (el suelo del piso, si se bajó)
+            var reach = speed * 0.6f + 1.5f;
+            if (y < standY - reach || y > standY + reach) {
+                continue;
+            }
+
+            rideY = standY;
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Posición de los objetos que controla este PC, 30 veces por segundo (los quietos, cada medio segundo).</summary>
@@ -2138,6 +2239,14 @@ internal sealed class FsmStateSync {
             return false;
         }
 
+        if (fsmEvent.Name == CallEvent && fsm.Name == LiftFsm) {
+            var caller = eventData != null ? eventData.SentByFsm : Fsm.EventData?.SentByFsm;
+            Log.Info($"{item.Fsm.gameObject.name}: llamada de {caller?.GameObjectName ?? "?"} en {fsm.ActiveStateName} " +
+                     $"(controla {(IsController(item) ? "este PC" : item.Controller.ToString())}, subido={(item.LocalAboard ? "sí" : "no")}, " +
+                     $"otros=[{string.Join(",", item.RemoteRiders)}], copiando={_applying?.Fsm.gameObject.name ?? "-"}, " +
+                     $"ejecutando={(_executing ? "sí" : "no")})");
+        }
+
         if (item.CopyTransitions) {
             return true;
         }
@@ -2274,6 +2383,10 @@ internal sealed class FsmStateSync {
             writer.WriteUInt(item.Id);
             writer.WriteUShort(item.RemoteRiders[0]);
             writer.WriteString(fsmEvent.Name);
+            // La palanca de llamada pone el piso al que ir en el ascensor de este PC antes de mandar CALL. Sin él, el de
+            // quien va encima iba al piso que tenía apuntado (donde ya estaba) y no se movía: el ascensor del Santuario de
+            // Almas no bajaba con un compañero encima arriba (issue #36)
+            writer.WriteShort(OrderCallStop(item, fsmEvent.Name));
             _session.End();
             return false;
         }
@@ -2735,6 +2848,7 @@ internal sealed class FsmStateSync {
         var id = reader.ReadUInt();
         var target = reader.ReadUShort();
         var name = reader.ReadName(128);
+        var callStop = reader.ReadShort();
         if (target != _session.LocalId || sceneHash != _sceneHash || !_byId.TryGetValue(id, out var item) ||
             item.Fsm == null) {
             return;
@@ -2744,6 +2858,13 @@ internal sealed class FsmStateSync {
         TakeControl(item, "orden de quien no va subido");
         if (name == BonkEvent) {
             Log.Info($"{item.Fsm.gameObject.name}: baja sobre el caballero de {from.Id}; da la vuelta (en {item.Fsm.ActiveStateName})");
+        }
+
+        // El piso al que lo llamaron en el otro PC (solo con CALL, y dentro del recorrido)
+        if (callStop > 0 && item.Fsm.FsmVariables.FindFsmInt(CallStopVariable) is { } stop &&
+            (item.Lift?.stopPositions == null || callStop <= item.Lift.stopPositions.Length)) {
+            stop.Value = callStop;
+            Log.Info($"{item.Fsm.gameObject.name}: {from.Id} lo llama al piso {callStop} (en {item.Fsm.ActiveStateName})");
         }
 
         _executing = true;
@@ -2809,7 +2930,17 @@ internal sealed class FsmStateSync {
         writer.WriteUInt(item.Id);
         writer.WriteUShort(target);
         writer.WriteString(BonkEvent);
+        writer.WriteShort(-1);
         _session.End();
+    }
+
+    /// <summary>Con CALL, el piso al que lo llamaron en este PC (su `Call Stop`); si no, -1.</summary>
+    private static short OrderCallStop(Tracked item, string eventName) {
+        if (eventName != CallEvent || item.Fsm.FsmVariables.FindFsmInt(CallStopVariable) is not { } stop) {
+            return -1;
+        }
+
+        return (short) Mathf.Clamp(stop.Value, -1, short.MaxValue);
     }
 
     /// <summary>

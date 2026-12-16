@@ -19,6 +19,14 @@ internal sealed class PlayerSync {
         public RemoteAvatar Avatar;
     }
 
+    /// <summary>
+    /// Corrige la altura de un compañero que pisa algo que se mueve (un ascensor): devuelve true y la altura buena.
+    /// </summary>
+    public delegate bool RideAdjust(ushort playerId, float x, float y, out float rideY);
+
+    /// <summary>La pone la sincronización de los objetos que se mueven (ascensores); null si no hay.</summary>
+    public RideAdjust Ride { get; set; }
+
     private readonly Dictionary<ushort, Remote> _remotes = new();
     private readonly MessageHandler _onState;
 
@@ -240,6 +248,7 @@ internal sealed class PlayerSync {
                        _heroDungAura.emission.enabled,
             Invulnerable = _hero.cState.invulnerable,
             AtBench = SittingOnBench(),
+            OnGround = _hero.cState.onGround,
             Collection = _sprites.IndexOf(_heroSprite.Collection),
             SpriteId = (ushort) _heroSprite.spriteId
         };
@@ -467,6 +476,11 @@ internal sealed class PlayerSync {
             var state = sampled;
             if (finale) {
                 state.Visible = false;
+            }
+
+            // De pie en un ascensor que se mueve: sobre el ascensor de este PC, no a la altura retrasada que llega
+            if (state.OnGround && Ride != null && Ride(remote.Player.Id, state.X, state.Y, out var rideY)) {
+                state.Y = rideY;
             }
 
             remote.Avatar ??= new RemoteAvatar(remote.Player.Name, _hero, Font);

@@ -31,6 +31,12 @@ internal struct PlayerSnapshot {
     /// <summary>Sentado en un banco (para sentarlo al lado si el que mira está en el mismo banco).</summary>
     public bool AtBench;
 
+    /// <summary>
+    /// Pisa suelo (o una plataforma). Con él, quien va de pie en un ascensor se dibuja encima del ascensor de cada PC y no a
+    /// la altura retrasada que llega por la red (ver PlayerSync.Ride).
+    /// </summary>
+    public bool OnGround;
+
     /// <summary>Sprite que se ve: colección (<see cref="HeroSprites"/>) e id dentro de ella.</summary>
     public byte Collection;
 
@@ -50,6 +56,7 @@ internal struct PlayerSnapshot {
     private const byte DungAuraFlag = 4;
     private const byte InvulnerableFlag = 8;
     private const byte AtBenchFlag = 16;
+    private const byte OnGroundFlag = 32;
 
     /// <summary>Tamaño en bytes.</summary>
     public const int Size = 4 + 2 + 4 + 4 + 1 + 1 + 2;
@@ -61,7 +68,7 @@ internal struct PlayerSnapshot {
         writer.WriteFloat(Y);
         writer.WriteByte((byte) ((FacingRight ? FacingRightFlag : 0) | (Visible ? VisibleFlag : 0) |
                                  (DungAura ? DungAuraFlag : 0) | (Invulnerable ? InvulnerableFlag : 0) |
-                                 (AtBench ? AtBenchFlag : 0)));
+                                 (AtBench ? AtBenchFlag : 0) | (OnGround ? OnGroundFlag : 0)));
         writer.WriteByte(Collection);
         writer.WriteUShort(SpriteId);
     }
@@ -77,6 +84,7 @@ internal struct PlayerSnapshot {
         DungAura = (flags & DungAuraFlag) != 0;
         Invulnerable = (flags & InvulnerableFlag) != 0;
         AtBench = (flags & AtBenchFlag) != 0;
+        OnGround = (flags & OnGroundFlag) != 0;
         Collection = reader.ReadByte();
         SpriteId = reader.ReadUShort();
     }
@@ -85,6 +93,7 @@ internal struct PlayerSnapshot {
     public bool SameLook(in PlayerSnapshot other) =>
         X == other.X && Y == other.Y && FacingRight == other.FacingRight && Visible == other.Visible &&
         DungAura == other.DungAura && Invulnerable == other.Invulnerable && AtBench == other.AtBench &&
+        OnGround == other.OnGround &&
         Collection == other.Collection && SpriteId == other.SpriteId && SceneHash == other.SceneHash;
 
     /// <summary>Huella de 16 bits del nombre de una sala (FNV-1a).</summary>

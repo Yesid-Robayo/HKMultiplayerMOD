@@ -9,6 +9,13 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.59.0 (sin publicar todavía)
+
+- **Arreglado: el compañero ya no flota ni se hunde en los ascensores de la Ciudad de las Lágrimas.** Con una conexión
+  lenta, quien no llevaba el ascensor veía a su compañero flotando en mitad de la cabina al bajar o metido bajo el
+  suelo al subir. Ahora se le ve de pie en el suelo del ascensor durante todo el recorrido, en las dos pantallas. Lo
+  reportaron en Discord y en GitHub.
+
 ## 0.58.0
 
 - **Nuevo: repetir un jefe.** En la sala original de un jefe que tu grupo ya derrotó (Hornet en Sendero Verde, los

@@ -1270,6 +1270,11 @@ internal sealed class TestDriver : MonoBehaviour {
             case "trackpartner":
                 StartCoroutine(Track(ParseFloat(args[1]), self: false));
                 break;
+            case "liftgap":
+                // liftgap <segundos> <objeto>: altura del compañero y del caballero propios sobre el objeto (un ascensor)
+                // en cada frame mientras se mueve
+                StartCoroutine(LiftGap(ParseFloat(args[1]), string.Join(" ", args.Skip(2))));
+                break;
             case "trackself":
                 // Lo mismo con el caballero local
                 StartCoroutine(Track(ParseFloat(args[1]), self: true));
@@ -2480,6 +2485,46 @@ internal sealed class TestDriver : MonoBehaviour {
     /// Suavidad del compañero en pantalla: cuánto se mueve en cada frame. Con un movimiento constante, la desviación
     /// de la velocidad por frame debe ser pequeña y no debe haber pasos hacia atrás.
     /// </summary>
+    private static IEnumerator LiftGap(float seconds, string name) {
+        var lift = GameObject.Find(name);
+        var players = MultiplayerRunner.Instance.Players;
+        var id = players.FirstVisibleId();
+        if (lift == null) {
+            Log.Warn($"{Tag}no existe '{name}'");
+            yield break;
+        }
+
+        var endOfFrame = new WaitForEndOfFrame();
+        var end = Time.unscaledTime + seconds;
+        var lastY = lift.transform.position.y;
+        var partner = new List<float>();
+        var self = new List<float>();
+        yield return endOfFrame;
+        while (Time.unscaledTime < end) {
+            var y = lift.transform.position.y;
+            if (Mathf.Abs(y - lastY) > 0.0001f) {
+                if (players.TryGetAvatarPosition(id, out var avatar)) {
+                    partner.Add(avatar.y - y);
+                }
+
+                var hero = HeroController.instance;
+                if (hero != null) {
+                    self.Add(hero.transform.position.y - y);
+                }
+            }
+
+            lastY = y;
+            yield return endOfFrame;
+        }
+
+        // Fuera: frames a más de 0,5 de la altura del caballero propio encima (dónde debería ir)
+        var reference = self.Count > 0 ? self.Average() : 0f;
+        string Describe(List<float> values) => values.Count == 0 ? "sin datos"
+            : $"n={values.Count} min={values.Min():0.00} max={values.Max():0.00} media={values.Average():0.00} " +
+              $"fuera={values.Count(v => Mathf.Abs(v - reference) > 0.5f)}";
+        Log.Info($"{Tag}liftgap {name}: compañero {Describe(partner)} | propio {Describe(self)}");
+    }
+
     private static IEnumerator Track(float seconds, bool self) {
         var players = MultiplayerRunner.Instance.Players;
         var id = players.FirstVisibleId();
