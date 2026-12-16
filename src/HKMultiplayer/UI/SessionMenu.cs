@@ -64,7 +64,8 @@ internal sealed class SessionMenu : GameStyledMenu {
             Page = ReviveGroupPage, Name = "revivir", Title = () => Lang.T("Caer y revivir", "Falling and reviving"),
             Options = new[] {
                 HostSettings.ReviveOption, HostSettings.ReviveSecondsOption, HostSettings.ReviveSoulOption,
-                HostSettings.ReviveMasksOption, HostSettings.ReviveInvulnerableOption, HostSettings.ReviveAtBenchOption
+                HostSettings.ReviveMasksOption, HostSettings.ReviveInvulnerableOption, HostSettings.ReviveAtBenchOption,
+                HostSettings.HealPartnerOption
             }
         },
         new() {

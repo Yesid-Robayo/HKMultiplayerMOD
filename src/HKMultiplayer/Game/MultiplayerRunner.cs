@@ -122,6 +122,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Duelo amistoso entre dos compañeros que lo aceptan.</summary>
     public Features.FriendlyDuel Duel { get; } = new();
 
+    /// <summary>Curar al compañero con Focus (ajuste del host).</summary>
+    public Features.HealPartner HealPartner { get; } = new();
+
     /// <summary>Sala de espera: quién está y quién está listo antes de que el host empiece.</summary>
     public Features.WaitingRoom Room { get; } = new();
 
@@ -284,6 +287,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         // Ganchos de las funciones del coop ya al cargar el mod (después, el juego ya podría haber compilado lo que los
         // llama con el método enganchado copiado dentro)
         Features.Revive.InstallHooks();
+        Features.HealPartner.InstallHooks();
         Features.ShadeSync.InstallHooks();
         Features.BossBar.InstallHooks();
         Features.ArenaCamera.InstallHooks();
@@ -1039,6 +1043,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Skins.Detach(); }, "Skins.Detach");
         Safely(() => { Colors.Detach(); }, "Colors.Detach");
         Safely(() => { Duel.Detach(); }, "Duel.Detach");
+        Safely(() => { HealPartner.Detach(); }, "HealPartner.Detach");
         Safely(() => { Grimmchild.Detach(); }, "Grimmchild.Detach");
         Safely(() => { ShamanQuest.Reset(); }, "ShamanQuest.Reset");
         Safely(() => { Stag.Detach(); }, "Stag.Detach");
@@ -1218,6 +1223,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Skins.Attach(session, Players);
         Colors.Attach(session);
         Duel.Attach(session, Players, Revive);
+        HealPartner.Attach(session, Players, Revive, Vitals);
         PartnerMap.Attach(session, Revive);
         QuickChat.Attach(session, Enemies);
         Chat.Attach(session);

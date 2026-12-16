@@ -11,6 +11,10 @@ release notes.
 
 ## 0.59.0 (not released yet)
 
+- **New: heal a partner with Focus.** A host setting (under *Falling and reviving*): hold Focus right next to a hurt
+  partner and the mask goes to them instead of you. It costs the same soul as healing yourself and looks and sounds
+  the same; your partner sees their mask fill and a notice. Keep holding and you go on healing them until they're full.
+  To heal yourself, step away from them. It's off by default. A player asked for it.
 - **Fixed: your partner no longer floats or sinks in the City of Tears lifts.** On a slow connection, whoever wasn't
   running the lift saw their partner floating in the middle of the cage on the way down, or stuck under the floor on
   the way up. Now they stand on the lift floor the whole ride, on both screens. Reported on Discord and GitHub.

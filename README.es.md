@@ -496,6 +496,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Máscaras al revivir | 1 · 2 · 3 · Todas | 1 |
 | Invulnerable al revivir | 1 · 2 · 3 · 5 s | 2 s |
 | Revivir en el banco del compañero | Sí · No | Sí |
+| Curar al compañero con Focus (mantener Focus pegado a un compañero herido le cura a él con tu alma) | Sí · No | No |
 | Nombres · Vida del compañero · Flechas · Compañeros en el mapa · Avisos · Barra del jefe | Sí · No | Sí |
 | Barras de enemigos | Sí · No | No |
 | Regalar geo · Permitir ir con un compañero | Sí · No | Sí |

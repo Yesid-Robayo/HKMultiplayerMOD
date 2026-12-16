@@ -492,6 +492,7 @@ travel and game.
 | Masks on revive | 1 · 2 · 3 · All | 1 |
 | Invulnerable after revive | 1 · 2 · 3 · 5 s | 2 s |
 | Revive at a partner's bench | Yes · No | Yes |
+| Heal partners with Focus (holding Focus right next to a hurt partner heals them with your soul) | Yes · No | No |
 | Names · Partner health · Arrows to partners · Partners on the map · Notices · Boss bar | Yes · No | Yes |
 | Enemy bars | Yes · No | No |
 | Gift geo · Allow going to a partner | Yes · No | Yes |

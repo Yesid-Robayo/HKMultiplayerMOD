@@ -73,8 +73,8 @@ internal sealed class HostSettings {
     /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
     // 7: la vida de los jefes gana 1,75× entre 1,5× y 2× (las posiciones de la lista cambian; se guardan por valor)
-    // 8: «Compartir objetos» al final; 9: «PvP» al final
-    private const byte FormatVersion = 9;
+    // 8: «Compartir objetos» al final; 9: «PvP» al final; 10: «Curar al compañero» al final
+    private const byte FormatVersion = 10;
 
     private const string FileName = "settings.json";
 
@@ -215,6 +215,13 @@ internal sealed class HostSettings {
     public static readonly HostOption PvpOption = new(28, "pvp", "PvP (daño entre jugadores)", "PvP (players can hurt each other)",
         YesNoValues, YesNo, YesNoEnglish, 1);
 
+    /// <summary>
+    /// Mantener Focus pegado a un compañero herido le cura a él: gasta el alma de curarse y la máscara va al compañero
+    /// (ver <see cref="HealPartner"/>). Lo pidió un jugador. No por defecto: sin él, Focus cura solo a quien lo hace.
+    /// </summary>
+    public static readonly HostOption HealPartnerOption = new(29, "healPartner", "Curar al compañero con Focus",
+        "Heal partners with Focus", YesNoValues, YesNo, YesNoEnglish, 1);
+
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
         BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
@@ -222,7 +229,7 @@ internal sealed class HostSettings {
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
         RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption,
-        PvpOption
+        PvpOption, HealPartnerOption
     };
 
     /// <summary>Posición elegida de cada ajuste.</summary>
@@ -303,6 +310,9 @@ internal sealed class HostSettings {
 
     /// <summary>Si los jugadores pueden herirse entre ellos sin duelo.</summary>
     public bool Pvp => Flag(PvpOption);
+
+    /// <summary>Si mantener Focus junto a un compañero herido le cura a él.</summary>
+    public bool HealPartner => Flag(HealPartnerOption);
 
     /// <summary>Si el mapa (salas visitadas y dibujadas) es del mundo; si no, de cada jugador.</summary>
     public bool SharedMap => Flag(SharedMapOption);

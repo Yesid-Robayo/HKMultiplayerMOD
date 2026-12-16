@@ -11,6 +11,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 
 ## 0.59.0 (sin publicar todavía)
 
+- **Nuevo: curar al compañero con Focus.** Un ajuste del host (en *Caer y revivir*): mantén Focus pegado a un compañero
+  herido y la máscara va a él en vez de a ti. Gasta el mismo alma que curarte y se ve y suena igual; tu compañero ve
+  llenarse su máscara y un aviso. Si sigues manteniéndolo, lo sigues curando hasta que esté lleno. Para curarte tú,
+  apártate de él. Viene desactivado. Lo pidió un jugador.
 - **Arreglado: el compañero ya no flota ni se hunde en los ascensores de la Ciudad de las Lágrimas.** Con una conexión
   lenta, quien no llevaba el ascensor veía a su compañero flotando en mitad de la cabina al bajar o metido bajo el
   suelo al subir. Ahora se le ve de pie en el suelo del ascensor durante todo el recorrido, en las dos pantallas. Lo
