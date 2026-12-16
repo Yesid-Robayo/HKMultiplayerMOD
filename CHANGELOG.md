@@ -29,6 +29,10 @@ release notes.
   skin (CustomKnight ones weigh up to 25 MB) filled the host's upload for minutes and everyone's ping went from 400 ms
   to over a second. Now the skin only uses the spare bandwidth: the ping stays almost the same and the skin takes as
   long as the connection allows. Reported on GitHub.
+- **Fixed: in the Soul Tyrant dream you can now drop into the second phase to revive a partner.** If someone fell and
+  the others were still up top when the boss broke the floor, the second-phase barriers wouldn't let them down, and
+  the fallen player was left below where nobody could revive them. Now whoever is on top drops into the arena, as in
+  the other fights. Reported on Discord.
 
 ## 0.58.0
 

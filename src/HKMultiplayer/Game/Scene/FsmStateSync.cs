@@ -3109,28 +3109,17 @@ internal sealed class FsmStateSync {
     }
 
     /// <summary>
-    /// Dónde queda la arena de una reja: entre las rejas cerradas de la sala si hay varias separadas (izquierda y
-    /// derecha), o si no donde está el jefe más cercano a ella. Null si no se sabe.
+    /// Dónde queda la arena de una reja: entre las rejas cerradas con su misma orientación si las hay a los dos lados
+    /// (izquierda y derecha, o arriba y abajo); si no, donde está el jefe más cercano a ella; y si tampoco, entre todas
+    /// las cerradas de la sala. Null si no se sabe. Antes se miraban primero todas juntas: en el sueño del Tirano de
+    /// Almas, las cuatro de la segunda fase (un techo sobre la arena de abajo) con la de la primera, aún cerrada y más
+    /// alta, daban la arena hacia arriba, y quien se quedaba encima no podía bajar a ayudar ni a revivir.
     /// </summary>
     private Vector3? ArenaCenter(Tracked item, Vector3 gateCenter) {
-        var sum = Vector3.zero;
-        var count = 0;
-        var spread = 0f;
-        foreach (var other in _tracked) {
-            // Solo las de esta batalla: las cerradas desde que se cargó la sala están en otra parte
-            if (other.Gate == null || other.Fsm == null || !other.GateWasOpen ||
-                other.Fsm.ActiveStateName.IndexOf("Close", StringComparison.Ordinal) < 0) {
-                continue;
-            }
-
-            var otherCenter = other.Gate.transform.TransformPoint(other.Gate.offset);
-            spread = Mathf.Max(spread, Vector2.Distance(otherCenter, gateCenter));
-            sum += otherCenter;
-            count++;
-        }
-
-        if (count >= 2 && spread > 4f) {
-            return sum / count;
+        GateExtent(item.Gate, out var width, out var height);
+        var vertical = height >= width;
+        if (ClosedGatesAround(gateCenter, vertical, true) is { } between) {
+            return between;
         }
 
         Vector3? boss = null;
@@ -3147,7 +3136,41 @@ internal sealed class FsmStateSync {
             }
         }
 
-        return boss;
+        return boss ?? ClosedGatesAround(gateCenter, vertical, false);
+    }
+
+    /// <summary>
+    /// El punto medio de las rejas de esta batalla cerradas, si están separadas: con <paramref name="sameOrientation"/>,
+    /// solo las de la orientación de esta y separadas de lado a lado (en x si son verticales, en y si son horizontales);
+    /// sin él, todas, separadas en cualquier dirección. Null si no hay al menos dos así.
+    /// </summary>
+    private Vector3? ClosedGatesAround(Vector3 gateCenter, bool vertical, bool sameOrientation) {
+        var sum = Vector3.zero;
+        var count = 0;
+        var spread = 0f;
+        foreach (var other in _tracked) {
+            // Solo las de esta batalla: las cerradas desde que se cargó la sala están en otra parte
+            if (other.Gate == null || other.Fsm == null || !other.GateWasOpen ||
+                other.Fsm.ActiveStateName.IndexOf("Close", StringComparison.Ordinal) < 0) {
+                continue;
+            }
+
+            if (sameOrientation) {
+                GateExtent(other.Gate, out var width, out var height);
+                if (height >= width != vertical) {
+                    continue;
+                }
+            }
+
+            var otherCenter = other.Gate.transform.TransformPoint(other.Gate.offset);
+            var apart = !sameOrientation ? Vector2.Distance(otherCenter, gateCenter)
+                : vertical ? Mathf.Abs(otherCenter.x - gateCenter.x) : Mathf.Abs(otherCenter.y - gateCenter.y);
+            spread = Mathf.Max(spread, apart);
+            sum += otherCenter;
+            count++;
+        }
+
+        return count >= 2 && spread > 4f ? sum / count : null;
     }
 
     private static int _enemyOnlyLayer = -2;

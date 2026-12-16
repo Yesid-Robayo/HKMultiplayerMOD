@@ -31,6 +31,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   (las de CustomKnight pesan hasta 25 MB) llenaba la subida del host durante minutos y el ping de todos pasaba de 400
   ms a más de un segundo. Ahora la skin va solo con la conexión que sobra: el ping se queda casi igual y la skin tarda
   lo que permita la conexión. Lo reportaron en GitHub.
+- **Arreglado: en el sueño del Tirano de Almas ya se puede bajar a la segunda fase a revivir a un compañero.** Si alguien
+  caía y los demás se quedaban arriba cuando el jefe rompía el suelo, las barreras de la segunda fase no los dejaban
+  bajar, y el caído quedaba abajo sin que nadie pudiera levantarlo. Ahora quien está encima cae dentro de la arena,
+  como en las demás. Lo reportaron en Discord.
 
 ## 0.58.0
 
