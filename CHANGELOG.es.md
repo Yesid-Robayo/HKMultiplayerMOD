@@ -9,6 +9,16 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.60.1 (sin publicar todavía)
+
+*Hasta que se publique, la última disponible es la 0.60.0.*
+
+- **Arreglado: en el sueño del Tirano de Almas, quien se queda fuera puede entrar y quien está dentro ya no puede
+  salir.** La barrera de la entrada tomaba el lado equivocado como el de la arena: el que estaba fuera no podía pasar y
+  el de dentro salía andando, así que el grupo acababa repartido a los dos lados y nadie podía revivir al caído.
+  Ahora la barrera deja pasar hacia dentro, como en el resto de jefes. Reportado en Discord.
+- **Arreglado: la barra de vida de la segunda fase del Tirano de Almas lleva su nombre.** Decía «Maestro de Almas».
+
 ## 0.60.0
 
 - **Arreglado: la Madre Gruz vuelve a hacer daño a todos con tres jugadores o más.** Si pasaba de un jugador a otro

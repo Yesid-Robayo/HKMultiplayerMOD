@@ -425,6 +425,9 @@ internal sealed class FsmStateSync {
         /// <summary>Cuándo volver a buscar el centro de la arena de la reja (ver <see cref="ArenaCenter"/>).</summary>
         public float ArenaRetryAt;
 
+        /// <summary>Cuándo se vio cerrada en este PC (-1 si está abierta): da un margen a que aparezca el jefe (ver <see cref="ArenaCenter"/>).</summary>
+        public float ClosedSeenAt = -1f;
+
         // Se vio abierta (ya iniciada): solo entonces su cierre es de una batalla. Las que empiezan cerradas lo siguen
         public bool GateWasOpen;
 
@@ -2975,7 +2978,12 @@ internal sealed class FsmStateSync {
             item.GateWasOpen |= item.Ready;
             item.InsideSign = 0;
             item.Passing = false;
+            item.ClosedSeenAt = -1f;
             return;
+        }
+
+        if (item.ClosedSeenAt < 0f) {
+            item.ClosedSeenAt = Time.unscaledTime;
         }
 
         // Una reja cerrada desde que se cargó la sala (p. ej. la derecha de Mamá Gruz) no es de una batalla: sólida
@@ -2999,7 +3007,7 @@ internal sealed class FsmStateSync {
                 }
 
                 item.ArenaRetryAt = Time.unscaledTime + 1f;
-                if (ArenaCenter(item, center) is not { } arena || (item.InsideSign = Side(arena, center, vertical)) == 0) {
+                if (ArenaCenter(item, center, out _) is not { } arena || (item.InsideSign = Side(arena, center, vertical)) == 0) {
                     RestoreGate(item);
                     return;
                 }
@@ -3011,8 +3019,18 @@ internal sealed class FsmStateSync {
             // El lado de la arena, como en el PC que la lleva. Antes se tomaba de dónde estaba en este PC el avatar de
             // quien la cerró, y la reja del Coliseo se cierra justo cuando entra: su avatar llegaba aquí con retraso,
             // aún fuera, y la arena quedaba al revés. El jugador de este PC podía salir de la arena y no volver a entrar
-            if (ArenaCenter(item, center) is { } arena && Side(arena, center, vertical) is var arenaSide and not 0) {
+            if (Time.unscaledTime < item.ArenaRetryAt) {
+                return;
+            }
+
+            var found = ArenaCenter(item, center, out var waiting);
+            if (found is { } arena && Side(arena, center, vertical) is var arenaSide and not 0) {
                 item.InsideSign = arenaSide;
+            } else if (waiting) {
+                // El jefe aún no ha aparecido: sólida hasta saber de qué lado queda la arena
+                item.ArenaRetryAt = Time.unscaledTime + 0.5f;
+                RestoreGate(item);
+                return;
             } else {
                 // Sin arena reconocible: el lado de quien la cerró (su controlador o, si aún no se sabe, el dueño de la sala)
                 var closerId = item.Controller != 0 ? item.Controller : _session.OwnerOf(_scene);
@@ -3137,30 +3155,53 @@ internal sealed class FsmStateSync {
     /// las cerradas de la sala. Null si no se sabe. Antes se miraban primero todas juntas: en el sueño del Tirano de
     /// Almas, las cuatro de la segunda fase (un techo sobre la arena de abajo) con la de la primera, aún cerrada y más
     /// alta, daban la arena hacia arriba, y quien se quedaba encima no podía bajar a ayudar ni a revivir.
+    /// Solo cuentan los jefes que se ven: los que esperan ocultos están en cualquier parte. En el mismo sueño, la reja de
+    /// la primera fase se cierra antes de que el Tirano se teletransporte a la sala, y el más cercano era el de la segunda
+    /// fase, oculto abajo a la derecha: la arena quedaba fuera, el de dentro podía salir y el de fuera no podía entrar. Si
+    /// todos los cercanos siguen ocultos, <paramref name="waiting"/> pide esperar a que aparezca uno (como mucho
+    /// <see cref="HiddenBossGrace"/> segundos desde que se cerró; después valen también los ocultos).
     /// </summary>
-    private Vector3? ArenaCenter(Tracked item, Vector3 gateCenter) {
+    private Vector3? ArenaCenter(Tracked item, Vector3 gateCenter, out bool waiting) {
+        waiting = false;
         GateExtent(item.Gate, out var width, out var height);
         var vertical = height >= width;
         if (ClosedGatesAround(gateCenter, vertical, true) is { } between) {
             return between;
         }
 
-        Vector3? boss = null;
-        var best = 40f;
+        Vector3? boss = null, hiddenBoss = null;
+        float best = 40f, hiddenBest = 40f;
         foreach (var health in UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
             if (health == null || health.isDead || health.hp < 150 || !health.gameObject.activeInHierarchy) {
                 continue;
             }
 
             var distance = Vector2.Distance(health.transform.position, gateCenter);
-            if (distance < best) {
+            if (health.GetComponent<Renderer>() is { enabled: false }) {
+                if (distance < hiddenBest) {
+                    hiddenBest = distance;
+                    hiddenBoss = health.transform.position;
+                }
+            } else if (distance < best) {
                 best = distance;
                 boss = health.transform.position;
             }
         }
 
+        if (boss == null && hiddenBoss != null) {
+            if (item.ClosedSeenAt >= 0f && Time.unscaledTime - item.ClosedSeenAt < HiddenBossGrace) {
+                waiting = true;
+                return null;
+            }
+
+            boss = hiddenBoss;
+        }
+
         return boss ?? ClosedGatesAround(gateCenter, vertical, false);
     }
+
+    /// <summary>Cuánto se espera, desde que se cierra una reja, a que aparezca el jefe que da el lado de su arena.</summary>
+    private const float HiddenBossGrace = 5f;
 
     /// <summary>
     /// El punto medio de las rejas de esta batalla cerradas, si están separadas: con <paramref name="sameOrientation"/>,

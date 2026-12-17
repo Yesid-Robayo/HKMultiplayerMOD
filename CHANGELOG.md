@@ -9,6 +9,16 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.60.1 (not released yet)
+
+*Until it is published, the latest available version is 0.60.0.*
+
+- **Fixed: in the Soul Tyrant dream, whoever is left outside can get in and whoever is inside can no longer walk
+  out.** The entrance barrier took the wrong side as the arena: the player outside couldn't pass and the one inside
+  walked out, so the group ended up split on both sides and nobody could revive the fallen player. Now the barrier
+  lets players in, as with every other boss. Reported on Discord.
+- **Fixed: the health bar of the Soul Tyrant's second phase shows its name.** It said "Soul Master".
+
 ## 0.60.0
 
 - **Fixed: the Gruz Mother hurts everyone again with three or more players.** When she passed from one player to

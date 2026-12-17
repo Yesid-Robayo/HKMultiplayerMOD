@@ -342,6 +342,21 @@ internal sealed class BossBar {
         // mayúsculas unidas con "_", de la más larga a la más corta
         var words = Regex.Replace(health.gameObject.name, @"\(Clone\)|\(\d+\)|\d+", " ").ToUpperInvariant()
             .Split(new[] { ' ', '_', '-' }, System.StringSplitOptions.RemoveEmptyEntries);
+        // Los de un sueño llevan el título con "_DREAM" al final ("Dream Mage Lord Phase2" → "MAGE_LORD_DREAM"): la segunda
+        // fase del Tirano de Almas no tiene título en su lógica y su barra se llamaba como el Maestro de Almas
+        if (words.Length > 1 && words[0] == "DREAM") {
+            for (var length = words.Length - 1; length > 0; length--) {
+                for (var start = 1; start + length <= words.Length; start++) {
+                    var key = string.Join("_", words, start, length) + "_DREAM";
+                    var found = TitleFor(key);
+                    if (found != null) {
+                        source = $"título {key} (nombre del objeto, sueño)";
+                        return found;
+                    }
+                }
+            }
+        }
+
         for (var length = words.Length; length > 0; length--) {
             for (var start = 0; start + length <= words.Length; start++) {
                 var key = string.Join("_", words, start, length);
