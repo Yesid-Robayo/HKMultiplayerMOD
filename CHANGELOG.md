@@ -24,6 +24,8 @@ release notes.
 - **Fixed: Galien and the other dream warriors no longer fly out of the arena when they pass from one player to
   another.** In the Pantheons, whoever took him over could see him leave the screen while the other could not find
   him. Reported on Discord.
+- **Fixed: Galien's scythe in the Pantheons is the same for everyone.** Each player saw a different scythe that chased
+  only them, and one of them might never see it. It already worked in his room in Deepnest.
 
 ## 0.60.0
 

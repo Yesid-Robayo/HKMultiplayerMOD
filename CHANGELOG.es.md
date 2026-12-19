@@ -23,6 +23,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   ni podía pegarle. Ahora sigue atacando y se queda en la arena en todas las pantallas. Reportado en Discord.
 - **Arreglado: Galien y los demás guerreros soñadores ya no salen volando de la arena al pasar de un jugador a otro.**
   En el Panteón, el que lo tomaba podía verlo irse fuera de la pantalla y el otro, no encontrarlo. Reportado en Discord.
+- **Arreglado: la guadaña de Galien en los Panteones es la misma para todos.** Cada jugador veía una guadaña distinta,
+  que lo perseguía solo a él, y uno podía no verla nunca. Ya pasaba bien en su sala del Nido Profundo.
 
 ## 0.60.0
 

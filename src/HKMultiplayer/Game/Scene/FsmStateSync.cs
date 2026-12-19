@@ -202,7 +202,11 @@ internal sealed class FsmStateSync {
         // Cloth, que ayuda contra el Señor Traidor (`Fungus3_23_boss`): entra cuando el maniquí de mantis la llama y
         // persigue y golpea al jefe con su propia lógica. El aviso lo manda el maniquí, que solo tiene lógica en el PC que
         // lo mueve: en los demás se quedaba quieta en la entrada todo el combate
-        ("Cloth Fighter", "Control")
+        ("Cloth Fighter", "Control"),
+        // La guadaña de Galien (ver EnemyWeapons). En su sala la seguía la arena porque el fantasma del guerrero manda
+        // READY a todos al empezar (ver AddBattleListeners); en el Panteón (`GG_Ghost_Galien`) no hay fantasma, nadie la
+        // seguía y su `Attack` corría en cada PC tras su propio caballero: cada jugador veía una guadaña distinta
+        ("Galien Hammer", "Control")
     };
 
     /// <summary>
