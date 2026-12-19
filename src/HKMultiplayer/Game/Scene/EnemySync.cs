@@ -3677,7 +3677,8 @@ internal sealed class EnemySync {
         var margin = zone != null && currentInZone && nearestInZone ? ZoneSwitchMargin : SwitchMargin;
         if (nearest != current && (currentDown || currentOutside || nearestInZone && !currentInZone ||
                                    currentDistance - nearestDistance > margin)) {
-            if (currentOutside) {
+            // Una vez por intento: mientras espera a que repose se repetía cada medio segundo
+            if (currentOutside && enemy.SwitchWantedSince <= 0f) {
                 Log.Info($"{enemy.Root.name}: quien lo mueve lleva {HiddenSwitchSeconds:0} s tapado por el terreno, pasa a {nearest}");
             }
 
@@ -4838,6 +4839,7 @@ internal sealed class EnemySync {
         }
 
         PrepareUnstarted(enemy);
+        LaunchPendingOnTakeOver(enemy);
         // El cuerpo como lo tenía el PC que lo movía, antes de seguir su lógica: si al seguir encadena otro estado en este
         // mismo frame, lo que ese estado pone al entrar manda. El Vaso Puro retomado en `Idle` pasaba al momento a
         // `Tele Out`, que lo deja cinemático y sin cajas, y después se le ponía el cuerpo dinámico del traspaso: caía a
@@ -5888,8 +5890,10 @@ internal sealed class EnemySync {
                     if (piece != null && piece != enemy.Root && piece.transform.IsChildOf(enemy.Transform)) {
                         // Solo las que ya están encendidas: una apagada se suelta cuando se encienda, desde donde esté el
                         // enemigo entonces. Soltada ya, se quedaba donde estaba el enemigo al pasar a otro PC: Hornet herida
-                        // salía al final del combate desde ese sitio viejo y no se veía caer (issue #25)
-                        if (piece.activeInHierarchy) {
+                        // salía al final del combate desde ese sitio viejo y no se veía caer (issue #25). Cuenta la pieza,
+                        // no el enemigo: con el enemigo aún apagado (Markoth antes de aparecer en el Panteón), `Target`,
+                        // que siempre está encendido, esperaba un efecto que no llega nunca y seguía colgando de él
+                        if (piece.activeSelf) {
                             piece.transform.SetParent(null, true);
                         } else if (!(enemy.PendingLaunch ??= new List<GameObject>()).Contains(piece)) {
                             enemy.PendingLaunch.Add(piece);
@@ -5919,6 +5923,35 @@ internal sealed class EnemySync {
                 Log.Info($"{fsm.gameObject.name}/{fsm.FsmName}: sin arrancar en este PC, se buscan sus {found} piezas de " +
                          string.Join(" → ", chain.ConvertAll(state => state.Name)));
             }
+        }
+    }
+
+    /// <summary>
+    /// Al tomarlo, lo que su lógica suelta al empezar y quedó esperando (ver <see cref="PrepareUnstarted"/>) se suelta ya si
+    /// se encendió sin que este PC viera el efecto que lo enciende. Red de seguridad: si una pieza así seguía colgando,
+    /// el jefe la arrastraba consigo (`Target` de Markoth: lo perseguía, salía volando de la arena hasta y −11 y
+    /// desaparecía, reporte del 18/12). Lo que sigue apagado (Hornet herida, issue #25) espera a su efecto, como antes.
+    /// </summary>
+    private static void LaunchPendingOnTakeOver(Enemy enemy) {
+        var pending = enemy.PendingLaunch;
+        if (pending == null || enemy.Transform == null) {
+            return;
+        }
+
+        for (var i = pending.Count - 1; i >= 0; i--) {
+            var piece = pending[i];
+            if (piece == null || !piece.transform.IsChildOf(enemy.Transform)) {
+                pending.RemoveAt(i);
+                continue;
+            }
+
+            if (!piece.activeInHierarchy) {
+                continue;
+            }
+
+            piece.transform.SetParent(null, true);
+            pending.RemoveAt(i);
+            Log.Info($"{enemy.Root.name}: al tomarlo se suelta {piece.name}, que su lógica suelta al empezar");
         }
     }
 
@@ -7185,16 +7218,31 @@ internal sealed class EnemySync {
         // de otro PC ya los manda ese PC con su original
         var sender = send.Fsm;
         var eventName = send.sendEvent?.Value;
-        if (sender == null || string.IsNullOrEmpty(eventName) || _enemyFsms.ContainsKey(sender) ||
-            FsmStateSync.IsSharedController(sender) || FsmStateSync.IsRemoteCopy(sender.GameObject)) {
+        if (sender == null || string.IsNullOrEmpty(eventName) || FsmStateSync.IsSharedController(sender) ||
+            FsmStateSync.IsRemoteCopy(sender.GameObject)) {
             return;
+        }
+
+        // Los de un enemigo que mueve este PC, a otro que mueve otro PC: allí la lógica del primero está parada y no se lo
+        // manda. Markoth (lo movía un PC) mandaba su ATTACK CW al escudo (lo movía el que lo creó) y esperaba su SHIELD
+        // END: ninguno llegaba y Markoth se quedaba quieto en el aire, a mitad de su ataque, para siempre (reporte del
+        // 18/12). Los dirigidos a un objeto van siempre (la copia del escudo no cuelga de Markoth); los que van a todos,
+        // solo a su pieza (lo que cuelga de él o de lo que cuelga él): entre enemigos sueltos ya pasan en el PC que los
+        // mueve
+        Enemy senderEnemy = null;
+        if (_enemyFsms.TryGetValue(sender, out var senderEntry)) {
+            senderEnemy = senderEntry.Enemy;
+            if (senderEnemy.Puppet || senderEnemy.Root == null) {
+                return;
+            }
         }
 
         // Ni los de una pieza de un enemigo que mueve otro PC: allí su pieza hace lo mismo con su lógica de verdad. La
         // aguja de Hornet sigue aquí su recorrido sin velocidad (la de verdad la lanza el PC que la mueve), acababa medio
         // segundo después de salir y su NEEDLE RETURN le llegaba al PC de Hornet mientras la suya aún volaba: Hornet la
-        // recogía antes de tiempo y la aguja desaparecía en el aire sin volver (issue #7)
-        if (IsPuppetPart(sender.GameObject)) {
+        // recogía antes de tiempo y la aguja desaparecía en el aire sin volver (issue #7). Un enemigo que este PC mueve no:
+        // el escudo de Markoth cuelga de Markoth aunque Markoth sea aquí marioneta
+        if (senderEnemy == null && IsPuppetPart(sender.GameObject)) {
             return;
         }
 
@@ -7212,7 +7260,7 @@ internal sealed class EnemySync {
         }
 
         foreach (var enemy in _enemies) {
-            if (!enemy.Puppet || enemy.Fsms == null || enemy.Health != null && enemy.Health.isDead) {
+            if (!enemy.Puppet || enemy.Fsms == null || enemy.Health != null && enemy.Health.isDead || enemy == senderEnemy) {
                 continue;
             }
 
@@ -7223,12 +7271,45 @@ internal sealed class EnemySync {
                     continue;
                 }
 
-                if (fsm != null && !fsm.enabled && HandlesAnywhere(fsm.Fsm, eventName)) {
+                if (fsm != null && !fsm.enabled && HandlesAnywhere(fsm.Fsm, eventName) &&
+                    (senderEnemy == null || targetObject != null || IsPieceOf(enemy, senderEnemy))) {
                     Log.Info($"{enemy.Root.name}/{fsm.FsmName}: {eventName} de {sender.GameObjectName}, al PC que lo mueve");
                     ForwardEvent(enemy, (byte) i, eventName);
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Si uno de los dos enemigos es pieza del otro: cuelga de él o una de sus FSM lo guarda en una variable. El escudo de
+    /// Markoth va suelto en la sala; Markoth lo guarda en `Shield 1` y el escudo a Markoth en `Parent`.
+    /// </summary>
+    private static bool IsPieceOf(Enemy target, Enemy sender) {
+        if (target == sender || target.Root == null || sender.Root == null) {
+            return false;
+        }
+
+        var targetRoot = target.Root.transform;
+        var senderRoot = sender.Root.transform;
+        return targetRoot.IsChildOf(senderRoot) || senderRoot.IsChildOf(targetRoot) || Remembers(sender, target.Root) ||
+               Remembers(target, sender.Root);
+    }
+
+    /// <summary>Si alguna FSM del enemigo guarda ese objeto en una variable.</summary>
+    private static bool Remembers(Enemy enemy, GameObject other) {
+        foreach (var fsm in enemy.Fsms ?? Array.Empty<PlayMakerFSM>()) {
+            if (fsm == null) {
+                continue;
+            }
+
+            foreach (var variable in fsm.FsmVariables.GameObjectVariables) {
+                if (variable.Value == other) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Si el objeto es (o cuelga de) una pieza de un enemigo que mueve otro PC.</summary>

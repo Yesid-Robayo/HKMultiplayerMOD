@@ -18,6 +18,12 @@ release notes.
   walked out, so the group ended up split on both sides and nobody could revive the fallen player. Now the barrier
   lets players in, as with every other boss. Reported on Discord.
 - **Fixed: the health bar of the Soul Tyrant's second phase shows its name.** It said "Soul Master".
+- **Fixed: Markoth no longer freezes in mid-air or vanishes during the fight.** When he passed from one player to
+  another, he could get stuck in his shield attack for good, or fly off out of the arena where nobody could see or hit
+  him. Now he keeps attacking and stays in the arena on every screen. Reported on Discord.
+- **Fixed: Galien and the other dream warriors no longer fly out of the arena when they pass from one player to
+  another.** In the Pantheons, whoever took him over could see him leave the screen while the other could not find
+  him. Reported on Discord.
 
 ## 0.60.0
 

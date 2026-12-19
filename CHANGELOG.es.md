@@ -18,6 +18,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   el de dentro salía andando, así que el grupo acababa repartido a los dos lados y nadie podía revivir al caído.
   Ahora la barrera deja pasar hacia dentro, como en el resto de jefes. Reportado en Discord.
 - **Arreglado: la barra de vida de la segunda fase del Tirano de Almas lleva su nombre.** Decía «Maestro de Almas».
+- **Arreglado: Markoth ya no se queda quieto en el aire ni desaparece en mitad del combate.** Al pasar de un jugador a
+  otro podía quedarse para siempre a mitad de su ataque con el escudo, o salir volando de la arena, donde nadie lo veía
+  ni podía pegarle. Ahora sigue atacando y se queda en la arena en todas las pantallas. Reportado en Discord.
+- **Arreglado: Galien y los demás guerreros soñadores ya no salen volando de la arena al pasar de un jugador a otro.**
+  En el Panteón, el que lo tomaba podía verlo irse fuera de la pantalla y el otro, no encontrarlo. Reportado en Discord.
 
 ## 0.60.0
 
