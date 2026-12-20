@@ -510,11 +510,20 @@ internal sealed class SharedItems {
         }
     }
 
+    /// <summary>
+    /// El nivel más alto que tiene el juego para cada dato de <see cref="LevelNames"/>. Con más, su interfaz se queda a
+    /// medias: con 5 mejoras del aguijón el inventario no enciende el cursor (ver <c>NailsmithDeparture</c>).
+    /// </summary>
+    private static readonly Dictionary<string, int> LevelCaps = new() {
+        ["fireballLevel"] = 2, ["quakeLevel"] = 2, ["screamLevel"] = 2, ["nailSmithUpgrades"] = 4, ["nailDamage"] = 21,
+        ["royalCharmState"] = 4
+    };
+
     /// <summary>Lo que llega de otro PC puede venir manipulado: solo valores posibles.</summary>
     private static bool Valid(Entry entry, int value) => entry.Kind switch {
         Kind.Flag => value == 1,
         Kind.Counter => value is > 0 and <= MaxCounterGain,
-        Kind.Level => value is > 0 and <= 100,
+        Kind.Level => value > 0 && value <= (LevelCaps.TryGetValue(entry.Name, out var cap) ? cap : 100),
         _ => value is > 0 and <= 8
     };
 

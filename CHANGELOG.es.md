@@ -30,6 +30,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   Forjador seguía en su cabaña y, al hablarle, se abría un cuadro de diálogo vacío que no se cerraba. Ahora se va de su
   cabaña, como tras su última mejora. Los personajes que ya estaban así se arreglan al cargar el mundo. Reportado en
   Discord.
+- **Arreglado: tras comprar el Aguijón Puro, el cursor del inventario vuelve a funcionar.** Si la mejora de un
+  compañero llegaba mientras comprabas la tuya, el aguijón se quedaba con una mejora de más. La charla del Forjador se
+  colgaba, y el inventario salía sin cursor ni descripciones y dibujaba el aguijón viejo. Ahora el aguijón se queda en
+  el Aguijón Puro, y los personajes que ya tenían la mejora de más se arreglan al cargar el mundo. Reportado en
+  Discord.
 
 ## 0.60.0
 

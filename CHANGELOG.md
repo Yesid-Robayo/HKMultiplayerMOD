@@ -30,6 +30,10 @@ release notes.
   character got the fourth nail upgrade with "Match the host's level" or "Shared items", the Nailsmith stayed in his hut
   and talking to him opened an empty dialogue box that never closed. Now he leaves his hut, as after his last upgrade.
   Characters already in that state are fixed when they load the world. Reported on Discord.
+- **Fixed: after buying the Pure Nail, the inventory cursor works again.** If a partner's nail upgrade arrived while
+  you were buying yours, the nail ended up with one upgrade too many. The Nailsmith's dialogue froze, and the inventory
+  showed no cursor or descriptions and drew the old nail. The nail now stops at the Pure Nail, and characters that
+  already had the extra upgrade are fixed when they load the world. Reported on Discord.
 
 ## 0.60.0
 
