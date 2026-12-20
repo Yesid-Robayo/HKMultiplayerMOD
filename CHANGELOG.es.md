@@ -9,9 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.60.1 (sin publicar todavía)
-
-*Hasta que se publique, la última disponible es la 0.60.0.*
+## 0.60.1
 
 - **Arreglado: en el sueño del Tirano de Almas, quien se queda fuera puede entrar y quien está dentro ya no puede
   salir.** La barrera de la entrada tomaba el lado equivocado como el de la arena: el que estaba fuera no podía pasar y

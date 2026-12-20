@@ -9,9 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.60.1 (not released yet)
-
-*Until it is published, the latest available version is 0.60.0.*
+## 0.60.1
 
 - **Fixed: in the Soul Tyrant dream, whoever is left outside can get in and whoever is inside can no longer walk
   out.** The entrance barrier took the wrong side as the arena: the player outside couldn't pass and the one inside
