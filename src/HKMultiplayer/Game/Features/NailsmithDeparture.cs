@@ -22,7 +22,10 @@ internal sealed class NailsmithDeparture {
     private const string LeftField = "nailsmithCliff";
     private const int FinalUpgrade = 4;
 
-    /// <summary>La sala del Forjador: dentro no se toca, la cuarta charla lo pone ella (y su FSM ya decidió al cargar).</summary>
+    /// <summary>
+    /// La sala del Forjador: dentro no se pone <c>nailsmithCliff</c> (la cuarta charla lo pone ella, y su FSM ya decidió al
+    /// cargar); ahí se mira su charla (<see cref="FinishStuckOffer"/>).
+    /// </summary>
     private const string SmithRoom = "Room_nailsmith";
 
     private static bool _hooked;
@@ -47,17 +50,31 @@ internal sealed class NailsmithDeparture {
         return FinalUpgrade;
     }
 
-    /// <summary>Cada frame (mira cada segundo, sin crear memoria).</summary>
+    /// <summary>La charla del Forjador en la sala cargada (null fuera de su sala o si ya se fue).</summary>
+    private PlayMakerFSM _conversation;
+
+    private string _conversationScene = string.Empty;
+
+    /// <summary>Cada frame (mira cada segundo, o cada cuarto de segundo en la sala del Forjador, sin crear memoria).</summary>
     public void Update(string scene) {
         if (Time.unscaledTime < _nextCheck) {
             return;
         }
 
-        _nextCheck = Time.unscaledTime + 1f;
         var pd = PlayerData.instance;
-        if (pd == null || scene.Length == 0 || scene == SmithRoom || World.CoopSaves.ActiveWorld == null) {
+        var inRoom = scene == SmithRoom;
+        _nextCheck = Time.unscaledTime + (inRoom ? 0.25f : 1f);
+        if (pd == null || scene.Length == 0 || World.CoopSaves.ActiveWorld == null) {
             return;
         }
+
+        if (inRoom) {
+            FinishStuckOffer(pd, scene);
+            return;
+        }
+
+        _conversationScene = string.Empty;
+        _conversation = null;
 
         // Un personaje que ya llegó a 5 (antes de este arreglo): su inventario vuelve a tener cursor
         var upgrades = pd.GetInt(UpgradesField);
@@ -71,5 +88,33 @@ internal sealed class NailsmithDeparture {
             pd.SetBool(LeftField, true);
             Log.Info("Forjador: este personaje tiene las 4 mejoras sin su última charla; se va de su sala como tras ella");
         }
+    }
+
+    /// <summary>
+    /// Dentro de la cabaña: si las 4 mejoras llegaron con el jugador ya dentro (o el Forjador seguía ahí por otra causa),
+    /// al hablarle su charla llega a «Offer Type», que no sabe seguir con 4. Se pasa a «Complete Convo», que con 4 da su
+    /// despedida de la cuarta mejora, funde a negro, pone <c>nailsmithCliff</c> y lo saca de la sala, como en el juego.
+    /// </summary>
+    private void FinishStuckOffer(PlayerData pd, string scene) {
+        if (_conversationScene != scene) {
+            _conversationScene = scene;
+            _conversation = null;
+            var smith = GameObject.Find("Nailsmith");
+            if (smith != null) {
+                foreach (var fsm in smith.GetComponents<PlayMakerFSM>()) {
+                    if (fsm.FsmName == "Conversation Control") {
+                        _conversation = fsm;
+                    }
+                }
+            }
+        }
+
+        if (_conversation == null || _conversation.ActiveStateName != "Offer Type" ||
+            pd.GetInt(UpgradesField) < FinalUpgrade) {
+            return;
+        }
+
+        _conversation.SetState("Complete Convo");
+        Log.Info("Forjador: la charla llegó a su oferta con las 4 mejoras ya hechas; sigue con su despedida");
     }
 }

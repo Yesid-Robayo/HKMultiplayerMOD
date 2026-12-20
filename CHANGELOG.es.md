@@ -28,7 +28,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: hablar con el Forjador de aguijones tras recibir el Aguijón Puro del host ya no deja al caballero
   quieto.** Si un personaje conseguía la cuarta mejora con «Ponerse al nivel del host» o «Compartir objetos», el
   Forjador seguía en su cabaña y, al hablarle, se abría un cuadro de diálogo vacío que no se cerraba. Ahora se va de su
-  cabaña, como tras su última mejora. Los personajes que ya estaban así se arreglan al cargar el mundo. Reportado en
+  cabaña, como tras su última mejora; si ya estás dentro, al hablarle se despide y se va. Los personajes que ya estaban así se arreglan al cargar el mundo. Reportado en
   Discord.
 - **Arreglado: tras comprar el Aguijón Puro, el cursor del inventario vuelve a funcionar.** Si la mejora de un
   compañero llegaba mientras comprabas la tuya, el aguijón se quedaba con una mejora de más. La charla del Forjador se
