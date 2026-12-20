@@ -25,6 +25,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   En el Panteón, el que lo tomaba podía verlo irse fuera de la pantalla y el otro, no encontrarlo. Reportado en Discord.
 - **Arreglado: la guadaña de Galien en los Panteones es la misma para todos.** Cada jugador veía una guadaña distinta,
   que lo perseguía solo a él, y uno podía no verla nunca. Ya pasaba bien en su sala del Nido Profundo.
+- **Arreglado: hablar con el Forjador de aguijones tras recibir el Aguijón Puro del host ya no deja al caballero
+  quieto.** Si un personaje conseguía la cuarta mejora con «Ponerse al nivel del host» o «Compartir objetos», el
+  Forjador seguía en su cabaña y, al hablarle, se abría un cuadro de diálogo vacío que no se cerraba. Ahora se va de su
+  cabaña, como tras su última mejora. Los personajes que ya estaban así se arreglan al cargar el mundo. Reportado en
+  Discord.
 
 ## 0.60.0
 

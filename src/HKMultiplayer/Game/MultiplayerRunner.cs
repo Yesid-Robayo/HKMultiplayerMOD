@@ -95,6 +95,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Repara la misión de la chamana de Espíritu Vengativo en personajes de antes de la 0.52.2.</summary>
     public Features.ShamanQuestRepair ShamanQuest { get; } = new();
 
+    /// <summary>Saca al Forjador de su sala a quien tiene las 4 mejoras sin su última charla.</summary>
+    public Features.NailsmithDeparture Nailsmith { get; } = new();
+
     /// <summary>Viajar juntos en ciervo desde la misma estación.</summary>
     public Features.StagTogether Stag { get; } = new();
 
@@ -531,6 +534,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             MenderBug.Update(scene);
             Grimmchild.Update(scene);
             ShamanQuest.Update(scene);
+            Nailsmith.Update(scene);
             Stag.Update(scene);
             DreamGateTravel.Update(scene);
             Colosseum.Update(scene);

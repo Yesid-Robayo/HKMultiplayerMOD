@@ -26,6 +26,10 @@ release notes.
   him. Reported on Discord.
 - **Fixed: Galien's scythe in the Pantheons is the same for everyone.** Each player saw a different scythe that chased
   only them, and one of them might never see it. It already worked in his room in Deepnest.
+- **Fixed: talking to the Nailsmith after getting the Pure Nail from the host no longer freezes the Knight.** If a
+  character got the fourth nail upgrade with "Match the host's level" or "Shared items", the Nailsmith stayed in his hut
+  and talking to him opened an empty dialogue box that never closed. Now he leaves his hut, as after his last upgrade.
+  Characters already in that state are fixed when they load the world. Reported on Discord.
 
 ## 0.60.0
 
