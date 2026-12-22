@@ -547,6 +547,11 @@ internal sealed class EnemySync {
         /// </summary>
         public List<PartnerZone> PartnerZones;
 
+        /// <summary>Faltaba saber a quién avisa alguna de esas zonas la última vez que se buscaron.</summary>
+        public bool PartnerZonesPending;
+
+        public int PartnerZoneTries;
+
         public float PartnerZoneCheckAt;
         public bool PartnerZoneLogged;
 
@@ -5205,7 +5210,9 @@ internal sealed class EnemySync {
 
             var waitsEnter = Array.Exists(fsm.Fsm.ActiveState.Actions, action =>
                 action is HutongGames.PlayMaker.Actions.Trigger2dEvent { Enabled: true } trigger &&
-                trigger.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D);
+                trigger.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D ||
+                action is HutongGames.PlayMaker.Actions.SendTrigger2DEventByName { Enabled: true } send &&
+                send.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D);
             if (!waitsEnter || !zone.IsTouching(heroCollider)) {
                 continue;
             }
@@ -5216,6 +5223,9 @@ internal sealed class EnemySync {
                      "se le vuelve a avisar");
         }
     }
+
+    /// <summary>Veces que se buscan (una por segundo) las zonas de un enemigo cuya lógica aún no ha arrancado.</summary>
+    private const int MaxPartnerZoneTries = 10;
 
     /// <summary>Una zona que avisa a una lógica del enemigo con un evento cuando entra un caballero.</summary>
     private sealed class PartnerZone {
@@ -5239,7 +5249,17 @@ internal sealed class EnemySync {
         }
 
         enemy.PartnerZoneCheckAt = now + 1f;
-        enemy.PartnerZones ??= FindPartnerZones(enemy);
+        // Con el enemigo aún apagado (el de una oleada que no ha llegado), sus zonas no saben a quién avisan: buscadas
+        // entonces quedaban vacías para siempre, y los Mage Blob de la oleada 23 de Oro no salían nunca
+        if (!enemy.Root.activeInHierarchy) {
+            return;
+        }
+
+        if (enemy.PartnerZones == null || enemy.PartnerZonesPending && enemy.PartnerZoneTries < MaxPartnerZoneTries) {
+            enemy.PartnerZoneTries++;
+            enemy.PartnerZones = FindPartnerZones(enemy, out enemy.PartnerZonesPending);
+        }
+
         foreach (var zone in enemy.PartnerZones) {
             if (zone.Collider == null || !zone.Collider.enabled || !zone.Collider.gameObject.activeInHierarchy ||
                 zone.Target == null || !zone.Target.enabled || zone.Target.Fsm.ActiveState is not { } state ||
@@ -5296,7 +5316,9 @@ internal sealed class EnemySync {
     /// con caja que, al entrar algo, envían un evento a otro objeto del enemigo (el «Battle Range» de la Madre Gruz,
     /// <c>SendTrigger2DEventByName</c>).
     /// </summary>
-    private List<PartnerZone> FindPartnerZones(Enemy enemy) {
+    /// <param name="pending">Alguna zona aún no sabe a quién avisa (su lógica no ha arrancado): hay que volver a buscar.</param>
+    private List<PartnerZone> FindPartnerZones(Enemy enemy, out bool pending) {
+        pending = false;
         var zones = new List<PartnerZone>();
         enemy.WakeRegions ??= FindWakeRegions(enemy);
         foreach (var region in enemy.WakeRegions) {
@@ -5329,6 +5351,7 @@ internal sealed class EnemySync {
                         ? fsm.gameObject
                         : send.eventTarget.gameObject.GameObject.Value;
                     if (target == null) {
+                        pending = true;
                         continue;
                     }
 
