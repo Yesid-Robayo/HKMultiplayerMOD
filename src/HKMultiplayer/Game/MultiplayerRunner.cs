@@ -196,6 +196,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Duración de un frame a partir de la que se registra que el juego estuvo parado.</summary>
     private const float LongFrameSeconds = 1.5f;
 
+    /// <summary>Desde cuánto (ms) se apunta qué mensaje de la red tardó, por si el frame acaba siendo un tirón.</summary>
+    private const double SlowMessageMs = 5.0;
+
     /// <summary>Partida a la que se unió el invitado por última vez (a la que se reconecta).</summary>
     /// <summary>
     /// Apunta la partida por IP en la que acaba de entrar este invitado en «Partidas recientes» (la primera de la lista;
@@ -480,6 +483,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         FrameCost.Lap(FrameCost.Part.LocalState);
         try {
             session.Update();
+            if (session.SlowestMessageMs > SlowMessageMs) {
+                FrameCost.NoteSlowMessage(session.DescribeSlowestMessage());
+            }
         } catch (Exception e) {
             ReportFailure("la red", e);
         }
@@ -585,7 +591,10 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
     }
 
-    private void OnApplicationQuit() => Leave();
+    private void OnApplicationQuit() {
+        Leave();
+        Safely(WorldStore.FlushWrites, "WorldStore.FlushWrites");
+    }
 
     /// <summary>Sala del viaje en ciervo (no es de juego: mientras se viaja la sala local queda vacía).</summary>
     private const string StagTravelScene = "Cinematic_Stag_travel";
@@ -749,8 +758,13 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
 
         roomCode = RoomCode.Normalize(RoomCode.Generate());
-        world.RoomCode = roomCode;
         try {
+            // Con la ficha de ahora: una copia de este mundo pudo guardarse después de mostrarlo en el menú
+            if (!WorldStore.Settle(world)) {
+                return roomCode;
+            }
+
+            world.RoomCode = roomCode;
             WorldStore.UpdateInfo(world);
             Log.Info($"Mundo {world.Name}: código nuevo, el mismo a partir de ahora");
         } catch (Exception e) {

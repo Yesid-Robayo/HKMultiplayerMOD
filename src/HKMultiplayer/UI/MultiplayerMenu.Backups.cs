@@ -134,6 +134,8 @@ internal sealed partial class MultiplayerMenu {
         return label + backup.Kind switch {
             BackupKind.Rescue => Lang.T("  ·  rescate", "  ·  rescue"),
             BackupKind.BeforeRestore => Lang.T("  ·  antes de restaurar", "  ·  before restoring"),
+            BackupKind.BeforeTakeover => Lang.T("  ·  antes de tomar el mundo", "  ·  before taking over"),
+            BackupKind.BeforeCopy => Lang.T("  ·  antes de recibir una copia", "  ·  before receiving a copy"),
             _ => string.Empty
         };
     }
@@ -253,9 +255,9 @@ internal sealed partial class MultiplayerMenu {
             return;
         }
 
-        var restored = _restoreCharacter == null
+        var restored = WorldStore.Settle(_backupWorld) && (_restoreCharacter == null
             ? WorldStore.RestoreWorld(_backupWorld, _openBackup.Name)
-            : WorldStore.RestoreCharacter(_backupWorld, _openBackup.Name, _restoreCharacter.Key);
+            : WorldStore.RestoreCharacter(_backupWorld, _openBackup.Name, _restoreCharacter.Key));
         _hostStatus.text = restored
             ? Lang.T("Copia restaurada. Lo de antes quedó en una copia «antes de restaurar».",
                 "Backup restored. The previous state was kept in a \"before restoring\" backup.")

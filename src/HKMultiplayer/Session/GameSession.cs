@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using HKMultiplayer.Net;
 using HKMultiplayer.Net.Transport;
@@ -237,8 +238,44 @@ public sealed class GameSession : INetListener, IDisposable {
         return true;
     }
 
+    /// <summary>Los mensajes grandes se cuentan aparte de los normales, con su tipo a partir de aquí.</summary>
+    private const int LargeCode = 256;
+
+    private long _slowestTicks;
+    private int _slowestCode;
+
+    /// <summary>Lo que tardó el mensaje más lento de la última llamada a <see cref="Update"/>, en ms.</summary>
+    public double SlowestMessageMs => _slowestTicks * 1000.0 / Stopwatch.Frequency;
+
+    /// <summary>Qué mensaje fue el más lento, para el registro (crea texto: solo cuando hay algo que contar).</summary>
+    public string DescribeSlowestMessage() =>
+        $"{(_slowestCode >= LargeCode ? $"grande {_slowestCode - LargeCode}" : ((MessageType) _slowestCode).ToString())} {SlowestMessageMs:0.0}";
+
+    private void Handle(byte type, SessionPlayer from, PacketReader reader) {
+        var handler = _handlers[type];
+        if (handler == null) {
+            return;
+        }
+
+        var start = Stopwatch.GetTimestamp();
+        try {
+            handler(from, reader);
+        } finally {
+            NoteCost(type, start);
+        }
+    }
+
+    private void NoteCost(int code, long start) {
+        var ticks = Stopwatch.GetTimestamp() - start;
+        if (ticks > _slowestTicks) {
+            _slowestTicks = ticks;
+            _slowestCode = code;
+        }
+    }
+
     /// <summary>Procesa la red. Llamar una vez por frame.</summary>
     public void Update() {
+        _slowestTicks = 0;
         if (_server != null) {
             _server.Update();
             BroadcastPings();
@@ -365,7 +402,7 @@ public sealed class GameSession : INetListener, IDisposable {
                 Buffer.BlockCopy(_localScratch, 0, copy, 0, length);
                 var reader = ReaderAt(depth);
                 reader.Reset(copy, 0, length);
-                _handlers[_localType]?.Invoke(local, reader);
+                Handle(_localType, local, reader);
             } finally {
                 _depth--;
             }
@@ -488,7 +525,7 @@ public sealed class GameSession : INetListener, IDisposable {
                     var reader = ReaderAt(depth);
                     reader.Reset(buffer, offset, offset + length);
                     try {
-                        _handlers[type]?.Invoke(from, reader);
+                        Handle(type, from, reader);
                     } catch (Exception e) when (e is not PacketException) {
                         // Un fallo del host al procesarlo no impide reenviarlo a los demás
                         if (++_relayErrors <= 20 || _relayErrors % 500 == 0) {
@@ -701,7 +738,7 @@ public sealed class GameSession : INetListener, IDisposable {
             }
 
             if (MessageRoutes.RouteOf(type) == Route.Server) {
-                _handlers[type]?.Invoke(from, reader);
+                Handle(type, from, reader);
                 return;
             }
 
@@ -716,7 +753,7 @@ public sealed class GameSession : INetListener, IDisposable {
 
         var fromId = reader.ReadUShort();
         if (_players.TryGetValue(fromId, out var sender)) {
-            _handlers[type]?.Invoke(sender, reader);
+            Handle(type, sender, reader);
         }
     }
 
@@ -808,7 +845,12 @@ public sealed class GameSession : INetListener, IDisposable {
     private string _pendingScene;
 
     void INetListener.OnLargeMessage(NetConnection connection, byte kind, byte[] data) {
-        LargeMessage?.Invoke(connection.UserData as SessionPlayer, kind, data);
+        var start = Stopwatch.GetTimestamp();
+        try {
+            LargeMessage?.Invoke(connection.UserData as SessionPlayer, kind, data);
+        } finally {
+            NoteCost(LargeCode + kind, start);
+        }
     }
 
     /// <summary>

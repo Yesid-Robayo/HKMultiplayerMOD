@@ -16,6 +16,12 @@
         <Compile Include="..\..\src\HKMultiplayer\Game\World\BackupRetention.cs" Link="Game\BackupRetention.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Util\LogSummary.cs" Link="Util\LogSummary.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\Features\RoomFrame.cs" Link="Game\RoomFrame.cs" />
+        <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldCopyPacket.cs" Link="Game\WorldCopyPacket.cs" />
+        <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldMerge.cs" Link="Game\WorldMerge.cs" />
+        <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldClock.cs" Link="Game\WorldClock.cs" />
+        <!-- Solo para la copia del mundo (JSON). La de lib/ está parcheada por la Modding API y .NET Framework rechaza su firma:
+             se usa la original que viene con la API -->
+        <Reference Include="Newtonsoft.Json" HintPath="..\..\modding-api\JsonNet\Newtonsoft.Json.dll" Private="True" />
         <PackageReference Include="BouncyCastle.Cryptography" Version="2.5.1" />
     </ItemGroup>
 </Project>

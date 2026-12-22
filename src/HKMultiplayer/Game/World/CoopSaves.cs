@@ -155,6 +155,17 @@ internal static class CoopSaves {
             return false;
         }
 
+        // Una copia de este mundo puede estar guardándose aún (se acaba de salir de la partida de otro)
+        if (!WorldStore.Settle(world)) {
+            return false;
+        }
+
+        // El personaje de la partida tiene que ser el de quien la abre (si el mundo llegó como copia de otro anfitrión, se
+        // cambia), y el mundo lleva su identificador de copias
+        if (!WorldOwnership.Claim(world)) {
+            return false;
+        }
+
         var gm = GameManager.instance;
         _enteredGame = false;
         IsHostWorld = true;
@@ -224,6 +235,8 @@ internal static class CoopSaves {
     private static void OnMainMenu() {
         if (ActiveWorld != null) {
             Log.Info($"Fuera del mundo coop {ActiveWorld.Name}");
+            // El menú lee los mundos del disco: con el último guardado ya escrito
+            WorldStore.FlushWrites();
         }
 
         ActiveWorld = null;
@@ -290,8 +303,7 @@ internal static class CoopSaves {
 
             playerData.SetString("version", "1.5.12620");
             playerData.CountGameCompletion();
-            WorldStore.Save(world, new SaveGameData(playerData, self.sceneData));
-            Log.Info($"Mundo coop guardado: {world.Name}");
+            WorldStore.Save(world, new SaveGameData(playerData, self.sceneData), background: true);
             Saved?.Invoke(world);
             callback?.Invoke(true);
         } catch (Exception e) {

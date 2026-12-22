@@ -91,7 +91,8 @@ internal sealed class SessionMenu : GameStyledMenu {
             Page = MatchGroupPage, Name = "partida", Title = () => Lang.T("Partida", "Game"),
             Options = new[] {
                 HostSettings.GeoGiftsOption, HostSettings.SkipCutscenesOption, HostSettings.AllowMatchHostOption,
-                HostSettings.PauseStopsGameOption, HostSettings.SharedItemsOption, HostSettings.PvpOption
+                HostSettings.PauseStopsGameOption, HostSettings.SharedItemsOption, HostSettings.PvpOption,
+                HostSettings.ShareWorldCopyOption
             }
         }
     };

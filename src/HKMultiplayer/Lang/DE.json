@@ -500,5 +500,17 @@
  "You can't leave the rematch right now": "Du kannst die Revanche gerade nicht verlassen",
  "Replay boss: {0}": "Boss wiederholen: {0}",
  "{1} started a rematch against {0}": "{1} hat eine Revanche gegen {0} gestartet",
- "{0} is replaying {1}": "{0} wiederholt {1}"
+ "{0} is replaying {1}": "{0} wiederholt {1}",
+ "  ·  before receiving a copy": "  ·  vor dem Empfang einer Kopie",
+ "  ·  before taking over": "  ·  vor der Übernahme",
+ "A copy of this world was saved: if {0} isn't around, you can host it yourself.": "Eine Kopie dieser Welt wurde gespeichert: Wenn {0} nicht da ist, kannst du sie selbst hosten.",
+ "Copy of {0}": "Kopie von {0}",
+ "Couldn't get the world \"{0}\" ready to open; it was left as it was.": "Die Welt „{0}“ konnte nicht zum Öffnen vorbereitet werden; sie blieb, wie sie war.",
+ "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "Kein Platz für eine Kopie der Welt: Du hast schon {0}. Lösche eine, wenn du sie hosten können willst.",
+ "World copy for guests": "Weltkopie für Gäste",
+ "You already had it: your partner bought it. You weren't charged": "Das hattest du schon: Dein Mitspieler hat es gekauft. Dir wurde nichts berechnet",
+ "{0} bought the same thing at the same time: {1} geo refunded": "{0} hat gleichzeitig dasselbe gekauft: {1} Geo zurückerstattet",
+ "{0} brought progress from this world played without you: it was merged.": "{0} brachte Fortschritt aus dieser Welt mit, der ohne dich gespielt wurde: Er wurde zusammengeführt.",
+ "Heal partners with Focus": "Mitspieler mit Fokus heilen",
+ "{0} healed you": "{0} hat dich geheilt"
 }

@@ -10,6 +10,7 @@ public static partial class Program {
     private static void RunBackupRetentionTests() {
         Run("Copias: con muchas aperturas en un día quedan las 10 últimas y una por día de los anteriores", BackupsKeepRecentAndDaily);
         Run("Copias: las de rescate y de antes de restaurar no las borran las de cada sesión", BackupsKeepSpecial);
+        Run("Copias: las de tomar el mundo y de recibir una copia tienen cada una su cupo", BackupsKeepOwnQuota);
     }
 
     private static bool IsSessionBackup(string name) => !name.Contains("_rescue") && !name.Contains("_before-restore");
@@ -54,5 +55,27 @@ public static partial class Program {
         Assert(keep.Contains("2026-12-01_10-00-00_rescue"), "se borró la copia de rescate");
         Assert(keep.Contains("2026-12-02_10-00-00_before-restore"), "se borró la copia de antes de restaurar");
         Assert(keep.Count(IsSessionBackup) == BackupRetention.Recent, "las de un solo día no son solo las 10 últimas");
+    }
+
+    private static void BackupsKeepOwnQuota() {
+        // 12 de cada tipo especial: cada uno conserva solo sus 10 últimas, y unas no echan a las otras
+        var names = new List<string>();
+        var start = new DateTime(2026, 12, 1, 10, 0, 0);
+        foreach (var suffix in new[] { "_rescue", "_before-takeover", "_before-copy" }) {
+            for (var i = 0; i < 12; i++) {
+                names.Add(start.AddMinutes(i).ToString("yyyy-MM-dd_HH-mm-ss") + suffix);
+            }
+        }
+
+        bool IsSession(string name) => !name.Contains("_");
+        string Group(string name) => name.Contains("_before-takeover") ? "takeover" : name.Contains("_before-copy") ? "copy" : "restore";
+        var keep = BackupRetention.Keep(names, IsSession, Group);
+        foreach (var suffix in new[] { "_rescue", "_before-takeover", "_before-copy" }) {
+            var kept = keep.Count(n => n.EndsWith(suffix, StringComparison.Ordinal));
+            Assert(kept == BackupRetention.Special, $"de {suffix} quedaron {kept} y no {BackupRetention.Special}");
+        }
+
+        // Sin grupos (como antes) todas comparten un solo cupo
+        Assert(BackupRetention.Keep(names, IsSession).Count == BackupRetention.Special, "sin grupos ya no comparten un cupo");
     }
 }

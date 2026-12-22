@@ -73,8 +73,8 @@ internal sealed class HostSettings {
     /// juntos en ciervo; la 5, el mapa compartido; la 6, la vida extra para toda la partida (y corrió el orden).
     /// </summary>
     // 7: la vida de los jefes gana 1,75× entre 1,5× y 2× (las posiciones de la lista cambian; se guardan por valor)
-    // 8: «Compartir objetos» al final; 9: «PvP» al final; 10: «Curar al compañero» al final
-    private const byte FormatVersion = 10;
+    // 8: «Compartir objetos» al final; 9: «PvP» al final; 10: «Curar al compañero» al final; 11: «Copia del mundo» al final
+    private const byte FormatVersion = 11;
 
     private const string FileName = "settings.json";
 
@@ -222,6 +222,13 @@ internal sealed class HostSettings {
     public static readonly HostOption HealPartnerOption = new(29, "healPartner", "Curar al compañero con Focus",
         "Heal partners with Focus", YesNoValues, YesNo, YesNoEnglish, 1);
 
+    /// <summary>
+    /// Si cada invitado recibe y guarda una copia del mundo mientras juega, para poder hostearlo si el anfitrión no está
+    /// (ver <see cref="World.WorldSync"/>). Sí por defecto; quien no quiera que su mundo salga de su PC lo apaga.
+    /// </summary>
+    public static readonly HostOption ShareWorldCopyOption = new(30, "shareWorldCopy", "Copia del mundo para los invitados",
+        "World copy for guests", YesNoValues, YesNo, YesNoEnglish, 0);
+
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
         BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
@@ -229,7 +236,7 @@ internal sealed class HostSettings {
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
         RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption,
-        PvpOption, HealPartnerOption
+        PvpOption, HealPartnerOption, ShareWorldCopyOption
     };
 
     /// <summary>Posición elegida de cada ajuste.</summary>
@@ -307,6 +314,9 @@ internal sealed class HostSettings {
 
     /// <summary>Si lo que recoge uno lo reciben todos.</summary>
     public bool SharedItems => Flag(SharedItemsOption);
+
+    /// <summary>Si cada invitado recibe una copia del mundo para poder hostearlo.</summary>
+    public bool ShareWorldCopy => Flag(ShareWorldCopyOption);
 
     /// <summary>Si los jugadores pueden herirse entre ellos sin duelo.</summary>
     public bool Pvp => Flag(PvpOption);
@@ -494,6 +504,28 @@ internal sealed class HostSettings {
 
         Broadcast();
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Un ajuste tal como lo tiene guardado un mundo (el de por defecto si no hay archivo o no lo trae), sin cargarlo: para
+    /// lo que se hace al abrirlo, antes de que rijan los suyos. Ver <see cref="LoadForWorld"/>.
+    /// </summary>
+    public static bool StoredFlag(string worldId, HostOption option) {
+        var value = option.Values[option.Default];
+        foreach (var candidate in SafeFile.Candidates(PathFor(worldId))) {
+            try {
+                if (File.Exists(candidate) && JObject.Parse(File.ReadAllText(candidate))[option.Key] is JValue {
+                        Type: JTokenType.Float or JTokenType.Integer
+                    } stored) {
+                    value = option.Values[option.Nearest((float) stored)];
+                    break;
+                }
+            } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                // Se prueba con la copia anterior; sin nada legible, el de por defecto
+            }
+        }
+
+        return value > 0.5f;
     }
 
     private void Save() {

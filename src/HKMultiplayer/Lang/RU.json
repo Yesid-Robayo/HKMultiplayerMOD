@@ -500,5 +500,17 @@
  "You can't leave the rematch right now": "Сейчас нельзя выйти из реванша",
  "Replay boss: {0}": "Повторить босса: {0}",
  "{1} started a rematch against {0}": "{1} начинает реванш с боссом {0}",
- "{0} is replaying {1}": "{0} повторяет бой с боссом {1}"
+ "{0} is replaying {1}": "{0} повторяет бой с боссом {1}",
+ "  ·  before receiving a copy": "  ·  до получения копии",
+ "  ·  before taking over": "  ·  до смены владельца",
+ "A copy of this world was saved: if {0} isn't around, you can host it yourself.": "Копия этого мира сохранена: если {0} нет, вы можете открыть его сами.",
+ "Copy of {0}": "Копия от {0}",
+ "Couldn't get the world \"{0}\" ready to open; it was left as it was.": "Не удалось подготовить мир «{0}» к открытию; он остался как был.",
+ "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "Нет места для копии мира: у вас уже {0}. Удалите один, если хотите иметь возможность его открыть.",
+ "World copy for guests": "Копия мира для гостей",
+ "You already had it: your partner bought it. You weren't charged": "У вас это уже было: купил напарник. С вас ничего не списано",
+ "{0} bought the same thing at the same time: {1} geo refunded": "{0} купил то же самое в тот же момент: возвращено {1} гео",
+ "{0} brought progress from this world played without you: it was merged.": "{0} принёс прогресс этого мира, сыгранный без вас: он объединён.",
+ "Heal partners with Focus": "Лечить напарников фокусом",
+ "{0} healed you": "{0} вылечил вас"
 }

@@ -9,6 +9,28 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.61.0 (sin publicar todavía)
+
+- **Nuevo: cualquiera puede hostear el mundo cuando no está el anfitrión de siempre.** Mientras juegas como invitado,
+  el mod guarda una copia del mundo en tu PC. Si tu anfitrión no puede jugar, abre «Hostear»: la copia está en tu lista
+  como «Copia de <anfitrión>» y la hosteas como cualquier mundo, con tu personaje y el de los demás. Cuando el
+  anfitrión de siempre vuelve y entra contigo, recupera su personaje y todo lo que jugaron, y la próxima vez lo hostea
+  él con todo. Si cada uno siguió jugando por su lado, al volver a juntarse se suma lo de los dos: lo que hizo
+  cualquiera queda hecho. El anfitrión puede apagarlo con «Copia del mundo para los invitados». Sugerido en Discord.
+- **Arreglado: la tercera prueba del Coliseo de los Insensatos ya no se queda bloqueada.** Después de los dos
+  Retorcedores de Almas, los enemigos de la oleada siguiente podían quedarse escondidos para siempre, sin nadie a quien
+  matar y con las puertas cerradas. Ahora salen siempre, también si cae el jugador con el que estaban. Reportado en
+  Discord.
+- **Arreglado: escribir en el chat ya no hace acciones del juego.** Sentado en un banco, la tecla del inventario lo
+  abría y la del salto levantaba al caballero. Ahora el juego no lee ninguna tecla con el chat abierto. Reportado en
+  Discord.
+- **Arreglado: con «Compartir objetos», comprar lo que acaba de comprar tu compañero ya no cuesta geo.** Si tenías la
+  tienda abierta cuando él lo compró, la tienda lo seguía ofreciendo y te cobraba otra vez algo que ya tenías. Ahora no
+  se cobra y un aviso te dice por qué. Y si los dos compran lo mismo en el mismo momento, solo paga uno. Reportado en
+  Discord.
+- **Mejorado: guardar ya no para el juego del anfitrión.** Con una partida avanzada, cada guardado y cada jugador que
+  entraba podían dar un tirón, más largo si el disco estaba ocupado.
+
 ## 0.60.1
 
 - **Arreglado: en el sueño del Tirano de Almas, quien se queda fuera puede entrar y quien está dentro ya no puede

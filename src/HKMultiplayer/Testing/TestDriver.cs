@@ -199,6 +199,25 @@ internal sealed class TestDriver : MonoBehaviour {
                 // mkworld <nombre>: crea un mundo coop sin abrirlo
                 HKMultiplayer.Game.World.WorldStore.Create(string.Join(" ", args.Skip(1)));
                 break;
+            case "worldcopy":
+                // worldcopy send: el host envía ya la copia del mundo a todos los invitados (sin esperar los 2 minutos)
+                // worldcopy status: cada mundo de este PC con su identificador, revisión, dueño (resumen corto) y de quién es copia
+                if (args.Length > 1 && args[1] == "send") {
+                    runner.World.ForceCopyNow();
+                    Log.Info($"{Tag}worldcopy: envío forzado");
+                } else {
+                    Log.Info($"{Tag}worldcopy última fusión: {HKMultiplayer.Game.World.WorldSync.LastMergeSummary}");
+                    foreach (var copyWorld in HKMultiplayer.Game.World.WorldStore.List()) {
+                        Log.Info($"{Tag}worldcopy {copyWorld.Id}: uid={copyWorld.Uid ?? "-"} revision={copyWorld.Revision} " +
+                                 $"clock={string.Join(",", HKMultiplayer.Game.World.WorldClock.Copy(copyWorld.Clock).Select(c => c.Key.Substring(0, 6) + ":" + c.Value))} " +
+                                 $"owner={(copyWorld.OwnerKeyHash == null ? "-" : copyWorld.OwnerKeyHash.Substring(0, 6))} " +
+                                 $"ownerName={copyWorld.OwnerName ?? "-"} copyFrom={copyWorld.CopyFrom ?? "-"} " +
+                                 $"players={HKMultiplayer.Game.World.WorldStore.CharacterCount(copyWorld.Id)} " +
+                                 $"playTime={(int) copyWorld.PlayTime}");
+                    }
+                }
+
+                break;
             case "pdadd":
                 // pdadd <campo> <cantidad>: suma a un número de la partida como el juego (IntAdd, sobre el valor de ahora)
                 PlayerData.instance.IntAdd(args[1], int.Parse(args[2]));

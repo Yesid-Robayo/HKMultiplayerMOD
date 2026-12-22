@@ -44,6 +44,11 @@ internal static class FrameCost {
     private static int _frames;
     private static int _slowFrames;
     private static float _nextSlowWarn;
+    private static string _slowMessage;
+    private static int _collections;
+
+    /// <summary>El mensaje de la red que se llevó el frame, para el aviso de tirón (se olvida al acabar el frame).</summary>
+    public static void NoteSlowMessage(string message) => _slowMessage = message;
 
     /// <summary>Empieza a contar (al principio del Update o del LateUpdate del mod).</summary>
     public static void Start() {
@@ -177,11 +182,15 @@ internal static class FrameCost {
             _slowFrames++;
             if (UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
                 _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
-                Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}{DetailBreakdown()}");
+                Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}{DetailBreakdown()}" +
+                         (_slowMessage != null ? $"; mensaje más lento: {_slowMessage} ms" : string.Empty) +
+                         (GC.CollectionCount(0) != _collections ? "; hubo limpieza de memoria" : string.Empty));
             }
         }
 
         _details = 0;
+        _slowMessage = null;
+        _collections = GC.CollectionCount(0);
 
         _worstFrame = Math.Max(_worstFrame, sum);
         for (var i = 0; i < Parts; i++) {

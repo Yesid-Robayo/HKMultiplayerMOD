@@ -54,6 +54,8 @@ public static partial class Program {
         RunCongestionTests();
         RunSafeFileTests();
         RunBackupRetentionTests();
+        RunWorldCopyTests();
+        RunWorldMergeTests();
         RunLogSummaryTests();
         RunOutageTests();
         RunChannelAndThreadTests();

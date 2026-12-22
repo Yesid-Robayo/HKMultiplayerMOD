@@ -7,7 +7,7 @@ namespace HKMultiplayer.Game.World;
 /// <summary>
 /// Qué copias de seguridad de un mundo se quedan (ver <see cref="WorldStore.Backup"/>): las <see cref="Recent"/> últimas
 /// de cada sesión, la última de cada uno de los <see cref="Daily"/> días anteriores, y las <see cref="Special"/> últimas
-/// de rescate y de antes de restaurar. Aparte de <c>WorldStore</c> para probarlo sin el juego.
+/// de rescate y de antes de restaurar (y, con <c>specialGroup</c>, las de otros tipos con su propio cupo). Aparte de <c>WorldStore</c> para probarlo sin el juego.
 /// </summary>
 internal static class BackupRetention {
     public const int Recent = 10;
@@ -18,7 +18,12 @@ internal static class BackupRetention {
     /// Los nombres de carpeta que se quedan. Los nombres empiezan por la fecha (<c>yyyy-MM-dd_HH-mm-ss</c>), así que el
     /// orden alfabético es el del tiempo; los de rescate y de antes de restaurar llevan su sufijo.
     /// </summary>
-    public static HashSet<string> Keep(IEnumerable<string> names, Func<string, bool> isSession) {
+    /// <param name="specialGroup">
+    /// Grupo de cupo de una copia que no es de sesión: cada grupo conserva sus <see cref="Special"/> últimas. Sin él, todas
+    /// las especiales comparten un solo cupo.
+    /// </param>
+    public static HashSet<string> Keep(IEnumerable<string> names, Func<string, bool> isSession,
+        Func<string, string> specialGroup = null) {
         var all = names.OrderByDescending(n => n, StringComparer.Ordinal).ToList();
         var keep = new HashSet<string>(StringComparer.Ordinal);
         var sessions = all.Where(isSession).ToList();
@@ -38,8 +43,10 @@ internal static class BackupRetention {
             }
         }
 
-        foreach (var name in all.Where(n => !isSession(n)).Take(Special)) {
-            keep.Add(name);
+        foreach (var group in all.Where(n => !isSession(n)).GroupBy(n => specialGroup?.Invoke(n) ?? string.Empty)) {
+            foreach (var name in group.Take(Special)) {
+                keep.Add(name);
+            }
         }
 
         return keep;

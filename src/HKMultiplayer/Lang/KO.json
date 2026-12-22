@@ -500,5 +500,17 @@
  "You can't leave the rematch right now": "지금은 재도전에서 나갈 수 없습니다",
  "Replay boss: {0}": "보스 다시 도전: {0}",
  "{1} started a rematch against {0}": "{1}님이 {0}와(과)의 재도전을 시작했습니다",
- "{0} is replaying {1}": "{0}님이 {1}에 재도전 중입니다"
+ "{0} is replaying {1}": "{0}님이 {1}에 재도전 중입니다",
+ "  ·  before receiving a copy": "  ·  사본 받기 전",
+ "  ·  before taking over": "  ·  넘겨받기 전",
+ "A copy of this world was saved: if {0} isn't around, you can host it yourself.": "이 월드의 사본을 저장했습니다. {0}이(가) 없으면 직접 호스트할 수 있습니다.",
+ "Copy of {0}": "{0}의 사본",
+ "Couldn't get the world \"{0}\" ready to open; it was left as it was.": "월드 \"{0}\"을(를) 열 준비를 하지 못했습니다. 그대로 두었습니다.",
+ "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "월드 사본을 저장할 공간이 없습니다. 이미 {0}개가 있습니다. 호스트하려면 하나를 삭제하세요.",
+ "World copy for guests": "게스트용 월드 사본",
+ "You already had it: your partner bought it. You weren't charged": "이미 가지고 있었습니다. 동료가 샀습니다. 비용이 청구되지 않았습니다",
+ "{0} bought the same thing at the same time: {1} geo refunded": "{0}이(가) 같은 것을 동시에 샀습니다. {1} 지오를 돌려받았습니다",
+ "{0} brought progress from this world played without you: it was merged.": "{0}이(가) 당신 없이 진행한 이 월드의 진행 상황을 가져왔습니다. 합쳤습니다.",
+ "Heal partners with Focus": "집중으로 동료 회복",
+ "{0} healed you": "{0}이(가) 당신을 회복시켰습니다"
 }

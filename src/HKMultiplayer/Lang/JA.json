@@ -500,5 +500,17 @@
  "You can't leave the rematch right now": "今は再挑戦から抜けられません",
  "Replay boss: {0}": "ボスに再挑戦：{0}",
  "{1} started a rematch against {0}": "{1} が {0} との再戦を始めました",
- "{0} is replaying {1}": "{0} が {1} に再挑戦しています"
+ "{0} is replaying {1}": "{0} が {1} に再挑戦しています",
+ "  ·  before receiving a copy": "  ·  コピー受信前",
+ "  ·  before taking over": "  ·  引き継ぎ前",
+ "A copy of this world was saved: if {0} isn't around, you can host it yourself.": "このワールドのコピーを保存しました。{0} がいないときは、あなたがホストできます。",
+ "Copy of {0}": "{0} のコピー",
+ "Couldn't get the world \"{0}\" ready to open; it was left as it was.": "ワールド「{0}」を開く準備ができませんでした。元のままです。",
+ "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "ワールドのコピーを保存する空きがありません（すでに {0} 個）。ホストしたい場合は1つ削除してください。",
+ "World copy for guests": "ゲスト用のワールドコピー",
+ "You already had it: your partner bought it. You weren't charged": "すでに持っています。仲間が買いました。料金はかかりませんでした",
+ "{0} bought the same thing at the same time: {1} geo refunded": "{0} が同時に同じものを買いました。{1} ジオを返金しました",
+ "{0} brought progress from this world played without you: it was merged.": "{0} があなた抜きで進めたこのワールドの進行を持ってきました。統合しました。",
+ "Heal partners with Focus": "集中で仲間を回復",
+ "{0} healed you": "{0} があなたを回復しました"
 }

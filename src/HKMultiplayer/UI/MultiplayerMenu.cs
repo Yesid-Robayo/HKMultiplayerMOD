@@ -223,7 +223,10 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         AddButton(delete, Lang.T("Cancelar", "Cancel"), () => ShowPage(HostPage));
         AddButton(delete, Lang.T("Borrar para siempre", "Delete forever"), () => {
             if (_pendingDelete != null) {
-                WorldStore.Delete(_pendingDelete.Id);
+                if (WorldStore.Settle(_pendingDelete)) {
+                    WorldStore.Delete(_pendingDelete.Id);
+                }
+
                 _pendingDelete = null;
             }
 
@@ -1001,6 +1004,11 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
             _ => string.Empty
         };
 
+    /// <summary>Si el mundo llegó como copia del de un anfitrión (ver <see cref="WorldSync"/>): de quién.</summary>
+    private static string CopyLabel(CoopWorldInfo world) => string.IsNullOrEmpty(world.CopyFrom)
+        ? string.Empty
+        : "  ·  " + Lang.F("Copia de {0}", "Copy of {0}", world.CopyFrom);
+
     private void RefreshWorlds() {
         foreach (Transform child in _worldList.transform) {
             child.gameObject.SetActive(false);
@@ -1011,7 +1019,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         foreach (var world in worlds) {
             var label = (world.IsNew
                 ? Lang.F("{0}  ·  nuevo", "{0}  ·  new", world.Name)
-                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world);
+                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world) + CopyLabel(world);
             var target = world;
             var row = AddRow(_worldList, world.Name, 84, 10);
             var host = AddButton(row, label, () => UIManager.instance.StartCoroutine(HostRoutine(target)), 40, 1080);

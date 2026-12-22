@@ -500,5 +500,17 @@
  "You can't leave the rematch right now": "现在无法退出重打",
  "Replay boss: {0}": "重打首领：{0}",
  "{1} started a rematch against {0}": "{1} 开始了与 {0} 的再战",
- "{0} is replaying {1}": "{0} 正在重打 {1}"
+ "{0} is replaying {1}": "{0} 正在重打 {1}",
+ "  ·  before receiving a copy": "  ·  接收副本前",
+ "  ·  before taking over": "  ·  接管前",
+ "A copy of this world was saved: if {0} isn't around, you can host it yourself.": "已保存这个世界的副本：如果 {0} 不在，你可以自己主持。",
+ "Copy of {0}": "{0} 的副本",
+ "Couldn't get the world \"{0}\" ready to open; it was left as it was.": "无法准备打开世界「{0}」；它保持原样。",
+ "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "没有空间保存世界副本：你已有 {0} 个。如果想主持它，请删除一个。",
+ "World copy for guests": "为客人保存世界副本",
+ "You already had it: your partner bought it. You weren't charged": "你已经有了：同伴买下了它。没有向你收费",
+ "{0} bought the same thing at the same time: {1} geo refunded": "{0} 同时买了同样的东西：已退还 {1} 吉欧",
+ "{0} brought progress from this world played without you: it was merged.": "{0} 带来了在你不在时这个世界的进度：已合并。",
+ "Heal partners with Focus": "用凝聚治疗同伴",
+ "{0} healed you": "{0} 治疗了你"
 }

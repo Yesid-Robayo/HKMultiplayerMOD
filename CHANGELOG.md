@@ -9,6 +9,27 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.61.0 (not released yet)
+
+- **New: anyone can host the world when the usual host isn't around.** While you play as a guest, the mod keeps a
+  copy of the world on your PC. If your host can't play, open "Host": the copy is in your list as "Copy of <host>", and
+  you host it like any other world, with your own character and everyone else's. When the usual host comes back and
+  joins you, they get their character and everything you played, and next time they host it with all of it. If each of
+  you kept playing on your own, both sides are combined when you meet again: whatever anyone did stays done. The host
+  can turn it off with "World copy for guests". Suggested on Discord.
+- **Fixed: the third trial of the Colosseum of Fools no longer gets stuck.** After the two Soul Twisters, the enemies
+  of the next wave could stay hidden forever, leaving nobody to kill and the gates shut. Now they always come out, even
+  if the player they were with goes down. Reported on Discord.
+- **Fixed: typing in the chat no longer triggers game actions.** Sitting on a bench, typing the inventory key opened
+  the inventory and the jump key made the Knight stand up. Now the game ignores every key while the chat is open.
+  Reported on Discord.
+- **Fixed: with "Shared items", buying something your partner just bought no longer costs geo.** If your shop was
+  already open when your partner bought it, the shop still offered it and charged you again for something you already
+  had. Now it isn't charged and a notice tells you why. And if you both buy the same thing at the same moment, only one
+  of you pays. Reported on Discord.
+- **Improved: saving no longer freezes the host's game.** With an advanced save, every save and every player joining
+  could cause a stutter, longer when the disk was busy.
+
 ## 0.60.1
 
 - **Fixed: in the Soul Tyrant dream, whoever is left outside can get in and whoever is inside can no longer walk

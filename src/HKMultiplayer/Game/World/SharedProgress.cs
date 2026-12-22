@@ -134,7 +134,32 @@ internal sealed partial class SharedProgress {
         BoolSetters = BoolFields.Select(Setter<bool>).ToArray();
         IntGetters = IntFields.Select(Getter<int>).ToArray();
         IntSetters = IntFields.Select(Setter<int>).ToArray();
+        foreach (var field in BoolFields) {
+            Kinds[field.Name] = FieldKind.Bool;
+        }
+
+        foreach (var field in IntFields) {
+            Kinds[field.Name] = FieldKind.Int;
+        }
+
+        foreach (var field in ListFields) {
+            Kinds[field.Name] = FieldKind.List;
+        }
     }
+
+    /// <summary>Clase de cada campo compartido de la partida (solo se lee tras crearse: se puede usar desde otro hilo).</summary>
+    private static readonly Dictionary<string, FieldKind> Kinds = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Las reglas de lo que se junta al fundir dos ramas de un mundo (<see cref="WorldMerge"/>): los mismos campos y
+    /// exclusiones que se comparten en directo. Llamar en el hilo del juego (crea la clase la primera vez).
+    /// </summary>
+    public static MergeRules MergeRulesFor(bool sharedMap) => new() {
+        Kind = name => Kinds.TryGetValue(name, out var kind) ? kind : FieldKind.None,
+        IsMapList = name => Array.IndexOf(CharacterData.MapLists, name) >= 0,
+        IsIndividualItem = CharacterData.IsIndividualItem,
+        SharedMap = sharedMap
+    };
 
     public SharedProgress() {
         _onChange = OnChange;
@@ -444,6 +469,16 @@ internal sealed partial class SharedProgress {
             Send(new Change { Kind = Kind.GeoRock, Scene = data.sceneName, Id = data.id, Value = data.hitsLeft });
         }
     }
+
+    /// <summary>
+    /// Un objeto de sala que entró en la partida sin pasar por <c>SaveMyState</c> (al juntar dos ramas del mundo): se
+    /// apunta y se envía a los demás como si lo acabara de guardar el juego.
+    /// </summary>
+    public static void NoteMerged(PersistentBoolData data) => _hooked?.OnSceneBool(data);
+
+    public static void NoteMerged(PersistentIntData data) => _hooked?.OnSceneInt(data);
+
+    public static void NoteMerged(GeoRockData data) => _hooked?.OnGeoRock(data);
 
     private static string Key(string scene, string id) => (scene ?? string.Empty) + "|" + id;
 
