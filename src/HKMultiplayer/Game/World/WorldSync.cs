@@ -626,7 +626,8 @@ internal sealed partial class WorldSync {
         UpdateMerges();
         FinishWorldSends();
         UpdateCopies();
-        if (_session == null || CoopSaves.ActiveWorld == null || !IsQuietMoment()) {
+        // Un guardado pedido (llegó un personaje, se juntó una copia) no espera a que el host cierre la pausa o se levante
+        if (_session == null || CoopSaves.ActiveWorld == null || !(_saveSoon && _session.IsHost ? CanSaveNow() : IsQuietMoment())) {
             return;
         }
 
@@ -635,11 +636,18 @@ internal sealed partial class WorldSync {
             return;
         }
 
+        if (_session.IsHost || _session.IsActive) {
+            Log.Info("Guardado automático");
+        }
+
+        SaveWorldNow(now);
+    }
+
+    private void SaveWorldNow(float now) {
         _saveSoon = false;
         _lastWorldSave = now;
         _nextAutosave = now + (_session.IsHost ? HostAutosaveSeconds : GuestAutosaveSeconds);
         if (_session.IsHost || _session.IsActive) {
-            Log.Info("Guardado automático");
             GameManager.instance.SaveGame();
         }
     }
@@ -648,6 +656,19 @@ internal sealed partial class WorldSync {
 
     /// <summary>Lo que puede ir el mundo por detrás de un personaje recibido.</summary>
     private const float CharacterWorldGap = 30f;
+
+    /// <summary>
+    /// Si la partida del host se puede guardar ahora: como <see cref="IsQuietMoment"/>, y también con la pausa abierta o
+    /// sentado en un banco. En una escena, muerto, cambiando de sala o en un Panteón, no.
+    /// </summary>
+    private static bool CanSaveNow() {
+        var gm = GameManager.instance;
+        var hero = Knight.Instance;
+        return gm != null && hero != null && !gm.IsInSceneTransition && !hero.cState.dead &&
+               !BossSequenceController.IsInSequence &&
+               (gm.gameState == GlobalEnums.GameState.PAUSED || gm.gameState == GlobalEnums.GameState.PLAYING &&
+                   (hero.acceptingInput || PlayerData.instance.atBench));
+    }
 
     private static bool IsQuietMoment() {
         var gm = GameManager.instance;

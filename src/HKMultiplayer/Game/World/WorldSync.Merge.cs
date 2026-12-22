@@ -41,7 +41,7 @@ internal sealed partial class WorldSync {
     /// <summary>Cuándo y con quién se juntó por última vez (para la orden de prueba <c>worldcopy status</c>).</summary>
     public static string LastMergeSummary { get; private set; } = "nunca";
 
-    private enum MergeStage { Requested, Processing, Saving, Applying }
+    private enum MergeStage { Requested, Received, Processing, Saving, Applying }
 
     private sealed class MergeWait {
         public SessionPlayer Target;
@@ -49,6 +49,9 @@ internal sealed partial class WorldSync {
         public string Uid;
         public float Deadline;
         public MergeStage Stage;
+
+        /// <summary>La copia recibida, hasta que se guarda la partida del host y se compara.</summary>
+        public byte[] Data;
         public Task<MergeOutcome> Task;
         public Task<bool> SaveTask;
         public PlanApplier Applier;
@@ -246,23 +249,64 @@ internal sealed partial class WorldSync {
             return;
         }
 
-        wait.Stage = MergeStage.Processing;
+        wait.Data = data;
+        wait.Stage = MergeStage.Received;
         wait.Deadline = UnityEngine.Time.unscaledTime + MergeWaitSeconds;
+    }
+
+    /// <summary>
+    /// Guarda la partida del host y empieza a comparar. Se compara con lo guardado: sin este guardado, lo que el host hizo o
+    /// juntó desde el último no contaba como suyo y se sumaba otra vez (en pausa o en un banco no hay guardado automático).
+    /// </summary>
+    private void StartProcessing(MergeWait wait, float now) {
+        var world = CoopSaves.ActiveWorld;
+        if (world == null || !CoopSaves.IsHostWorld) {
+            FinishMerge(wait);
+            return;
+        }
+
+        if (!CanSaveNow()) {
+            // En un Panteón no se guarda hasta el final: no se hace esperar al invitado
+            if (now > wait.Deadline || BossSequenceController.IsInSequence) {
+                Log.Warn($"{wait.Target.Name}: ahora no se puede guardar el mundo: se le envía sin juntar su copia (se juntará la próxima vez)");
+                FinishMerge(wait);
+            }
+
+            return;
+        }
+
+        // Lo que hay en el disco antes de guardar: si la copia ya lo contiene, de ahí salieron las dos ramas
+        var worldId = world.Id;
+        var savedClock = WorldClock.Copy(world.Clock);
+        var saved = WorldStore.InBackground(() => WorldStore.LastWriteFailed(worldId) ? null : WorldStore.ReadWorldTextFor(worldId));
+        var revision = world.Revision;
+        Log.Info("Se guarda el mundo antes de juntar la copia del invitado");
+        SaveWorldNow(now);
+        if (world.Revision == revision) {
+            Log.Warn($"{wait.Target.Name}: el mundo no se pudo guardar: se le envía sin juntar su copia");
+            FinishMerge(wait);
+            return;
+        }
+
+        var data = wait.Data;
+        wait.Data = null;
+        wait.Stage = MergeStage.Processing;
+        wait.Deadline = now + MergeWaitSeconds;
         // Los datos de la ficha se copian aquí, en el hilo del juego: el otro hilo no toca el objeto del mundo
         var host = new CoopWorldInfo { Id = world.Id, Uid = wait.Uid, Clock = WorldClock.Union(world.Clock, world.MergedClock), BaseClock = world.BaseClock };
         var hostHash = WorldStore.OwnKeyHash();
         var rules = SharedProgress.MergeRulesFor(HostSettings.Current.SharedMap);
         var key = wait.Key;
-        var name = from.Name;
-        wait.Task = WorldStore.InBackground(() => MergeGuestCopy(data, host, key, name, hostHash, rules));
+        var name = wait.Target.Name;
+        wait.Task = WorldStore.InBackground(() => MergeGuestCopy(data, host, saved.Result, savedClock, key, name, hostHash, rules));
     }
 
     /// <summary>
     /// En otro hilo: comprobar la copia y calcular qué trae de nuevo y qué personajes hay que guardar. No escribe nada: si
     /// tarda demasiado se sigue sin ella, y nada quedó a medias.
     /// </summary>
-    private static MergeOutcome MergeGuestCopy(byte[] data, CoopWorldInfo host, string key, string guestName, string hostHash,
-        MergeRules rules) {
+    private static MergeOutcome MergeGuestCopy(byte[] data, CoopWorldInfo host, string savedText,
+        Dictionary<string, long> savedClock, string key, string guestName, string hostHash, MergeRules rules) {
         var packet = WorldCopyPacket.Unpack(data, MaxWorldChars, SanitizeCopyCharacter);
         if (packet.Uid != host.Uid) {
             throw new InvalidDataException("la copia es de otro mundo");
@@ -279,7 +323,7 @@ internal sealed partial class WorldSync {
 
         var hostText = WorldStore.ReadWorldTextFor(host.Id) ?? throw new IOException("no se pudo leer el mundo del host");
         var own = JObject.Parse(hostText);
-        var origin = OriginOf(host, own, packet, out var exact);
+        var origin = OriginOf(host, savedText, savedClock, packet, out var exact);
         var plan = WorldMerge.Plan(own, JObject.Parse(packet.WorldJson), origin, rules, exact);
         var outcome = new MergeOutcome { Plan = plan, GuestClock = packet.Clock };
 
@@ -329,19 +373,22 @@ internal sealed partial class WorldSync {
     }
 
     /// <summary>
-    /// La partida de la que salieron las dos ramas: la del host si la del invitado la contiene entera, o la que apartó uno de
-    /// los dos al empezar su rama, siempre que el otro también la contenga. Null si no hay ninguna.
+    /// La partida de la que salieron las dos ramas: la que tenía guardada el host si la del invitado la contiene entera, o la
+    /// que apartó uno de los dos al empezar su rama, siempre que el otro también la contenga. La más nueva de ellas, o null
+    /// si no hay ninguna.
     /// </summary>
     /// <param name="exact">Si es justo donde se separaron (nada de lo de una rama estaba ya en la otra).</param>
-    private static JObject OriginOf(CoopWorldInfo host, JObject own, WorldCopyPacket packet, out bool exact) {
-        exact = true;
-        if (WorldClock.Includes(packet.Clock, host.Clock)) {
-            return own;
-        }
-
+    private static JObject OriginOf(CoopWorldInfo host, string savedText, Dictionary<string, long> savedClock,
+        WorldCopyPacket packet, out bool exact) {
         string text = null;
         Dictionary<string, long> clock = null;
-        if (packet.BaseJson != null && WorldClock.Includes(host.Clock, packet.BaseClock)) {
+        if (savedText != null && savedClock != null && WorldClock.Includes(packet.Clock, savedClock)) {
+            text = savedText;
+            clock = savedClock;
+        }
+
+        if (packet.BaseJson != null && WorldClock.Includes(host.Clock, packet.BaseClock) &&
+            (clock == null || WorldClock.Includes(packet.BaseClock, clock))) {
             text = packet.BaseJson;
             clock = packet.BaseClock;
         }
@@ -371,6 +418,9 @@ internal sealed partial class WorldSync {
             }
 
             switch (wait.Stage) {
+                case MergeStage.Received:
+                    StartProcessing(wait, now);
+                    break;
                 case MergeStage.Requested:
                 case MergeStage.Processing:
                     if (wait.Stage == MergeStage.Processing && wait.Task.IsCompleted) {
