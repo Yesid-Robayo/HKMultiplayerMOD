@@ -12,7 +12,11 @@ namespace HKMultiplayer.Game.Features;
 
 /// <summary>
 /// Chat de texto durante la partida. Enter abre un campo abajo a la izquierda; Enter envía y Esc cancela. Mientras se
-/// escribe, ni el caballero ni la pausa leen las teclas (si no, escribir movía al caballero o abría el menú). Los
+/// escribe, el juego no lee ninguna tecla (si no, escribir movía al caballero o abría el menú). No basta con que el
+/// caballero no acepte teclas: las FSM del juego leen los botones por su cuenta, y sentado en un banco el inventario se
+/// abre igual (<c>CanOpenInventory</c> deja abrirlo con <c>atBench</c>) y el salto lo levanta. Por eso se apagan todas
+/// las acciones del juego (<c>inputActions.Enabled</c>), y se encienden un frame después de cerrar el chat, para que el
+/// Esc o el Enter que lo cierra no le llegue al juego (sugerencia de Discord del 20/12). Los
 /// mensajes salen encima del campo con el nombre en el color del jugador y se desvanecen al rato; con el campo abierto
 /// se ven los últimos aunque ya se hubieran ido.
 /// <para>
@@ -54,6 +58,11 @@ internal sealed class PartyChat {
     /// <summary>Frame en que se abrió: el Enter que lo abrió no debe enviarlo.</summary>
     private int _openedFrame;
 
+    /// <summary>Este chat apagó las acciones del juego y aún no las encendió (se encienden en el frame siguiente al cierre).</summary>
+    private bool _actionsOff;
+
+    private int _closedFrame;
+
     static PartyChat() {
         MessageRoutes.Register(ChatMessage, Route.Everyone, ReliableChannel.Social);
     }
@@ -84,6 +93,8 @@ internal sealed class PartyChat {
         _session?.On(ChatMessage, null);
         _session = null;
         Close();
+        // Sin sesión no hay Update que las encienda: ya
+        RestoreActions();
         _lines.Clear();
         if (_root != null) {
             Object.Destroy(_root);
@@ -93,6 +104,10 @@ internal sealed class PartyChat {
 
     /// <summary>Cada frame: abre o cierra el campo con las teclas y desvanece los mensajes viejos.</summary>
     public void Update() {
+        if (_actionsOff && !_open && Time.frameCount > _closedFrame) {
+            RestoreActions();
+        }
+
         if (_session == null) {
             return;
         }
@@ -138,6 +153,12 @@ internal sealed class PartyChat {
         }
 
         InputHandler.Instance?.StopAcceptingInput();
+        var actions = InputHandler.Instance != null ? InputHandler.Instance.inputActions : null;
+        if (actions != null && (actions.Enabled || _actionsOff)) {
+            actions.Enabled = false;
+            _actionsOff = true;
+        }
+
         _heldInput = true;
         _open = true;
         _openedFrame = Time.frameCount;
@@ -169,6 +190,21 @@ internal sealed class PartyChat {
             if (_heroWasAccepting) {
                 Knight.Instance?.AcceptInput();
             }
+        }
+
+        _closedFrame = Time.frameCount;
+    }
+
+    /// <summary>Vuelve a encender las acciones del juego que apagó este chat.</summary>
+    private void RestoreActions() {
+        if (!_actionsOff) {
+            return;
+        }
+
+        _actionsOff = false;
+        var actions = InputHandler.Instance != null ? InputHandler.Instance.inputActions : null;
+        if (actions != null) {
+            actions.Enabled = true;
         }
     }
 
