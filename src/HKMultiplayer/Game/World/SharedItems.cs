@@ -28,7 +28,7 @@ namespace HKMultiplayer.Game.World;
 /// sala para quien no lo tiene.
 /// </para>
 /// </summary>
-internal sealed class SharedItems {
+internal sealed partial class SharedItems {
     /// <summary>Lo que acaba de ganar un jugador: campos del inventario y objetos de sala recogidos (jugador → todos).</summary>
     public const MessageType Gained = (MessageType) 142;
 
@@ -224,6 +224,7 @@ internal sealed class SharedItems {
         _outFields.Clear();
         _outItems.Clear();
         _roomItems.Clear();
+        _purchases.Clear();
         _hasSnapshot = false;
         if (_active == this) {
             _active = null;
@@ -251,6 +252,8 @@ internal sealed class SharedItems {
             _active?.OnSaved(data);
         };
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += (_, _) => _active?._roomItems.Clear();
+        // Las tiendas: no cobrar lo que ya compró un compañero (SharedItems.Shop.cs)
+        InstallShopHooks();
     }
 
     private static bool IsItem(string id) {
@@ -504,6 +507,8 @@ internal sealed class SharedItems {
             return;
         }
 
+        // ¿Compraron los dos lo mismo a la vez? (SharedItems.Shop.cs)
+        CheckSamePurchase(from, fields);
         _pending.Add((from.Name, fields, items));
         if (Knight.Instance != null && PlayerData.instance != null && _hasSnapshot) {
             ApplyPending(PlayerData.instance);
