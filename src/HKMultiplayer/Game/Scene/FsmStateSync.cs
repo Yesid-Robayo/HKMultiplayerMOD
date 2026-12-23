@@ -367,6 +367,17 @@ internal sealed class FsmStateSync {
         /// </summary>
         public Transform Body;
 
+        /// <summary>Quien mueve <see cref="Body"/> cuando la lleva otro PC: con la física, para que empuje al caballero.</summary>
+        public SweptWall Swept;
+
+        /// <summary>Controlador de la prueba del Coliseo que enciende las paredes (ver <see cref="UpdateColosseumWall"/>).</summary>
+        public PlayMakerFSM Trial;
+
+        /// <summary>Caja de <see cref="Body"/> y hacia dónde queda la arena (1 derecha, -1 izquierda, 0 el techo).</summary>
+        public BoxCollider2D WallBox;
+
+        public int WallInside;
+
         // Quién va subido (ascensores): la orden de moverlo la ejecuta alguien que vaya encima
         public Collider2D Platform;
         public bool LocalAboard;
@@ -680,6 +691,8 @@ internal sealed class FsmStateSync {
         foreach (var item in _tracked) {
             if (item.Gate != null) {
                 RestoreGate(item);
+            } else if (item.WallBox != null) {
+                RestoreWall(item);
             }
         }
 
@@ -908,11 +921,17 @@ internal sealed class FsmStateSync {
                 UpdateGatePassage(item);
             }
 
+            if (item.Body != null) {
+                UpdateColosseumWall(item);
+            }
+
             if (item.FollowsEnemy != null) {
                 UpdateWeapon(item);
             }
 
             if (IsController(item)) {
+                item.Swept?.Release();
+
                 // Lo mueve este PC porque el controlador se fue (o nadie lo había usado): pasa a serlo de verdad. Así,
                 // si vuelve (p. ej. tras morir), no manda con lo que cargó su sala; antes se espera un poco por si ya
                 // hay quien lo controle aquí (al entrar, su pose llega en un segundo)
@@ -963,7 +982,8 @@ internal sealed class FsmStateSync {
             // Copia: su posición es la del controlador, interpolada (después de que su FSM se haya movido este frame)
             if (item.Positions.Sample(Time.unscaledTimeAsDouble, out var pose)) {
                 if (item.Body != null) {
-                    item.Body.localPosition = new Vector3(pose.X, pose.Y, item.Body.localPosition.z);
+                    item.Swept ??= SweptWall.On(item.Body, item.Fsm);
+                    item.Swept.Follow(new Vector2(pose.X, pose.Y));
                     continue;
                 }
 
@@ -1182,6 +1202,10 @@ internal sealed class FsmStateSync {
                 ArenaLeftAt = !target && fsm.FsmName == "Battle Control" ? new Dictionary<string, float>() : null,
                 ArenaSeen = fsm.ActiveStateName
             };
+            if (item.Body != null) {
+                PrepareColosseumWall(item);
+            }
+
             if (item.Encounter) {
                 Log.Info($"{fsm.gameObject.name}/{fsm.FsmName}: encuentro con diálogo (los dos lo ven y esperan a leerlo)");
             }
@@ -3401,6 +3425,59 @@ internal sealed class FsmStateSync {
                 item.Gate.enabled = true;
             }
 
+            RemoveEnemyBlocker(item);
+        }
+    }
+
+    private static void PrepareColosseumWall(Tracked item) {
+        item.WallBox = item.Body.GetComponent<BoxCollider2D>();
+        var name = item.Fsm.gameObject.name;
+        item.WallInside = name.EndsWith(" L", StringComparison.Ordinal) ? 1 : name.EndsWith(" R", StringComparison.Ordinal) ? -1 : 0;
+        var walls = item.Fsm.transform.parent;
+        if (walls != null && walls.parent != null) {
+            item.Trial = Array.Find(walls.parent.GetComponents<PlayMakerFSM>(), f => f.FsmName == "Manager");
+        }
+    }
+
+    /// <summary>
+    /// Las paredes y el techo del Coliseo vienen apagados y el juego los enciende una sola vez, al empezar la prueba («Init
+    /// Cheer»). Quien entraba o volvía con ella empezada los tenía apagados: no los veía y los atravesaba. Aquí se encienden
+    /// también en su PC en cuanto la prueba está en marcha.
+    /// <para>
+    /// Y como la reja (ver <see cref="UpdateGatePassage"/>), las de los lados dejan pasar hacia dentro al caballero que está
+    /// fuera: si no, quien entra con ellas cerradas se quedaba entre la reja y la pared, sin poder ayudar ni levantar al otro.
+    /// </para>
+    /// </summary>
+    private void UpdateColosseumWall(Tracked item) {
+        var wall = item.Fsm.gameObject;
+        if (!wall.activeSelf && item.Trial != null &&
+            item.Trial.ActiveStateName is "Start Pause" or "Extra Title Pause" or "Waves Start") {
+            wall.SetActive(true);
+            Log.Info($"{wall.name}: encendida (la prueba ya había empezado al entrar en la sala)");
+        }
+
+        var hero = Knight.Instance;
+        if (item.WallInside == 0 || item.WallBox == null || hero == null || !wall.activeInHierarchy) {
+            return;
+        }
+
+        // De su forma y no de `bounds`, que con la colisión apagada queda en cero
+        GateExtent(item.WallBox, out var width, out _);
+        var center = item.WallBox.transform.TransformPoint(item.WallBox.offset);
+        var along = (hero.transform.position.x - center.x) * item.WallInside;
+        if (along > width * 0.5f + GateClearance) {
+            RestoreWall(item);
+        } else if (along < 0f && !item.Passing) {
+            item.Passing = true;
+            item.WallBox.enabled = false;
+            AddEnemyBlocker(item, item.WallBox, hero.gameObject.layer);
+        }
+    }
+
+    private static void RestoreWall(Tracked item) {
+        if (item.Passing) {
+            item.Passing = false;
+            item.WallBox.enabled = true;
             RemoveEnemyBlocker(item);
         }
     }

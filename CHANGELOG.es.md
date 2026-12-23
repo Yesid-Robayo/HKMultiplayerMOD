@@ -9,6 +9,15 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.62.0 (sin publicar todavía)
+
+- **Paredes del Coliseo que se podían atravesar.** Quien entraba o volvía con la prueba ya empezada no tenía las paredes
+  de los lados (ni el techo, en las dos primeras pruebas): no las veía y pasaba a través de ellas. Ahora están para
+  todos, y quien sigue fuera puede entrar aunque estén cerradas, pero no volver a salir. Reportado en Discord.
+- **Paredes del Coliseo que te pasaban por encima.** En el PC de un invitado, un tirón o datos perdidos justo al cerrarse
+  podían hacer que la pared saltara por encima de tu caballero y te dejara fuera. Ahora siempre te empuja, como en el
+  juego original.
+
 ## 0.61.0
 
 - **Nuevo: cualquiera puede hostear el mundo cuando no está el anfitrión de siempre.** Mientras juegas como invitado,

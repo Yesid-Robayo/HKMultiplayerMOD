@@ -9,6 +9,15 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.62.0 (not released yet)
+
+- **Colosseum walls you could walk through.** Whoever entered or came back with a trial already started didn't have the
+  side walls (nor the ceiling, in the first two trials): they couldn't see them and walked through them. Now they're
+  there for everyone, and someone still outside can walk in even with the walls closed, but not back out. Reported on
+  Discord.
+- **Colosseum walls that passed over you.** On a guest's PC, a stutter or lost data right as the walls came in could make
+  a wall jump over your knight and leave you outside. Now it always pushes you, as in the original game.
+
 ## 0.61.0
 
 - **New: anyone can host the world when the usual host isn't around.** While you play as a guest, the mod keeps a
