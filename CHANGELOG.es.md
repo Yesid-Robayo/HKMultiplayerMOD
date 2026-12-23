@@ -17,6 +17,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Paredes del Coliseo que te pasaban por encima.** En el PC de un invitado, un tirón o datos perdidos justo al cerrarse
   podían hacer que la pared saltara por encima de tu caballero y te dejara fuera. Ahora siempre te empuja, como en el
   juego original.
+- **Logros de terminar el juego.** Tras los créditos se volvía directamente al banco, sin pasar por la pantalla de juego
+  completado, que es la que da el logro de completar el juego, los de velocidad y los de Alma de Acero, y desbloquea ese
+  modo. Ahora se ve antes de volver. Si ya terminaste el juego, termínalo una vez más para recibirlos. Reportado en
+  Discord.
+- **Diario vacío tras el final.** Después de los créditos, la lista del Diario del cazador podía quedarse en blanco hasta
+  reiniciar el juego. Reportado en Discord.
 
 ## 0.61.0
 

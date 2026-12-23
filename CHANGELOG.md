@@ -17,6 +17,12 @@ release notes.
   Discord.
 - **Colosseum walls that passed over you.** On a guest's PC, a stutter or lost data right as the walls came in could make
   a wall jump over your knight and leave you outside. Now it always pushes you, as in the original game.
+- **Achievements for finishing the game.** After the credits you went straight back to your bench, skipping the game
+  completed screen, which is the one that gives Completion, the speed achievements and the Steel Soul ones, and unlocks
+  Steel Soul mode. Now you see it before going back. If you already finished the game, finish it once more to get them.
+  Reported on Discord.
+- **Empty journal after the ending.** After the credits, the list of the Hunter's Journal could be blank until you
+  restarted the game. Reported on Discord.
 
 ## 0.61.0
 

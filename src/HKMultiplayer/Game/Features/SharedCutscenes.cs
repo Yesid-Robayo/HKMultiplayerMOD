@@ -48,8 +48,11 @@ internal sealed class SharedCutscenes {
     /// </summary>
     private static readonly HashSet<string> SharedScenes = new() {
         "Cinematic_Ending_A", "Cinematic_Ending_B", "Cinematic_Ending_C", "Cinematic_Ending_D", "Cinematic_Ending_E",
-        "End_Credits", "Cinematic_MrMushroom", "End_Game_Completion", "PermaDeath_Unlock"
+        "End_Credits", "Cinematic_MrMushroom", "End_Game_Completion", SteelSoulScene
     };
+
+    /// <summary>La pantalla que desbloquea el modo Alma de Acero: cada uno la ve solo si aún no lo tiene.</summary>
+    private const string SteelSoulScene = "PermaDeath_Unlock";
 
     /// <summary>Escenas fuera del juego a las que se llega sin volver a ninguna sala (menú, cierre).</summary>
     private static readonly HashSet<string> OutOfGameScenes = new() {
@@ -85,6 +88,12 @@ internal sealed class SharedCutscenes {
 
     /// <summary>Mientras es true, la llamada a SkipCutscene es la que ordenó el host y se deja pasar.</summary>
     private bool _skipApproved;
+
+    /// <summary>
+    /// Ya se va al banco desde una cinemática, hasta que el caballero vuelve a jugar: otro salto o su fin natural no lanzan
+    /// la vuelta otra vez ni cargan la pantalla siguiente.
+    /// </summary>
+    private bool _leaving;
 
     /// <summary>La orden de saltar llegó durante el voto (el del host completa la votación en el sitio).</summary>
     private bool _skipIssued;
@@ -196,6 +205,7 @@ internal sealed class SharedCutscenes {
 
     private void ResetLocal() {
         _current = null;
+        _leaving = false;
         _voted = false;
         _votes = 0;
         _watchers = 0;
@@ -244,6 +254,27 @@ internal sealed class SharedCutscenes {
                 orig(self);
             }
         };
+
+        On.AchievementHandler.AwardAchievementToPlayer += (orig, self, key) => {
+            if (_active?._current != null) {
+                Log.Info($"Logro del juego en {_active._current}: {key}");
+            }
+
+            orig(self, key);
+        };
+
+        // Las cinemáticas apagan la cámara del HUD, de la que cuelga el inventario; al volver a una sala, este empieza de
+        // nuevo y monta otra vez la lista del diario. En el juego tras el final se pasa por el menú y todo es nuevo; aquí
+        // se vuelve al banco, y montarla sobre la que ya hay la dejaba vacía (cuenta desde la última entrada y se sale)
+        On.JournalList.BuildEnemyList += (orig, self) => {
+            if (self.listInv != null && self.listInv.Length > 0 && self.listInv.Length == self.list.Length &&
+                self.listInv[0] != null) {
+                return;
+            }
+
+            self.itemCount = -1;
+            orig(self);
+        };
     }
 
     // =====================================================================================================
@@ -267,6 +298,7 @@ internal sealed class SharedCutscenes {
             }
 
             _current = name;
+            _leaving = false;
             _voted = false;
             _votes = 0;
             _watchers = 1;
@@ -298,10 +330,14 @@ internal sealed class SharedCutscenes {
 
     /// <summary>
     /// Fin de una cinemática compartida (su CutsceneHelper carga lo siguiente). Si sigue otra del final (los créditos,
-    /// Mr. Mushroom), se deja seguir. Si el final acaba (pantalla de partida completada o menú), todos vuelven a su
-    /// banco. Si iba a una sala de juego, quien fue llevado vuelve a la suya. Devuelve true si se cambió el destino.
+    /// Mr. Mushroom, la pantalla de partida completada, que es la que da los logros de completar la partida, y la de Alma
+    /// de Acero a quien no lo tenga), se deja seguir. Si iba al menú, todos vuelven a su banco. Si iba a una sala de juego, quien fue llevado vuelve a la suya. Devuelve true si se cambió el destino.
     /// </summary>
     private bool RedirectAfterCutscene(CutsceneHelper helper) {
+        if (_session != null && _leaving) {
+            return true;
+        }
+
         if (_session == null || _current == null || UnitySceneManager.GetActiveScene().name != _current) {
             return false;
         }
@@ -313,8 +349,10 @@ internal sealed class SharedCutscenes {
 
         switch (helper.nextSceneType) {
             case CutsceneHelper.NextScene.EndCredits:
+            case CutsceneHelper.NextScene.MrMushroomUnlock:
+            case CutsceneHelper.NextScene.GameCompletionScreen:
                 return false;
-            case CutsceneHelper.NextScene.MrMushroomUnlock when gm.playerData.GetInt("mrMushroomState") >= 8:
+            case CutsceneHelper.NextScene.PermaDeathUnlock when gm.GetStatusRecordInt("RecPermadeathMode") == 0:
                 return false;
             case CutsceneHelper.NextScene.SpecifyScene:
             case CutsceneHelper.NextScene.GGReturn:
@@ -328,6 +366,7 @@ internal sealed class SharedCutscenes {
             default:
                 // Fin del final de la partida: a su banco, sin pasar por el menú (cerraría el mundo coop)
                 Log.Info($"Fin de {_current}: todos a su banco");
+                _leaving = true;
                 _pulled = false;
                 _returnScene = null;
                 gm.ContinueGame();
@@ -370,6 +409,9 @@ internal sealed class SharedCutscenes {
         var gm = GameManager.instance;
         var ready = gm != null && !gm.IsInSceneTransition && Knight.Instance != null && !gm.isPaused &&
                     gm.gameState == GlobalEnums.GameState.PLAYING;
+        if (ready) {
+            _leaving = false;
+        }
 
         if (_returnPending && ready && !_travel.Active) {
             ReturnToSavedPlace();
@@ -519,7 +561,7 @@ internal sealed class SharedCutscenes {
 
     private void OnSkip(SessionPlayer from, PacketReader reader) {
         var scene = reader.ReadString(128);
-        if (from.Id != GameSession.HostPlayerId || scene != _current || GameManager.instance == null) {
+        if (from.Id != GameSession.HostPlayerId || scene != _current || _leaving || GameManager.instance == null) {
             return;
         }
 
@@ -646,8 +688,9 @@ internal sealed class SharedCutscenes {
 
         Log.Info($"{from.Name} ve {scene} ({watch.Watchers.Count} viéndola)");
 
-        // Quien fue llevado no arrastra a nadie: si el que la empezó ya salió, la ve solo
-        if (isNew && !pulled) {
+        // Quien fue llevado no arrastra a nadie: si el que la empezó ya salió, la ve solo. Y la de Alma de Acero tampoco:
+        // quien ya lo tiene está volviendo a su banco
+        if (isNew && !pulled && scene != SteelSoulScene) {
             foreach (var player in _session.Players) {
                 if (player.Id != from.Id) {
                     SendPull(player, scene);
