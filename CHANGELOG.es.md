@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.61.0 (sin publicar todavía)
+## 0.61.0
 
 - **Nuevo: cualquiera puede hostear el mundo cuando no está el anfitrión de siempre.** Mientras juegas como invitado,
   el mod guarda una copia del mundo en tu PC. Si tu anfitrión no puede jugar, abre «Hostear»: la copia está en tu lista

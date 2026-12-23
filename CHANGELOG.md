@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.61.0 (not released yet)
+## 0.61.0
 
 - **New: anyone can host the world when the usual host isn't around.** While you play as a guest, the mod keeps a
   copy of the world on your PC. If your host can't play, open "Host": the copy is in your list as "Copy of" and their name, and
