@@ -80,6 +80,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>"Ir con ..." del panel: aparecer junto a un compañero.</summary>
     public Features.PartnerTravel Travel { get; } = new();
 
+    /// <summary>«Volver al último banco» del panel.</summary>
+    public Features.BenchReturn BenchReturn { get; } = new();
+
     /// <summary>Finales, créditos y Mr. Mushroom a la vez para todos.</summary>
     public Features.SharedCutscenes Cutscenes { get; } = new();
 
@@ -407,6 +410,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Features.HostSettings.Current.Update();
             Actions.Update();
             Travel.Update();
+            BenchReturn.Update();
         }
 
         FrameCost.Detail("duelo, acciones y viajes");
@@ -1124,6 +1128,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { Presentations.Detach(); }, "Presentations.Detach");
         Safely(() => { Cutscenes.Detach(); }, "Cutscenes.Detach");
         Safely(() => { Travel.Detach(); }, "Travel.Detach");
+        Safely(() => { BenchReturn.Detach(); }, "BenchReturn.Detach");
         Safely(() => { Actions.Detach(); }, "Actions.Detach");
         Safely(() => { EnemyBars.Detach(); }, "EnemyBars.Detach");
         Safely(() => { BossBar.Detach(); }, "BossBar.Detach");
@@ -1274,6 +1279,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Presentations.Attach(session, Revive);
         Dreams.Attach(session, Revive);
         Travel.Attach(session, Party, Revive, Dreams, Cutscenes, Players);
+        BenchReturn.Attach(session, Revive, Dreams, Cutscenes, Travel);
         Grimmchild.Attach(session);
         Stag.Attach(session);
         DreamGateTravel.Attach(session);

@@ -250,7 +250,7 @@ internal sealed class PartnerTravel {
     /// Si este jugador está en el mundo coop de la partida (el host en el suyo, el invitado en el del host). Si no, cada
     /// uno juega su propia partida y las salas, aunque se llamen igual, no son el mismo mundo.
     /// </summary>
-    private bool InSharedWorld() =>
+    internal bool InSharedWorld() =>
         _session != null && CoopSaves.ActiveWorld != null && (_session.IsHost ? CoopSaves.IsHostWorld : !CoopSaves.IsHostWorld);
 
     /// <summary>Llamar cada frame.</summary>

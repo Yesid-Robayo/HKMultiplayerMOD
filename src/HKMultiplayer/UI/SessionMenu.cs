@@ -84,7 +84,8 @@ internal sealed class SessionMenu : GameStyledMenu {
         new() {
             Page = TravelGroupPage, Name = "viajes", Title = () => Lang.T("Viajes", "Travel"),
             Options = new[] {
-                HostSettings.PartnerTravelOption, HostSettings.StagTogetherOption, HostSettings.RespawnWithHostOption
+                HostSettings.PartnerTravelOption, HostSettings.StagTogetherOption, HostSettings.RespawnWithHostOption,
+                HostSettings.BenchReturnOption
             }
         },
         new() {
@@ -551,6 +552,9 @@ internal sealed class SessionMenu : GameStyledMenu {
         var help = AddMenuRow(page, "Ayuda");
         AddButton(help, Lang.T("Desatascar", "Unstuck"), () => Resume(MultiplayerRunner.Instance.Actions.RequestUnstuck()));
         AddButton(help, Lang.T("Recargar sala", "Reload room"), () => Resume(MultiplayerRunner.Instance.Actions.RequestReload()));
+        // Solo sale si el host lo permite
+        _benchButton = AddButton(help, Lang.T("Volver al último banco", "Return to last bench"),
+            () => Resume(MultiplayerRunner.Instance.BenchReturn.Request()));
         _partnersMessage = AddText(page, string.Empty, InfoSize);
     }
 
@@ -571,6 +575,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private string _lastMatchStatus = string.Empty;
     private UnityEngine.UI.MenuButton _matchButton;
     private UnityEngine.UI.MenuButton _undoMatchButton;
+    private UnityEngine.UI.MenuButton _benchButton;
 
     /// <summary>Pide el nivel del host o, con el resumen a la vista, lo aplica.</summary>
     private void MatchLevel() {
@@ -685,6 +690,8 @@ internal sealed class SessionMenu : GameStyledMenu {
 
         _codeVisible = false;
         _addressVisible = false;
+        // El motivo de la última vez ("hay una pelea en esta sala") ya no vale al volver a abrir
+        _partnersMessage.text = string.Empty;
         Refresh();
         ShowPage(MainPage, instant: true);
         UIManager.instance.StartCoroutine(OpenRoutine());
@@ -998,6 +1005,7 @@ internal sealed class SessionMenu : GameStyledMenu {
         // Y el mensaje solo ocupa sitio cuando dice algo
         _shownPartners = row;
         _helpTitle.gameObject.SetActive(row < MaxPartnerRows);
+        _benchButton.gameObject.SetActive(HostSettings.Current.BenchReturn);
         _partnersMessage.gameObject.SetActive(!string.IsNullOrEmpty(_partnersMessage.text));
 
         for (var i = row; i < MaxPartnerRows; i++) {

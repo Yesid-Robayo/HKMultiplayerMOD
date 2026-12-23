@@ -34,6 +34,9 @@ internal sealed class SceneTravel {
     /// <summary>Al llegar, antes de colocar al caballero: dónde colocarlo (recibe el punto pedido).</summary>
     private Func<Vector3, Vector3> _onArrival;
 
+    /// <summary>Con la sala recién cargada, antes de que el juego coloque al caballero: el punto, si no se sabía antes.</summary>
+    private Func<Vector3> _locate;
+
     /// <summary>Punto de la Puerta de los sueños del jugador, cambiado durante el viaje (se repone al acabar).</summary>
     private readonly DreamGatePoint _dreamGate = new();
 
@@ -47,8 +50,10 @@ internal sealed class SceneTravel {
     /// <summary>
     /// Empieza el viaje. False si ahora no se puede (sin juego o ya cambiando de sala). Con <paramref name="onArrival"/>,
     /// al llegar (la sala ya cargada) decide el punto final a partir del pedido y puede hacer lo que haga falta allí.
+    /// <paramref name="locate"/> es para un punto que solo se conoce con la sala cargada (un banco): se pide antes de que el
+    /// juego coloque ahí al caballero, que si no aparecía un momento en un sitio cualquiera.
     /// </summary>
-    public bool Begin(string scene, Vector3 position, Func<Vector3, Vector3> onArrival = null) {
+    public bool Begin(string scene, Vector3 position, Func<Vector3, Vector3> onArrival = null, Func<Vector3> locate = null) {
         var gm = GameManager.instance;
         if (gm == null || string.IsNullOrEmpty(scene) || gm.IsInSceneTransition) {
             return false;
@@ -59,6 +64,11 @@ internal sealed class SceneTravel {
         _position = position;
         _onArrival = onArrival;
         _startedAt = Time.unscaledTime;
+        StopLocating();
+        if (locate != null) {
+            _locate = locate;
+            UnitySceneManager.activeSceneChanged += OnActiveSceneChanged;
+        }
 
         // El juego coloca al caballero en el punto de la Puerta de los sueños al entrar así: se pone ahí el pedido
         var pd = PlayerData.instance;
@@ -80,7 +90,30 @@ internal sealed class SceneTravel {
         return true;
     }
 
+    private void OnActiveSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to) {
+        if (_target == null || to.name != _target) {
+            return;
+        }
+
+        var locate = _locate;
+        StopLocating();
+        try {
+            _position = locate();
+            _dreamGate.Use(PlayerData.instance, _position);
+        } catch (Exception e) {
+            Log.Warn($"Buscar el punto de llegada en {to.name}: {e.Message}");
+        }
+    }
+
+    private void StopLocating() {
+        if (_locate != null) {
+            _locate = null;
+            UnitySceneManager.activeSceneChanged -= OnActiveSceneChanged;
+        }
+    }
+
     public void Cancel() {
+        StopLocating();
         _target = null;
         _onArrival = null;
         RestoreDreamGate();
@@ -102,6 +135,7 @@ internal sealed class SceneTravel {
                 Log.Warn($"El viaje a {_target} no terminó");
                 _target = null;
                 _onArrival = null;
+                StopLocating();
                 RestoreDreamGate();
             }
 
@@ -109,6 +143,7 @@ internal sealed class SceneTravel {
         }
 
         _target = null;
+        StopLocating();
         RestoreDreamGate();
         var position = _position;
         var onArrival = _onArrival;

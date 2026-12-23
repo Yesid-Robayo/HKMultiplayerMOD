@@ -512,5 +512,15 @@
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} が同時に同じものを買いました。{1} ジオを返金しました",
  "{0} brought progress from this world played without you: it was merged.": "{0} があなた抜きで進めたこのワールドの進行を持ってきました。統合しました。",
  "Heal partners with Focus": "集中で仲間を回復",
- "{0} healed you": "{0} があなたを回復しました"
+ "{0} healed you": "{0} があなたを回復しました",
+ "Return to last bench": "最後のベンチに戻る",
+ "The host doesn't allow returning to the last bench": "ホストが最後のベンチに戻ることを許可していません",
+ "Not now: there's a fight in this room": "今はできません：この部屋で戦闘中です",
+ "You haven't rested at any bench yet": "まだどのベンチでも休んでいません",
+ "Couldn't return to the last bench": "最後のベンチに戻れませんでした",
+ "{0} returned to their last bench": "{0} が最後のベンチに戻りました",
+ "You can't return to the bench right now": "今はベンチに戻れません",
+ "You can't return to the bench from here": "ここからはベンチに戻れません",
+ "You're already sitting on a bench": "すでにベンチに座っています",
+ "Your last bench is somewhere you can't go this way": "最後のベンチはこの方法では行けない場所にあります"
 }

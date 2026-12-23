@@ -498,6 +498,7 @@ travel and game.
 | Gift geo · Allow going to a partner | Yes · No | Yes |
 | Skip cutscenes | Vote · Anyone | Vote |
 | Travel together (stag and Dreamgate) | Yes · No | Yes |
+| Return to last bench (a button in the pause menu takes you there without dying; not in fights or dreams) | Yes · No | No |
 | Shared map (with No, each player has their own map) | Yes · No | Yes |
 | Respawn with the host (when everyone goes down) | Yes · No | Yes |
 | Match the host's level (guests, from a bench) | Yes · No | Yes |

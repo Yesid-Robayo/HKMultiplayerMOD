@@ -3116,6 +3116,27 @@ internal sealed class FsmStateSync {
         fsm.gameObject.name.StartsWith("White Palace Lift", StringComparison.Ordinal);
 
     /// <summary>
+    /// Si hay una reja de batalla cerrada y el caballero no está fuera de ella. No cuentan las que la sala trae cerradas de
+    /// fábrica (<c>Start Closed</c>): lo están sin pelea alguna.
+    /// </summary>
+    public static bool InsideClosedArena() {
+        var sync = _active;
+        if (sync == null || HeroOutsideClosedArena()) {
+            return false;
+        }
+
+        foreach (var item in sync._tracked) {
+            if (item.Gate != null && item.Fsm != null && item.Fsm.isActiveAndEnabled &&
+                item.Fsm.ActiveStateName.IndexOf("Close", StringComparison.Ordinal) >= 0 &&
+                item.Fsm.FsmVariables.FindFsmBool("Start Closed") is not { Value: true }) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Si el caballero de este PC está fuera de una arena cerrada en la sala (al otro lado de una reja de batalla o de
     /// jefe cerrada, del lado contrario a la arena). Solo entonces una zona de cámara puede dejarlo fuera de la vista
     /// (<see cref="Features.ArenaCamera"/>); en el resto de la sala manda el juego.

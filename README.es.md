@@ -502,6 +502,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Regalar geo · Permitir ir con un compañero | Sí · No | Sí |
 | Saltar cinemáticas | Votación · Cualquiera | Votación |
 | Viajar juntos (ciervo y Portal Onírico) | Sí · No | Sí |
+| Volver al último banco (un botón en la pausa te lleva allí sin morir; no en peleas ni en sueños) | Sí · No | No |
 | Mapa compartido (con No, cada jugador tiene su propio mapa) | Sí · No | Sí |
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |
 | Ponerse al nivel del host (invitados, desde un banco) | Sí · No | Sí |

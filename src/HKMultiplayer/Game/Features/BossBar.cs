@@ -42,10 +42,22 @@ internal sealed class BossBar {
 
         /// <summary>Ya se movió o recibió daño: está peleando (ver <see cref="Engaged"/>).</summary>
         public bool Engaged;
+
+        /// <summary>Hasta cuándo se le deja colocarse al llegar a la sala (0 si aún no se ha jugado en ella). Ver <see cref="Watch"/>.</summary>
+        public float SettleUntil;
+
+        /// <summary>Dónde quedó colocado.</summary>
+        public Vector3 RestPosition;
+
+        /// <summary>Se movió después de colocarse: está despierto.</summary>
+        public bool Awake;
     }
 
     /// <summary>Lo que tiene que moverse un jefe desde donde apareció para darlo por despierto.</summary>
     private const float WakeDistance = 0.5f;
+
+    /// <summary>Lo que se le deja a un jefe para colocarse en su sitio al llegar a la sala (el Falso Caballero sube al techo).</summary>
+    private const float SettleSeconds = 1f;
 
     private sealed class Bar {
         public RectTransform Root;
@@ -155,9 +167,36 @@ internal sealed class BossBar {
         }
     }
 
+    /// <summary>
+    /// Sigue qué jefes están despiertos, con la barra puesta o no: los que se mueven después de haberse colocado. Contar desde
+    /// donde los crea la sala daba por despierto al que solo se colocaba en su escondite.
+    /// </summary>
+    private void Watch() {
+        foreach (var tracked in _tracked) {
+            if (tracked.Awake || tracked.Health == null || !tracked.Health.gameObject.activeInHierarchy) {
+                continue;
+            }
+
+            var position = tracked.Health.transform.position;
+            if (tracked.SettleUntil <= 0f) {
+                tracked.SettleUntil = Time.time + SettleSeconds;
+            }
+
+            if (Time.time < tracked.SettleUntil) {
+                tracked.RestPosition = position;
+            } else if ((position - tracked.RestPosition).sqrMagnitude > WakeDistance * WakeDistance) {
+                tracked.Awake = true;
+            }
+        }
+    }
+
     /// <summary>Llamar en LateUpdate.</summary>
     public void Update(string scene) {
         var gm = GameManager.instance;
+        if (scene.Length > 0 && gm != null && gm.gameState is GlobalEnums.GameState.PLAYING or GlobalEnums.GameState.PAUSED) {
+            Watch();
+        }
+
         var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : null;
         if (scene.Length == 0 || gm == null || gm.isPaused || camera == null || !HostSettings.Current.ShowBossBar ||
             UI.HudCanvas.GameHudHidden() ||
@@ -242,6 +281,27 @@ internal sealed class BossBar {
         }
 
         return tracked.Engaged;
+    }
+
+    /// <summary>
+    /// Si en la sala hay un jefe vivo peleando: ya recibió daño o se movió después de colocarse (ver <see cref="Watch"/>), aunque
+    /// ahora esté fuera de la vista o el host haya desactivado la barra.
+    /// </summary>
+    public static bool Fighting() {
+        if (_active == null) {
+            return false;
+        }
+
+        foreach (var tracked in _active._tracked) {
+            var health = tracked.Health;
+            if (health != null && health.gameObject.activeInHierarchy && !health.isDead && health.hp > 0 &&
+                health.hp < MaxSensibleHealth && !Scene.EnemySync.IsDying(health) &&
+                (health.hp < tracked.MaxHealth || tracked.Awake)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Si el jefe está a la vista (o cerca del borde): antes de que aparezca no se muestra su barra.</summary>

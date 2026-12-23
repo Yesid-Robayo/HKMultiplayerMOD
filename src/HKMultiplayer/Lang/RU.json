@@ -512,5 +512,15 @@
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} купил то же самое в тот же момент: возвращено {1} гео",
  "{0} brought progress from this world played without you: it was merged.": "{0} принёс прогресс этого мира, сыгранный без вас: он объединён.",
  "Heal partners with Focus": "Лечить напарников фокусом",
- "{0} healed you": "{0} вылечил вас"
+ "{0} healed you": "{0} вылечил вас",
+ "Return to last bench": "К последней скамейке",
+ "The host doesn't allow returning to the last bench": "Хост не разрешает возвращаться к последней скамейке",
+ "Not now: there's a fight in this room": "Не сейчас: в этой комнате идёт бой",
+ "You haven't rested at any bench yet": "Вы ещё не отдыхали ни на одной скамейке",
+ "Couldn't return to the last bench": "Не удалось вернуться к последней скамейке",
+ "{0} returned to their last bench": "{0} возвращается к последней скамейке",
+ "You can't return to the bench right now": "Сейчас нельзя вернуться к скамейке",
+ "You can't return to the bench from here": "Отсюда нельзя вернуться к скамейке",
+ "You're already sitting on a bench": "Вы уже сидите на скамейке",
+ "Your last bench is somewhere you can't go this way": "Ваша последняя скамейка там, куда так не попасть"
 }

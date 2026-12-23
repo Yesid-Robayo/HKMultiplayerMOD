@@ -229,6 +229,13 @@ internal sealed class HostSettings {
     public static readonly HostOption ShareWorldCopyOption = new(30, "shareWorldCopy", "Copia del mundo para los invitados",
         "World copy for guests", YesNoValues, YesNo, YesNoEnglish, 0);
 
+    /// <summary>
+    /// Si cada uno puede volver a su último banco desde el panel (ver <see cref="Features.BenchReturn"/>). Lo pidió un
+    /// jugador. No por defecto: a algunos grupos les quita dificultad.
+    /// </summary>
+    public static readonly HostOption BenchReturnOption = new(31, "benchReturn", "Volver al último banco",
+        "Return to last bench", YesNoValues, YesNo, YesNoEnglish, 1);
+
     /// <summary>Todos, en el orden del mensaje y del panel (su posición es su <see cref="HostOption.Index"/>).</summary>
     public static readonly HostOption[] Options = {
         BossHealthOption, EnemyHealthOption, PartnerInRoomOption, WholePartyOption, DamageTakenOption,
@@ -236,7 +243,7 @@ internal sealed class HostSettings {
         ShowNamesOption, ShowPartnerHealthOption, ShowArrowsOption, ShowPartnerOnMapOption, ShowNoticesOption, ShowBossBarOption,
         ShowEnemyBarsOption, GeoGiftsOption, PartnerTravelOption, SkipCutscenesOption, StagTogetherOption, SharedMapOption,
         RespawnWithHostOption, AllowMatchHostOption, PartnerMapWithoutCompassOption, PauseStopsGameOption, SharedItemsOption,
-        PvpOption, HealPartnerOption, ShareWorldCopyOption
+        PvpOption, HealPartnerOption, ShareWorldCopyOption, BenchReturnOption
     };
 
     /// <summary>Posición elegida de cada ajuste.</summary>
@@ -317,6 +324,9 @@ internal sealed class HostSettings {
 
     /// <summary>Si cada invitado recibe una copia del mundo para poder hostearlo.</summary>
     public bool ShareWorldCopy => Flag(ShareWorldCopyOption);
+
+    /// <summary>Si cada uno puede volver a su último banco desde el panel.</summary>
+    public bool BenchReturn => Flag(BenchReturnOption);
 
     /// <summary>Si los jugadores pueden herirse entre ellos sin duelo.</summary>
     public bool Pvp => Flag(PvpOption);

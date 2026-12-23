@@ -17,6 +17,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   anfitrión de siempre vuelve y entra contigo, recupera su personaje y todo lo que jugaron, y la próxima vez lo hostea
   él con todo. Si cada uno siguió jugando por su lado, al volver a juntarse se suma lo de los dos: lo que hizo
   cualquiera queda hecho. El anfitrión puede apagarlo con «Copia del mundo para los invitados». Sugerido en Discord.
+- **Nuevo: volver al último banco.** Un botón del menú de pausa te lleva al último banco donde descansaste, sin morir y
+  sin perder geo. Va solo quien lo pulsa, y los demás ven un aviso. No funciona en peleas, sueños, el Coliseo, el Palacio
+  Blanco ni Godhome. Viene apagado: el anfitrión lo activa con «Volver al último banco» en los ajustes de la partida.
+  Sugerido en Discord.
 - **Arreglado: la tercera prueba del Coliseo de los Insensatos ya no se queda bloqueada.** Después de los dos
   Retorcedores de Almas, los enemigos de la oleada siguiente podían quedarse escondidos para siempre, sin nadie a quien
   matar y con las puertas cerradas. Ahora salen siempre, también si cae el jugador con el que estaban. Reportado en

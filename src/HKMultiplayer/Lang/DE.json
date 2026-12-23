@@ -512,5 +512,15 @@
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} hat gleichzeitig dasselbe gekauft: {1} Geo zurückerstattet",
  "{0} brought progress from this world played without you: it was merged.": "{0} brachte Fortschritt aus dieser Welt mit, der ohne dich gespielt wurde: Er wurde zusammengeführt.",
  "Heal partners with Focus": "Mitspieler mit Fokus heilen",
- "{0} healed you": "{0} hat dich geheilt"
+ "{0} healed you": "{0} hat dich geheilt",
+ "Return to last bench": "Zur letzten Bank zurück",
+ "The host doesn't allow returning to the last bench": "Der Host erlaubt die Rückkehr zur letzten Bank nicht",
+ "Not now: there's a fight in this room": "Jetzt nicht: in diesem Raum wird gekämpft",
+ "You haven't rested at any bench yet": "Du hast noch auf keiner Bank gerastet",
+ "Couldn't return to the last bench": "Rückkehr zur letzten Bank nicht möglich",
+ "{0} returned to their last bench": "{0} ist zur letzten Bank zurückgekehrt",
+ "You can't return to the bench right now": "Du kannst gerade nicht zur Bank zurück",
+ "You can't return to the bench from here": "Von hier aus kannst du nicht zur Bank zurück",
+ "You're already sitting on a bench": "Du sitzt schon auf einer Bank",
+ "Your last bench is somewhere you can't go this way": "Deine letzte Bank ist an einem Ort, den du so nicht erreichst"
 }

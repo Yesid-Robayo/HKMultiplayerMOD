@@ -17,6 +17,10 @@ release notes.
   joins you, they get their character and everything you played, and next time they host it with all of it. If each of
   you kept playing on your own, both sides are combined when you meet again: whatever anyone did stays done. The host
   can turn it off with "World copy for guests". Suggested on Discord.
+- **New: return to the last bench.** A button in the pause menu takes you to the last bench you rested at, without dying
+  or losing geo. Only the player who presses it travels, and the others see a notice. It doesn't work in fights, dreams,
+  the Colosseum, the White Palace or Godhome. It's off by default: the host turns it on with "Return to last bench" in the
+  game settings. Suggested on Discord.
 - **Fixed: the third trial of the Colosseum of Fools no longer gets stuck.** After the two Soul Twisters, the enemies
   of the next wave could stay hidden forever, leaving nobody to kill and the gates shut. Now they always come out, even
   if the player they were with goes down. Reported on Discord.
