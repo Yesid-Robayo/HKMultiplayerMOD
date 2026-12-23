@@ -28,6 +28,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   donde iba y se apaga a su hora. Reportado en Discord.
 - **Rayos de la Radiancia que apuntaban distinto en cada pantalla.** En las ráfagas de los ojos, un jugador veía los rayos
   en una dirección y su compañero en otra. Ahora apuntan igual para todos.
+- **Menú de pausa bloqueado durante un combate.** Si la escena de entrada de un jefe pasaba de un PC a otro a la mitad, un
+  jugador podía quedarse sin poder abrir la pausa en todo el combate. Visto con la Radiancia Absoluta.
 
 ## 0.61.0
 

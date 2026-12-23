@@ -28,6 +28,8 @@ release notes.
   from where it was and turns off on time. Reported on Discord.
 - **Radiance beams pointing differently on each screen.** In the eye beam bursts, one player saw the beams in one
   direction and their partner in another. Now they point the same way for everyone.
+- **Pause menu locked during a fight.** If a boss's entrance scene passed from one PC to another halfway through, a player
+  could be left unable to open the pause menu for the whole fight. Seen with the Absolute Radiance.
 
 ## 0.61.0
 

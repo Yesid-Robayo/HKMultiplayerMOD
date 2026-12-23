@@ -492,6 +492,9 @@ internal sealed class FsmStateSync {
         /// </summary>
         public List<FsmStateAction> SelfMuted;
 
+        /// <summary>Bloqueos de este jugador que puso aquí su lógica y aún no quitó (ver <see cref="NoteHeroLocks"/>).</summary>
+        public List<string> HeroLocks;
+
         /// <summary>Cuándo lo reclamó su controlador (este PC u otro) por última vez: para desempatar dos cruzadas.</summary>
         public float ClaimedAt = -100f;
 
@@ -1649,6 +1652,8 @@ internal sealed class FsmStateSync {
                         sync.OnControlledSwitch(item, toState.Name);
                     }
                 }
+
+                NoteHeroLocks(item, toState);
             }
 
             orig(self, toState);
@@ -2118,7 +2123,8 @@ internal sealed class FsmStateSync {
             // batalla seguía quieto hasta que un golpe le devolvía el control
             var forLocalHero = item.Encounter || item.Battle && LocalChallenger();
             foreach (var action in fsmState.Actions) {
-                if (action.Enabled && (PlayerDataActions.Contains(action.GetType().Name) && !SetsOwnField(forLocalHero, action) ||
+                if (action.Enabled && (PlayerDataActions.Contains(action.GetType().Name) && !SetsOwnField(forLocalHero, action) &&
+                                       !ReleasesHeroLock(item, action) ||
                                        !forLocalHero && TouchesHero(action, item.Fsm.Fsm))) {
                     action.Enabled = false;
                     DisabledActions.Add(action);
@@ -2126,6 +2132,36 @@ internal sealed class FsmStateSync {
             }
         }
     }
+
+    /// <summary>Datos de cada jugador que una escena pone al empezar y quita al acabar.</summary>
+    private static readonly HashSet<string> HeroLockFields = new() { "disablePause", "isInvincible" };
+
+    /// <summary>
+    /// Apunta los bloqueos que este estado pone (o quita) de verdad a este jugador. La entrada de la Radiancia Absoluta
+    /// apaga la pausa en cada PC al llegar; si después pasaba a llevarla otro, el estado que la enciende llegaba como copia,
+    /// sin sus cambios de datos del jugador, y aquí no se podía abrir la pausa en todo el combate.
+    /// </summary>
+    private static void NoteHeroLocks(Tracked item, FsmState state) {
+        foreach (var action in state.Actions) {
+            // (las de una copia que no se hacen aquí ya están apagadas: ver PrepareCopy)
+            if (action is not HutongGames.PlayMaker.Actions.SetPlayerDataBool { Enabled: true, value: not null } set ||
+                set.boolName?.Value is not { } field || !HeroLockFields.Contains(field)) {
+                continue;
+            }
+
+            if (!set.value.Value) {
+                item.HeroLocks?.Remove(field);
+            } else if (item.HeroLocks?.Contains(field) != true) {
+                (item.HeroLocks ??= new List<string>()).Add(field);
+            }
+        }
+    }
+
+    /// <summary>Si quita un bloqueo que la lógica de este mismo objeto puso en este PC: se hace también en la copia.</summary>
+    private static bool ReleasesHeroLock(Tracked item, FsmStateAction action) =>
+        item.HeroLocks is { Count: > 0 } locks &&
+        action is HutongGames.PlayMaker.Actions.SetPlayerDataBool { value: { Value: false } } set &&
+        locks.Contains(set.boolName?.Value);
 
     /// <summary>
     /// En un encuentro con diálogo, lo que pone un dato propio de cada jugador (no llega por el progreso compartido) se
