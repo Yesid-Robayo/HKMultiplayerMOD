@@ -129,16 +129,21 @@ internal sealed class PartnerAmbient {
         _scanAt = scene.Length > 0 ? Time.unscaledTime + ScanDelay : -1f;
     }
 
-    /// <summary>El avatar de un compañero se dibujó en <paramref name="position"/>.</summary>
-    public void Touch(ushort playerId, Vector3 position, Transform avatar) {
-        var now = Time.unscaledTime;
-        // Con el tiempo de repaso de la sala de este frame (ver Scene.ScanBudget): si no queda, en el siguiente
-        if (_scanAt >= 0f && now >= _scanAt && Scene.ScanBudget.HasTime()) {
+    /// <summary>
+    /// Busca lo de la sala poco después de entrar, haya o no un compañero: hacerlo al llegar él se juntaba con crear su muñeco.
+    /// Con el tiempo de repaso de este frame (ver Scene.ScanBudget): si no queda, en el siguiente. Llamar cada frame.
+    /// </summary>
+    public void ScanIfDue() {
+        if (_scanAt >= 0f && Time.unscaledTime >= _scanAt && Scene.ScanBudget.HasTime()) {
             var start = Scene.ScanBudget.Begin();
             Scan();
             Scene.ScanBudget.End(start);
         }
+    }
 
+    /// <summary>El avatar de un compañero se dibujó en <paramref name="position"/>.</summary>
+    public void Touch(ushort playerId, Vector3 position, Transform avatar) {
+        var now = Time.unscaledTime;
         _avatars[playerId] = avatar;
         if (_pigeons.Count == 0 && _rubble.Count == 0 && _shrooms.Count == 0 && _scuttlers.Count == 0 && _spawners.Count == 0 ||
             _nextCheck.TryGetValue(playerId, out var next) && now < next) {

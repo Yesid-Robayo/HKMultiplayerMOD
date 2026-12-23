@@ -397,6 +397,9 @@ internal sealed class PlayerEffects {
         }
 
         _remotes.Clear();
+        _spare?.Destroy();
+        _spare = null;
+        _spareTemplates = null;
         _templates?.Destroy();
         _templates = null;
         _localCompanions.SetTemplates(null);
@@ -787,6 +790,49 @@ internal sealed class PlayerEffects {
         remote.Effects?.Companions?.Read(reader, tick);
     }
 
+    /// <summary>Los efectos ya creados para el próximo compañero que llegue, y las plantillas de las que salieron.</summary>
+    private RemoteEffects _spare;
+
+    private HeroEffectTemplates _spareTemplates;
+
+    private Transform Parking {
+        get {
+            if (_parking == null) {
+                _parking = new GameObject("HKMultiplayer efectos de compañeros");
+                Object.DontDestroyOnLoad(_parking);
+            }
+
+            return _parking.transform;
+        }
+    }
+
+    /// <summary>
+    /// Deja creados unos efectos para el próximo compañero: son cientos de objetos, y crearlos al verlo llegar cortaba el
+    /// juego. Llamar con la pantalla en negro. Devuelve si los acaba de crear.
+    /// </summary>
+    public bool PrepareSpare() {
+        if (_session == null || _spare is { Broken: false } && _spareTemplates is { IsValid: true } &&
+            _spareTemplates.Hero == Knight.Instance) {
+            return false;
+        }
+
+        _spare?.Destroy();
+        _spare = null;
+        var templates = Templates();
+        if (templates != null) {
+            _spare = new RemoteEffects(templates, "repuesto", Parking);
+            _spareTemplates = templates;
+        }
+
+        return _spare != null;
+    }
+
+    /// <summary>Enciende y apaga los de repuesto con un muñeco de prueba, que después se destruye.</summary>
+    public void RehearseSpare(RemoteAvatar avatar) {
+        _spare?.AttachTo(avatar);
+        _spare?.Detach();
+    }
+
     /// <summary>
     /// El avatar de un jugador se acaba de dibujar en el tick <paramref name="renderTick"/> de su reloj: se pegan sus
     /// efectos y salen los eventos que ya tocan. Llamar después de <see cref="RemoteAvatar.Apply"/>.
@@ -802,17 +848,22 @@ internal sealed class PlayerEffects {
         }
 
         if (remote.Effects == null) {
+            var step = FrameCost.Now;
             var templates = Templates();
+            step = FrameCost.Step("plantillas de efectos", step);
             if (templates == null) {
                 return;
             }
 
-            if (_parking == null) {
-                _parking = new GameObject("HKMultiplayer efectos de compañeros");
-                Object.DontDestroyOnLoad(_parking);
+            if (_spare is { Broken: false } && _spareTemplates == templates) {
+                remote.Effects = _spare;
+                _spare = null;
+                remote.Effects.SetOwner(player.Name);
+            } else {
+                remote.Effects = new RemoteEffects(templates, player.Name, Parking);
             }
 
-            remote.Effects = new RemoteEffects(templates, player.Name, _parking.transform);
+            FrameCost.Step("crear efectos", step);
         }
 
         remote.Effects.AttachTo(avatar);

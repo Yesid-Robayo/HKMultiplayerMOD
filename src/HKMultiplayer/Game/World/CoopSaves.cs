@@ -289,8 +289,10 @@ internal static class CoopSaves {
         }
 
         try {
+            var step = Util.FrameCost.Now;
             SharedProgress.FlushNow();
             self.SaveLevelState();
+            step = Util.FrameCost.Step("guardar la sala", step);
             var playerData = self.playerData;
             playerData.SetFloat("playTime", self.PlayTime);
             ResetGameTimer?.Invoke(self, null);
@@ -304,7 +306,9 @@ internal static class CoopSaves {
             playerData.SetString("version", "1.5.12620");
             playerData.CountGameCompletion();
             WorldStore.Save(world, new SaveGameData(playerData, self.sceneData), background: true);
+            step = Util.FrameCost.Step("copiar para guardar", step);
             Saved?.Invoke(world);
+            Util.FrameCost.Step("avisar del guardado", step);
             callback?.Invoke(true);
         } catch (Exception e) {
             Log.Error($"Error al guardar el mundo coop: {e}");

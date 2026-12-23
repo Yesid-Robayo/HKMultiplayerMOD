@@ -10,6 +10,12 @@ namespace HKMultiplayer.Game.Scene;
 /// esto, cada sistema vuelve a repasar poco después de que se cargue una.
 /// </summary>
 internal static class SceneLoads {
+    /// <summary>
+    /// Lo que espera de más cada sistema en sus segundos repasos, para que no caigan todos en el mismo frame: primero los
+    /// enemigos, que son los que más se notan.
+    /// </summary>
+    public const float MoversTurn = 0.05f, ObjectsTurn = 0.1f, BreakablesTurn = 0.15f;
+
     /// <summary>Lo que se espera tras cargarse una parte para repasar (que sus objetos ya estén encendidos).</summary>
     private const float RescanDelay = 0.3f;
 
@@ -34,13 +40,13 @@ internal static class SceneLoads {
 
     /// <summary>
     /// Llamar cada frame: true cuando toca repasar porque se cargó una parte desde la última vez (<paramref name="seen"/>
-    /// y <paramref name="rescanAt"/> son del sistema que pregunta).
+    /// y <paramref name="rescanAt"/> son del sistema que pregunta, y <paramref name="turn"/>, su turno).
     /// </summary>
-    public static bool ShouldRescan(ref int seen, ref float rescanAt) {
+    public static bool ShouldRescan(ref int seen, ref float rescanAt, float turn = 0f) {
         var now = Time.unscaledTime;
         if (seen != _version) {
             seen = _version;
-            rescanAt = now + RescanDelay;
+            rescanAt = now + RescanDelay + turn;
         }
 
         if (rescanAt > 0f && now >= rescanAt) {

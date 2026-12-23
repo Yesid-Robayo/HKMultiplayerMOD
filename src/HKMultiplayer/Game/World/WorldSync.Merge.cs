@@ -155,6 +155,7 @@ internal sealed partial class WorldSync {
         }
 
         SendWorld(wait.Target, world, wait.Key);
+        _worldSentAt = UnityEngine.Time.unscaledTime;
         _saveSoon = true;
     }
 

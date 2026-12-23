@@ -277,8 +277,24 @@ internal sealed class PartnerHud {
         }
     }
 
+    /// <summary>Los dibujos y el panel, en frames distintos y con la pantalla en negro: al salir por primera vez se notaban.</summary>
+    private bool _spritesReady;
+
+    private void Prepare() {
+        if (_root != null || _session == null || Knight.Instance == null || FrameCost.IsVisible()) {
+            return;
+        }
+
+        if (!_spritesReady) {
+            _spritesReady = HudSprites.TryLoad();
+        } else if (HudSprites.TryLoad()) {
+            Build();
+        }
+    }
+
     /// <summary>Llamar en LateUpdate, después de dibujar a los remotos.</summary>
     public void Update(string scene) {
+        Prepare();
         var gm = GameManager.instance;
         var playing = _session != null && _party != null && scene.Length > 0 && gm != null && !gm.isPaused &&
                       !UI.HudCanvas.GameHudHidden() &&
@@ -289,11 +305,14 @@ internal sealed class PartnerHud {
         }
 
         if (_root == null) {
+            var step = FrameCost.Now;
             if (!HudSprites.TryLoad()) {
                 return;
             }
 
+            step = FrameCost.Step("dibujos del panel", step);
             Build();
+            FrameCost.Step("montar el panel", step);
         }
 
         SetVisible(true);

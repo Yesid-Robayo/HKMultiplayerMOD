@@ -31,6 +31,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: la Radiancia ya no se queda quieta para siempre en mitad del combate.** Si pasaba de un jugador a otro
   justo cuando preparaba un hechizo, lo pedía dos veces y se quedaba esperando uno que no llegaba. Ahora sigue atacando
   con normalidad. Reportado en Discord.
+- **Mejorado: sin tirones al entrar.** El juego se cortaba un momento cuando un compañero llegaba a tu sala, cuando
+  alguien entraba en la partida y al recibir o cambiar una skin. Ahora todo eso se prepara antes o poco a poco, y la
+  partida sigue fluida.
 - **Mejorado: guardar ya no para el juego del anfitrión.** Con una partida avanzada, cada guardado y cada jugador que
   entraba podían dar un tirón, más largo si el disco estaba ocupado.
 

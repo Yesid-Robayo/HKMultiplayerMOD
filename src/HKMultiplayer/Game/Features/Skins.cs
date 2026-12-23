@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -125,11 +126,26 @@ internal sealed class Skins {
 
         public readonly Dictionary<string, Texture2D> Textures = new();
 
+        /// <summary>Hojas que se están preparando en otro hilo o esperan a subir a la tarjeta.</summary>
+        public readonly Dictionary<string, Sheet> Sheets = new();
+
         /// <summary>Archivos cuya textura no se pudo crear (no se reintenta).</summary>
         public readonly HashSet<string> Failed = new();
 
         /// <summary>Avisos al leerla en otro hilo (se registran en el principal).</summary>
         public readonly List<string> Warnings = new();
+    }
+
+    /// <summary>Una hoja en camino: leída y comprimida en otro hilo, y luego subida a la tarjeta (ver <see cref="SheetUpload"/>).</summary>
+    private sealed class Sheet {
+        /// <summary>La hoja lista; null si ese PNG no lo entiende <see cref="SkinImage"/> (se crea entonces como siempre).</summary>
+        public Task<RawSheet> Job;
+
+        /// <summary>Textura creada y aún sin llenar.</summary>
+        public Texture2D Staged;
+
+        /// <summary>La colección con la que se repara, si se prepara así (para el camino de siempre).</summary>
+        public tk2dSpriteCollectionData Repair;
     }
 
     private static Skins _active;
@@ -188,7 +204,13 @@ internal sealed class Skins {
     /// <summary>Imagen del orbe lleno de la skin propia (null si no lleva o aún no se creó).</summary>
     private Texture2D _orbTexture;
 
-    /// <summary>Texturas creadas este frame (crearlas cuesta: como mucho una por frame).</summary>
+    /// <summary>Materiales compartidos a los que se les puede haber puesto una skin, con su colección (del último repaso).</summary>
+    private readonly List<(Material Material, string Collection)> _sharedMaterials = new();
+
+    /// <summary>Si falta poner la imagen del orbe (va en el cuadro siguiente al resto: las dos búsquedas juntas pasaban de 5 ms).</summary>
+    private bool _orbDue;
+
+    /// <summary>Texturas creadas este frame por el camino de siempre (como mucho una).</summary>
     private int _texturesThisFrame;
 
     /// <summary>Desde cuándo espera alguna textura a un momento sin juego para crearse (-1 si ninguna).</summary>
@@ -412,7 +434,9 @@ internal sealed class Skins {
             known.Package ??= skin.Package;
             // La huella solo cubre lo que se envía: la conocida (recibida de un compañero, o de la caché) no tiene el HUD,
             // el geo ni el orbe propios, y antes se perdían; y dos carpetas que solo se diferencian en esos archivos
-            // tienen la misma huella (el HUD no cambiaba)
+            // tienen la misma huella (el HUD no cambiaba). Antes, lo compartido vuelve a lo del juego: las hojas que cambian se
+            // destruyen
+            RestoreShared(known);
             if (MergeLocalFiles(known, skin)) {
                 _sharedAppliedHash = null;
             }
@@ -428,6 +452,7 @@ internal sealed class Skins {
 
             _skins[skin.Hash] = skin;
             Log.Info($"Skin propia lista: {skin.Name} ({skin.Hash}, {skin.Package.Length / 1048576f:0.0} MB)");
+            PrepareAll(skin);
         }
 
         if (previous != null && previous != skin && !InUse(previous.Hash)) {
@@ -444,7 +469,7 @@ internal sealed class Skins {
         known.Files ??= new Dictionary<string, byte[]>();
         var changed = false;
         foreach (var pair in read.Files) {
-            if (known.Files.TryGetValue(pair.Key, out var old) && old.Length == pair.Value.Length && old.SequenceEqual(pair.Value)) {
+            if (known.Files.TryGetValue(pair.Key, out var old) && SameBytes(old, pair.Value)) {
                 continue;
             }
 
@@ -457,11 +482,40 @@ internal sealed class Skins {
                 known.Textures.Remove(pair.Key);
             }
 
+            DropSheet(known, pair.Key);
             known.Failed.Remove(pair.Key);
             changed = true;
         }
 
         return changed;
+    }
+
+    /// <summary>Si dos archivos son iguales. De 8 en 8 bytes: con <c>SequenceEqual</c>, una skin de 24 MB paraba el juego 30 ms.</summary>
+    private static unsafe bool SameBytes(byte[] a, byte[] b) {
+        if (ReferenceEquals(a, b)) {
+            return true;
+        }
+
+        if (a.Length != b.Length) {
+            return false;
+        }
+
+        fixed (byte* pa = a, pb = b) {
+            var i = 0;
+            for (; i <= a.Length - 8; i += 8) {
+                if (*(long*) (pa + i) != *(long*) (pb + i)) {
+                    return false;
+                }
+            }
+
+            for (; i < a.Length; i++) {
+                if (pa[i] != pb[i]) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Lee una carpeta de skin, la comprueba y la empaqueta (en otro hilo).</summary>
@@ -983,6 +1037,10 @@ internal sealed class Skins {
         if (!_skins.ContainsKey(skin.Hash)) {
             skin.Package = _session.IsHost ? data : null;
             _skins[skin.Hash] = skin;
+            if (ShowOthers) {
+                PrepareAll(skin);
+            }
+
             if (fromNetwork) {
                 Log.Info($"Skin recibida: {skin.Name} ({skin.Hash}, {data.Length / 1048576f:0.0} MB)");
                 SaveCached(skin.Hash, data);
@@ -1022,11 +1080,18 @@ internal sealed class Skins {
             return;
         }
 
+        var step = FrameCost.Now;
         RestoreShared(skin);
+        step = FrameCost.Step("quitar la skin de lo compartido", step);
         foreach (var texture in skin.Textures.Values) {
             if (texture != null) {
                 UnityEngine.Object.Destroy(texture);
             }
+        }
+
+        FrameCost.Step("soltar texturas", step);
+        foreach (var file in skin.Sheets.Keys.ToList()) {
+            DropSheet(skin, file);
         }
 
         _skins.Remove(hash);
@@ -1041,6 +1106,7 @@ internal sealed class Skins {
     /// <summary>Cada frame, después de dibujar a los demás: el cuerpo, los efectos y el HUD con su skin.</summary>
     public void LateUpdate(string scene) {
         _texturesThisFrame = 0;
+        UploadSheets();
         var hero = Knight.Instance;
         if (hero == null) {
             return;
@@ -1063,8 +1129,10 @@ internal sealed class Skins {
             _localBlockSet = false;
         }
 
+        var step = FrameCost.Now;
         ApplyToHeroEffects(hero, scene);
         ApplyToDeath(hero);
+        FrameCost.Step("skin en los efectos propios", step);
         if (_session == null || _players == null || scene.Length == 0) {
             return;
         }
@@ -1281,18 +1349,38 @@ internal sealed class Skins {
     /// algunas colecciones se cargan con la sala). Sin skin, o sin ese archivo, vuelve la textura original.
     /// </summary>
     private void ApplyShared() {
-        var hash = _local?.Hash ?? string.Empty;
-        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-        // Mientras carga una sala o está en pausa se reintenta en cada cuadro, sin la espera: es cuando se pueden crear las
-        // texturas sin tirones. Con la espera (hasta 2 s) se perdía la carga y, al entrar directo en la sala de un jefe,
-        // el HUD de la skin no se creaba en todo el combate (Hornet con el marco normal en vez del de la skin)
-        if (hash == _sharedAppliedHash && scene == _sharedAppliedScene ||
-            Time.unscaledTime < _sharedRetryAt && !QuietMoment()) {
+        if (_orbDue) {
+            _orbDue = false;
+            var orbStep = FrameCost.Now;
+            var ready = ApplyOrbFull();
+            FrameCost.Step("orbe de la skin", orbStep);
+            if (ready && !_sharedMissing) {
+                _sharedAppliedHash = _local?.Hash ?? string.Empty;
+                _sharedRetryDelay = 0.2f;
+            } else {
+                RetryShared();
+            }
+
             return;
         }
 
-        // Las texturas de la skin se crean de una en una: hasta tenerlas todas se vuelve a intentar
-        var complete = true;
+        var hash = _local?.Hash ?? string.Empty;
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+        if (hash == _sharedAppliedHash && scene == _sharedAppliedScene) {
+            return;
+        }
+
+        // Cada repaso busca en todo lo cargado: con la misma skin y sala, el siguiente espera a que estén las hojas que faltaban
+        if (hash == _sharedTriedHash && scene == _sharedAppliedScene && (SharedOnTheWay() || Time.unscaledTime < _sharedRetryAt)) {
+            return;
+        }
+
+        var step = FrameCost.Now;
+        _sharedTriedHash = hash;
+        _sharedAppliedHash = null;
+        _sharedAppliedScene = scene;
+        _sharedMissing = false;
+        _sharedMaterials.Clear();
         foreach (var collection in Resources.FindObjectsOfTypeAll<tk2dSpriteCollectionData>()) {
             if (collection == null || collection.materials == null || collection.materials.Length == 0 ||
                 collection.materials[0] == null) {
@@ -1316,29 +1404,63 @@ internal sealed class Skins {
             Texture texture = null;
             if (_local != null && _local.Files.ContainsKey(file)) {
                 texture = TextureOf(_local, file, repair);
-                complete &= texture != null || _local.Failed.Contains(file);
+                _sharedMissing |= texture == null && !_local.Failed.Contains(file);
             }
 
             texture ??= vanilla;
-            foreach (var material in collection.materials.Concat(collection.materialInsts ?? Array.Empty<Material>())) {
-                if (material != null && (material.mainTexture == vanilla || IsSkinTexture(material.mainTexture))) {
+            SetShared(collection.materials, name, vanilla, texture);
+            SetShared(collection.materialInsts, name, vanilla, texture);
+        }
+
+        FrameCost.Step("skin en lo compartido", step);
+        _orbDue = true;
+    }
+
+    private void SetShared(Material[] materials, string collection, Texture vanilla, Texture texture) {
+        if (materials == null) {
+            return;
+        }
+
+        foreach (var material in materials) {
+            if (material == null) {
+                continue;
+            }
+
+            var current = material.mainTexture;
+            if (current == vanilla || IsSkinTexture(current)) {
+                _sharedMaterials.Add((material, collection));
+                if (current != texture) {
                     material.mainTexture = texture;
                 }
             }
         }
+    }
 
-        // (la imagen del orbe también cuenta: si no se pudo crear este frame, se vuelve a intentar)
-        complete &= ApplyOrbFull();
-        if (complete) {
-            _sharedAppliedHash = hash;
-            _sharedAppliedScene = scene;
-            _sharedRetryDelay = 0.2f;
-        } else {
-            // Cada intento busca en todo lo cargado: si las texturas no se pueden crear aún (en una sala de jefe), se espera
-            // cada vez más (hasta 2 s) en vez de repetirlo 5 veces por segundo todo el combate
-            _sharedRetryAt = Time.unscaledTime + _sharedRetryDelay;
-            _sharedRetryDelay = Mathf.Min(_sharedRetryDelay * 2f, 2f);
+    /// <summary>La próxima vez que se mira lo compartido, si aún falta algo que no avisa al llegar (cada vez más tarde, hasta 2 s).</summary>
+    private void RetryShared() {
+        _sharedRetryAt = Time.unscaledTime + _sharedRetryDelay;
+        _sharedRetryDelay = Mathf.Min(_sharedRetryDelay * 2f, 2f);
+    }
+
+    /// <summary>Skin del último repaso de lo compartido, aunque le faltaran hojas.</summary>
+    private string _sharedTriedHash;
+
+    /// <summary>Si en el último repaso faltaba alguna hoja compartida de la skin propia.</summary>
+    private bool _sharedMissing;
+
+    /// <summary>Si aún se está preparando o subiendo alguna hoja compartida (o el orbe) de la skin propia.</summary>
+    private bool SharedOnTheWay() {
+        if (_local == null) {
+            return false;
         }
+
+        foreach (var file in _local.Sheets.Keys) {
+            if (file == "OrbFull.png" || SharedCollectionFiles.ContainsValue(file)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private float _sharedRetryDelay = 0.2f;
@@ -1349,15 +1471,11 @@ internal sealed class Skins {
             return;
         }
 
-        foreach (var collection in Resources.FindObjectsOfTypeAll<tk2dSpriteCollectionData>()) {
-            if (collection?.materials == null || !VanillaTextures.TryGetValue(collection.spriteCollectionName, out var vanilla)) {
-                continue;
-            }
-
-            foreach (var material in collection.materials.Concat(collection.materialInsts ?? Array.Empty<Material>())) {
-                if (material != null && material.mainTexture is Texture2D texture && skin.Textures.ContainsValue(texture)) {
-                    material.mainTexture = vanilla;
-                }
+        // Solo donde se puso: buscar otra vez en todo lo cargado paraba el juego
+        foreach (var (material, collection) in _sharedMaterials) {
+            if (material != null && VanillaTextures.TryGetValue(collection, out var vanilla) &&
+                material.mainTexture is Texture2D texture && skin.Textures.ContainsValue(texture)) {
+                material.mainTexture = vanilla;
             }
         }
 
@@ -1398,6 +1516,16 @@ internal sealed class Skins {
 
             _orbSkinned.Clear();
             _orbHash = orbKey;
+        }
+
+        if (reset) {
+            foreach (var pair in _orbOriginals) {
+                if (pair.Key != null) {
+                    pair.Key.sprite = pair.Value;
+                }
+            }
+
+            return true;
         }
 
         foreach (var renderer in Resources.FindObjectsOfTypeAll<SpriteRenderer>()) {
@@ -1483,41 +1611,183 @@ internal sealed class Skins {
     }
 
     /// <summary>
-    /// Textura de un archivo de la skin, creada una sola vez (y como mucho una por frame: crearla cuesta). Null si aún
-    /// no se creó o no se puede.
+    /// Textura de un archivo de la skin, creada una sola vez. Null si aún no está (se prepara en otro hilo y se sube en
+    /// <see cref="UploadSheets"/>) o no se puede.
     /// </summary>
     private Texture2D TextureOf(Skin skin, string file, tk2dSpriteCollectionData repairWith) {
         if (skin.Textures.TryGetValue(file, out var texture)) {
             return texture;
         }
 
-        if (skin.Failed.Contains(file) || skin.Files == null || !skin.Files.TryGetValue(file, out var bytes) ||
-            _texturesThisFrame > 0 || !CanCreateTextureNow()) {
-            return null;
+        if (!skin.Failed.Contains(file)) {
+            Prepare(skin, file, repairWith);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Empieza a preparar todas las hojas de una skin, la del cuerpo primero: al elegirla o recibirla, así suelen estar antes de
+    /// que haga falta dibujarlas. Las del HUD y el geo no: se reparan con la hoja del juego, que se carga con la partida.
+    /// </summary>
+    private static void PrepareAll(Skin skin) {
+        Prepare(skin, "Knight.png", null);
+        foreach (var file in skin.Files.Keys.ToList()) {
+            if (file is not ("Hud.png" or "Geo.png")) {
+                Prepare(skin, file, null);
+            }
+        }
+    }
+
+    private static void Prepare(Skin skin, string file, tk2dSpriteCollectionData repairWith) {
+        if (skin.Sheets.ContainsKey(file) || skin.Textures.ContainsKey(file) || skin.Failed.Contains(file) || skin.Files == null ||
+            !skin.Files.TryGetValue(file, out var bytes)) {
+            return;
+        }
+
+        var sheet = skin.Sheets[file] = new Sheet { Repair = repairWith };
+        var bc7 = SheetUpload.Bc7;
+        Texture vanilla = null;
+        if (repairWith != null) {
+            VanillaTextures.TryGetValue(repairWith.spriteCollectionName, out vanilla);
+        }
+
+        if (vanilla == null) {
+            sheet.Job = SheetUpload.Run(() => SkinImage.Prepare(bytes, bc7));
+            return;
+        }
+
+        PrepareRepaired(sheet, vanilla, () => SkinImage.Prepare(bytes, false));
+    }
+
+    /// <summary>
+    /// Prepara una hoja con los sprites recolocados para esta versión del juego (ver <see cref="AtlasRepair"/>):
+    /// <paramref name="decode"/> da la de la skin en RGBA8, en otro hilo.
+    /// </summary>
+    private static void PrepareRepaired(Sheet sheet, Texture vanilla, Func<RawSheet> decode) {
+        var collection = sheet.Repair.spriteCollectionName;
+        var definitions = sheet.Repair.spriteDefinitions;
+        var bc7 = SheetUpload.Bc7;
+        var ready = new TaskCompletionSource<RawSheet>();
+        sheet.Job = ready.Task;
+        SheetUpload.ReadPixels(vanilla, original => SheetUpload.Run(() => {
+            try {
+                ready.SetResult(Repaired(decode, original, collection, definitions, bc7));
+            } catch (Exception e) {
+                ready.SetException(e);
+            }
+
+            return true;
+        }));
+    }
+
+    private static RawSheet Repaired(Func<RawSheet> decode, RawSheet original, string collection, tk2dSpriteDefinition[] definitions, bool bc7) {
+        using (original) {
+            using var full = decode();
+            if (full == null) {
+                return null;
+            }
+
+            AtlasRepair.Repair(full, original, collection, definitions);
+            return SkinImage.Prepare(full.Width, full.Height, bc7, (y, row) => Marshal.Copy(full.Row(y), row, 0, row.Length));
+        }
+    }
+
+    /// <summary>Deja de preparar una hoja (la skin se olvidó o el archivo cambió). Lo que esté a medias se suelta al acabar.</summary>
+    private static void DropSheet(Skin skin, string file) {
+        if (!skin.Sheets.TryGetValue(file, out var sheet)) {
+            return;
+        }
+
+        skin.Sheets.Remove(file);
+        if (sheet.Staged != null) {
+            UnityEngine.Object.Destroy(sheet.Staged);
+        }
+
+        sheet.Job?.ContinueWith(job => {
+            if (job.Status == TaskStatus.RanToCompletion) {
+                job.Result?.Dispose();
+            } else {
+                _ = job.Exception;
+            }
+        });
+    }
+
+    /// <summary>Sube a la tarjeta lo que ya está preparado: un paso por cuadro entre todas las hojas.</summary>
+    private void UploadSheets() {
+        foreach (var skin in _skins.Values) {
+            foreach (var pair in skin.Sheets) {
+                var (file, sheet) = (pair.Key, pair.Value);
+                if (!sheet.Job.IsCompleted) {
+                    continue;
+                }
+
+                if (sheet.Job.IsFaulted) {
+                    Log.Warn($"No se pudo preparar la textura {skin.Name}/{file}: {sheet.Job.Exception?.GetBaseException().Message}");
+                }
+
+                var ready = sheet.Job.IsFaulted ? null : sheet.Job.Result;
+                if (ready == null) {
+                    // Un PNG que nuestro lector no entiende (entrelazado, de 16 bits): lo lee el juego, que es más lento
+                    if (!CreateTexture(skin, file, sheet)) {
+                        continue;
+                    }
+
+                    if (sheet.Job != null) {
+                        return;
+                    }
+                } else if (SheetUpload.Advance(ready, ref sheet.Staged, $"{skin.Name}/{file}", FilterMode.Bilinear, TextureWrapMode.Clamp)) {
+                    skin.Textures[file] = sheet.Staged;
+                    Log.Info($"Textura {skin.Name}/{file} lista ({ready.Width}x{ready.Height}{(ready.IsBc7 ? ", BC7" : string.Empty)})");
+                } else {
+                    return;
+                }
+
+                skin.Sheets.Remove(file);
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// El camino de siempre, para un PNG que <see cref="SkinImage"/> no entiende: lo descomprime el juego en su hilo. Una por
+    /// cuadro y en un momento sin juego. False si ahora no toca.
+    /// </summary>
+    private bool CreateTexture(Skin skin, string file, Sheet sheet) {
+        if (_texturesThisFrame > 0 || !CanCreateTextureNow()) {
+            return false;
         }
 
         _texturesThisFrame++;
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) {
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) {
             name = $"{skin.Name}/{file}", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
         };
-        var vanilla = repairWith != null && VanillaTextures.TryGetValue(repairWith.spriteCollectionName, out var v) ? v : null;
+        Texture vanilla = null;
+        if (sheet.Repair != null && !sheet.Job.IsFaulted) {
+            VanillaTextures.TryGetValue(sheet.Repair.spriteCollectionName, out vanilla);
+        }
+
+        sheet.Job = null;
         // Sin copia legible en memoria (solo hace falta en la tarjeta gráfica), salvo para repararla
-        if (!texture.LoadImage(bytes, vanilla == null)) {
+        if (!texture.LoadImage(skin.Files[file], vanilla == null)) {
             UnityEngine.Object.Destroy(texture);
             skin.Failed.Add(file);
             Log.Warn($"No se pudo crear la textura {skin.Name}/{file}");
-            return null;
+            return true;
         }
 
         if (vanilla != null) {
-            AtlasRepair.Repair(texture, vanilla, repairWith);
-            texture.Apply(false, true);
+            // Leída por el juego, sigue el camino normal: se repara en otro hilo y se sube como las demás
+            var pixels = RawSheet.From(texture.GetPixels32(), texture.width, texture.height);
+            UnityEngine.Object.Destroy(texture);
+            PrepareRepaired(sheet, vanilla, () => pixels);
+            return true;
         }
 
         skin.Textures[file] = texture;
         Log.Info($"Textura {skin.Name}/{file} creada ({texture.width}x{texture.height}, {watch.ElapsedMilliseconds} ms)");
-        return texture;
+        return true;
     }
 
     /// <summary>Para el panel: la skin propia y la de cada compañero (y si ya llegó).</summary>
@@ -1547,13 +1817,6 @@ internal sealed class Skins {
     /// se hace cuando no se está jugando (cargando una sala, en pausa o sin caballero), así no da tirones. Mientras, ese
     /// caballero se ve normal. Si en unos segundos no hay ese momento, se crea igualmente fuera de un combate de jefe.
     /// </summary>
-    /// <summary>Si ahora no se está jugando: cargando una sala, en pausa o sin caballero (cuando no se notan los tirones).</summary>
-    private static bool QuietMoment() {
-        var gm = GameManager.instance;
-        return gm == null || Knight.Instance == null || gm.IsInSceneTransition || gm.isPaused ||
-               gm.gameState != GlobalEnums.GameState.PLAYING;
-    }
-
     private bool CanCreateTextureNow() {
         var gm = GameManager.instance;
         if (gm == null || Knight.Instance == null || gm.IsInSceneTransition || gm.isPaused ||

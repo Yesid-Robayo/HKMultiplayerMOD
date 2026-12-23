@@ -467,6 +467,18 @@ internal sealed class PlayerSync {
             }
         }
 
+        if (heroReady && _session != null) {
+            if (!FrameCost.IsVisible()) {
+                PrepareNext();
+            }
+
+            if (_localScene.Length > 0) {
+                _grass.ScanIfDue();
+                _water.ScanIfDue();
+                _ambient.ScanIfDue();
+            }
+        }
+
         ShareBench();
         _darknessPartners.Clear();
         // En el final de la Radiancia Absoluta cada PC sigue su propia escena (el caballero se parte en la suya): los de
@@ -484,13 +496,17 @@ internal sealed class PlayerSync {
                 state.Y = rideY;
             }
 
+            var step = FrameCost.Now;
             remote.Avatar ??= new RemoteAvatar(remote.Player.Name, _hero, Font);
+            step = FrameCost.Step("crear muñeco", step);
             // Sin nombre si su caballero no se ve o el juego esconde su HUD (cinemáticas, el final de la Radiancia Absoluta,
             // diálogos): los nombres seguían flotando sobre la escena
             remote.Avatar.SetNameVisible(showNames && state.Visible && !hudHidden);
             remote.Avatar.Apply(state, _sprites, z);
             remote.Avatar.UpdateLight(_hero);
+            step = FrameCost.Step("dibujar muñeco", step);
             _effects.UpdateRemote(remote.Player, remote.Avatar, remote.Buffer.RenderTick);
+            step = FrameCost.Step("efectos del muñeco", step);
             _spiderBench.Touch(remote.Avatar.Position, state.Visible);
             if (state.Visible) {
                 _grass.Touch(remote.Player.Id, remote.Avatar.Position);
@@ -498,14 +514,49 @@ internal sealed class PlayerSync {
                 _ambient.Touch(remote.Player.Id, remote.Avatar.Position, remote.Avatar.Root.transform);
                 _darknessPartners.Add(remote.Avatar.Position);
             }
+
+            FrameCost.Step("hierba, agua y bichos", step);
             visible++;
         }
 
         _spiderBench.End();
+        var last = FrameCost.Now;
         _darkness.Update(heroReady ? _hero : null, _darknessPartners);
+        last = FrameCost.Step("oscuridad", last);
         _dreamPlatforms.Update(heroReady ? _hero : null, _darknessPartners);
+        FrameCost.Step("plataformas de sueño", last);
 
         VisibleCount = visible;
+    }
+
+    /// <summary>El muñeco ya se creó una vez: el siguiente no cuesta nada.</summary>
+    private bool _avatarReady;
+
+    /// <summary>
+    /// Con la pantalla en negro, deja listo lo que necesita un compañero que llegue a esta sala: la letra de su nombre, un
+    /// primer muñeco y sus efectos. Crearlo todo al llegar paraba el juego 90 ms. Una cosa por frame.
+    /// </summary>
+    private void PrepareNext() {
+        if (_font == null) {
+            _ = Font;
+            return;
+        }
+
+        if (!_avatarReady) {
+            _avatarReady = true;
+            var avatar = new RemoteAvatar(string.Empty, _hero, _font);
+            avatar.SetNameVisible(false);
+            avatar.UpdateLight(_hero);
+            avatar.Destroy();
+            return;
+        }
+
+        if (_effects.PrepareSpare()) {
+            // Encenderlos la primera vez también cuesta (cada objeto se prepara entonces): se ensaya con un muñeco que se tira
+            var avatar = new RemoteAvatar(string.Empty, _hero, null);
+            _effects.RehearseSpare(avatar);
+            avatar.Destroy();
+        }
     }
 
     private Font Font {

@@ -6,6 +6,8 @@
         <LangVersion>latest</LangVersion>
         <Nullable>disable</Nullable>
         <RootNamespace>HKMultiplayer.Tests</RootNamespace>
+        <!-- SkinImage comprime sobre punteros -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>
@@ -19,6 +21,7 @@
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldCopyPacket.cs" Link="Game\WorldCopyPacket.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldMerge.cs" Link="Game\WorldMerge.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldClock.cs" Link="Game\WorldClock.cs" />
+        <Compile Include="..\..\src\HKMultiplayer\Game\Features\SkinImage.cs" Link="Game\SkinImage.cs" />
         <!-- Solo para la copia del mundo (JSON). La de lib/ está parcheada por la Modding API y .NET Framework rechaza su firma:
              se usa la original que viene con la API -->
         <Reference Include="Newtonsoft.Json" HintPath="..\..\modding-api\JsonNet\Newtonsoft.Json.dll" Private="True" />

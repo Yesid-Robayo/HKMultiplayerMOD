@@ -341,10 +341,10 @@ public static partial class WorldStore {
     /// <summary>
     /// Escribe un guardado en otro hilo, en orden con los demás trabajos de los mundos: una copia pedida después ya lee este.
     /// </summary>
-    private static void WriteLater(string id, string name, string worldText, string infoText) => InBackground(() => {
+    private static void WriteLater(string id, string name, Func<string> worldText, string infoText) => InBackground(() => {
         var dir = Path.Combine(Root, id);
         try {
-            SafeFile.Write(Path.Combine(dir, WorldFile), worldText);
+            SafeFile.Write(Path.Combine(dir, WorldFile), worldText());
             SafeFile.Write(Path.Combine(dir, InfoFile), infoText);
             lock (FailedWrites) {
                 FailedWrites.Remove(id);

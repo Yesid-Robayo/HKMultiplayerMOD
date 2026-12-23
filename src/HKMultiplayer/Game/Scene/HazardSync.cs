@@ -101,7 +101,7 @@ internal sealed class HazardSync {
         typeof(HutongGames.PlayMaker.Actions.Wait).GetField("startTime", Private);
 
     private const float SendInterval = 1f;
-    private const float RescanDelay = 1.5f;
+    private const float RescanDelay = 1.5f + 0.2f;
     private const int MaxHazards = 160;
 
     /// <summary>Cada uno ocupa 12 bytes: así cabe de sobra en un mensaje.</summary>
@@ -169,9 +169,13 @@ internal sealed class HazardSync {
         _drifterById.Clear();
         _burrowers.Clear();
         _burrowerById.Clear();
+        _scanDue = false;
         _scene = string.Empty;
         _sceneHash = 0;
     }
+
+    /// <summary>Hay que buscar las trampas de la sala en cuanto quede tiempo de repaso.</summary>
+    private bool _scanDue;
 
     public void Update(string scene) {
         if (_session == null) {
@@ -186,7 +190,7 @@ internal sealed class HazardSync {
                 return;
             }
 
-            Scan();
+            _scanDue = true;
             _rescanAt = Time.unscaledTime + RescanDelay;
             return;
         }
@@ -197,12 +201,20 @@ internal sealed class HazardSync {
 
         if (_rescanAt > 0f && Time.unscaledTime >= _rescanAt) {
             _rescanAt = 0f;
-            Scan();
+            _scanDue = true;
         }
 
         // Una parte de la sala cargada aparte después (la del jefe; en un PC lento tarda más que el repaso de arriba)
         if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt)) {
+            _scanDue = true;
+        }
+
+        // Con el tiempo de repaso de este frame (ver ScanBudget): si no queda, en el siguiente
+        if (_scanDue && ScanBudget.HasTime()) {
+            _scanDue = false;
+            var start = ScanBudget.Begin();
             Scan();
+            ScanBudget.End(start);
         }
 
         UpdateDrifters();

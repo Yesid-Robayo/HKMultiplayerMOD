@@ -62,6 +62,7 @@ public static partial class Program {
         RunDesyncTests();
         RunOwnershipEpochTests();
         RunRoomTests();
+        RunSkinImageTests();
 
         Console.WriteLine(_failures == 0 ? "\nTODAS LAS PRUEBAS PASARON" : $"\n{_failures} PRUEBA(S) FALLARON");
         return _failures == 0 ? 0 : 1;

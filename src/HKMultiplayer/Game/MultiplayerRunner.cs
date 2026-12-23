@@ -359,7 +359,19 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         }
     }
 
+    /// <summary>Lo que lleva el menú principal a la vista antes de preparar el código del mod (ver <see cref="Warmup"/>).</summary>
+    private float _menuSeconds;
+
     private void UpdateParts() {
+        // En el menú, para que esté listo al conectarse, y un poco después de salir: al salir se montan sus botones y las dos
+        // cosas a la vez lo paraban. Con la partida ya empezada no: se notaría
+        if (!Warmup.Started && CoopSaves.CanStart) {
+            _menuSeconds += Time.unscaledDeltaTime;
+            if (_menuSeconds >= 1f) {
+                Warmup.Start(this);
+            }
+        }
+
         if (_backToMenuWhenReady) {
             if (CoopSaves.CanStart) {
                 _backToMenuWhenReady = false;

@@ -11,8 +11,14 @@ namespace HKMultiplayer.Game.Scene;
 /// encontró espera en la cola de cada sistema, como antes de cargar la sala.
 /// </summary>
 internal static class ScanBudget {
-    /// <summary>Tiempo de repaso por frame, entre todos los sistemas.</summary>
-    private const double BudgetMs = 3.0;
+    /// <summary>
+    /// Con el juego a la vista, tiempo ya gastado en este frame a partir del cual no se empieza otro paso: con el más largo
+    /// (unos 2,5 ms) el frame no pasa de 4.
+    /// </summary>
+    private const double BudgetMs = 1.5;
+
+    /// <summary>Lo mismo con la pantalla en negro, donde conviene adelantar todo lo posible.</summary>
+    private const double HiddenBudgetMs = 12.0;
 
     private static readonly double MsPerTick = 1000.0 / Stopwatch.Frequency;
     private static int _frame = -1;
@@ -23,7 +29,8 @@ internal static class ScanBudget {
     /// <summary>Si queda tiempo de repaso en este frame (siempre en el primer paso del frame).</summary>
     public static bool HasTime() {
         NewFrame();
-        return _spent * MsPerTick < BudgetMs;
+        var spent = _spent * MsPerTick;
+        return spent < BudgetMs || spent < HiddenBudgetMs && !Util.FrameCost.IsVisible();
     }
 
     /// <summary>Marca el principio de un paso; se cierra con <see cref="End"/>.</summary>
@@ -41,7 +48,9 @@ internal static class ScanBudget {
     public static PlayMakerFSM[] Fsms() {
         var frame = Time.frameCount;
         if (_fsms == null || _fsmFrame != frame) {
+            var step = Util.FrameCost.Now;
             _fsms = Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Util.FrameCost.Step("buscar FSM", step);
             _fsmFrame = frame;
         }
 

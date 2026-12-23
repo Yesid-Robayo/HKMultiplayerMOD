@@ -276,6 +276,12 @@ internal sealed class RemoteEffects {
     /// </summary>
     public bool Broken { get; private set; }
 
+    /// <summary>De quién son ahora (se crearon antes de que llegara).</summary>
+    public void SetOwner(string playerName) {
+        _root.name = $"Efectos de {playerName}";
+        _loose.name = $"Efectos sueltos de {playerName}";
+    }
+
     // =====================================================================================================
     // Pegarse al avatar
     // =====================================================================================================

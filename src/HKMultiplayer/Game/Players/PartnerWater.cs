@@ -69,13 +69,21 @@ internal sealed class PartnerWater {
         _scanAt = scene.Length > 0 ? Time.unscaledTime + ScanDelay : -1f;
     }
 
+    /// <summary>
+    /// Busca lo de la sala poco después de entrar, haya o no un compañero: hacerlo al llegar él se juntaba con crear su muñeco.
+    /// Con el tiempo de repaso de este frame (ver Scene.ScanBudget): si no queda, en el siguiente. Llamar cada frame.
+    /// </summary>
+    public void ScanIfDue() {
+        if (_scanAt >= 0f && Time.unscaledTime >= _scanAt && Scene.ScanBudget.HasTime()) {
+            var start = Scene.ScanBudget.Begin();
+            Scan();
+            Scene.ScanBudget.End(start);
+        }
+    }
+
     /// <summary>El avatar de un jugador se dibujó en <paramref name="position"/>: salpica si entra o sale del agua.</summary>
     public void Touch(ushort playerId, Vector3 position) {
         var now = Time.unscaledTime;
-        if (_scanAt >= 0f && now >= _scanAt) {
-            Scan();
-        }
-
         if (_regions.Count == 0) {
             return;
         }

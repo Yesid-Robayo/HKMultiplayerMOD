@@ -798,13 +798,17 @@ public static partial class WorldStore {
     /// <see cref="CommitWorld"/>).
     /// </param>
     /// <param name="background">
-    /// Los archivos se escriben en otro hilo, detrás de lo que ya haya en la cola (ver <see cref="WriteLater"/>): jugando, el
+    /// La partida se copia y se pasa a texto y a archivos en otro hilo, detrás de lo que ya haya en la cola (ver <see cref="WriteLater"/>): jugando, el
     /// disco paraba el juego en cada guardado. Quien abre, cambia o cierra un mundo espera antes a que acabe.
     /// </param>
     public static void Save(CoopWorldInfo info, SaveGameData data, bool ownerChanged = false, bool background = false) {
         var dir = Path.Combine(Root, info.Id);
         Directory.CreateDirectory(dir);
-        var text = JsonConvert.SerializeObject(data, Formatting.None, SaveSettings);
+        var later = background && !ownerChanged;
+        var step = Util.FrameCost.Now;
+        var snapshot = later ? SaveSnapshot.Take(data.playerData, data.sceneData) : null;
+        step = Util.FrameCost.Step("copiar la partida", step);
+        var text = later ? null : ToText(data);
         if (!ownerChanged && !background) {
             SafeFile.Write(Path.Combine(dir, WorldFile), text);
         }
@@ -826,11 +830,29 @@ public static partial class WorldStore {
             CommitWorld(info, text);
         } else if (background) {
             // La ficha, ya en texto: el otro hilo no toca el objeto del mundo
-            WriteLater(info.Id, info.Name, text, InfoText(info));
+            WriteLater(info.Id, info.Name, () => ToText(snapshot), InfoText(info));
+            Util.FrameCost.Step("ficha del mundo", step);
         } else {
             WriteInfo(info);
         }
     }
+
+    /// <summary>
+    /// Pasa por todo el camino de guardar con una partida vacía que se tira: la primera vez se miran por dentro cientos de
+    /// campos, y ese primer guardado paraba el juego unos 13 ms. Llamar en otro hilo.
+    /// </summary>
+    internal static void Prewarm() {
+        var playerData = (PlayerData) Activator.CreateInstance(typeof(PlayerData), true);
+        var sceneData = (SceneData) Activator.CreateInstance(typeof(SceneData), true);
+        ToText(SaveSnapshot.Take(playerData, sceneData));
+        var clock = WorldClock.Tick(new Dictionary<string, long>(), OwnKeyHash());
+        InfoText(new CoopWorldInfo { Id = "x", Name = "x", Clock = clock, BaseClock = clock });
+        WorldSync.Compress(CharacterData.Extract(playerData, sceneData).ToString(Formatting.None));
+        CharacterData.CreateNew(playerData);
+    }
+
+    /// <summary>La partida como se guarda en el disco y como viaja a quien entra.</summary>
+    internal static string ToText(SaveGameData data) => JsonConvert.SerializeObject(data, Formatting.None, SaveSettings);
 
     /// <summary>
     /// Resumen de una clave de jugador (ver <see cref="WorldCopyPacket.KeyHash"/>): el nombre con el que viaja su personaje

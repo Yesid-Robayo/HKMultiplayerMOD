@@ -2326,7 +2326,9 @@ internal sealed class TestDriver : MonoBehaviour {
 
         var pixels = HKMultiplayer.Game.Features.AtlasRepair.ReadPixels(source, source.width, source.height);
         if (palette != null) {
-            pixels = HKMultiplayer.Game.Features.KnightRecolor.Apply(pixels, palette.Value);
+            using var original = HKMultiplayer.Game.Features.RawSheet.From(pixels, source.width, source.height);
+            using var painted = HKMultiplayer.Game.Features.KnightRecolor.Apply(original, palette.Value, false);
+            pixels = painted.ToPixels();
         }
 
         var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
@@ -2477,7 +2479,8 @@ internal sealed class TestDriver : MonoBehaviour {
 
     /// <summary>Tiempo por frame (medio y peor), tirones de más de 50 ms y recolecciones de memoria.</summary>
     private IEnumerator MeasureModCost(float seconds) {
-        FrameCost.DescribeAndReset();
+        // Lo de antes de empezar (desde el arranque o desde la medida anterior): así entra también lo que pasó al unirse
+        Log.Info($"{Tag}coste del mod hasta ahora: {FrameCost.DescribeAndReset()}");
         StartCoroutine(MeasureFrames(seconds));
         yield return new WaitForSecondsRealtime(seconds);
         Log.Info($"{Tag}coste del mod: {FrameCost.DescribeAndReset()}");

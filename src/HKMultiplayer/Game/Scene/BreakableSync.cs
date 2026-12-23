@@ -290,7 +290,7 @@ internal sealed class BreakableSync {
             }
 
             Scan();
-            _rescanAt = Time.unscaledTime + 1.5f;
+            _rescanAt = Time.unscaledTime + 1.5f + SceneLoads.BreakablesTurn;
             return;
         }
 
@@ -304,7 +304,7 @@ internal sealed class BreakableSync {
         }
 
         // Una parte de la sala cargada aparte después (la del jefe; en un PC lento tarda más que el repaso de arriba)
-        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt)) {
+        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt, SceneLoads.BreakablesTurn)) {
             Scan();
         }
 

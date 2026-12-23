@@ -251,9 +251,10 @@ internal sealed class SceneObjectSync {
                 return;
             }
 
-            Scan();
+            // Empieza en el frame siguiente: en este ya buscan lo suyo los móviles y los enemigos
+            _scanStep = 0;
             // Hay objetos que se activan un poco después de cargar la sala: segunda pasada
-            _rescanAt = Time.unscaledTime + 1.5f;
+            _rescanAt = Time.unscaledTime + 1.5f + SceneLoads.ObjectsTurn;
             return;
         }
 
@@ -267,7 +268,7 @@ internal sealed class SceneObjectSync {
         }
 
         // Una parte de la sala cargada aparte después (la del jefe; en un PC lento tarda más que el repaso de arriba)
-        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt)) {
+        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt, SceneLoads.ObjectsTurn)) {
             Scan();
         }
 
@@ -391,6 +392,7 @@ internal sealed class SceneObjectSync {
             var start = ScanBudget.Begin();
             var more = ScanStep(_scanStep);
             ScanBudget.End(start);
+            Util.FrameCost.Step($"objetos paso {_scanStep}", start);
             _scanStep = more ? _scanStep + 1 : -1;
         }
     }

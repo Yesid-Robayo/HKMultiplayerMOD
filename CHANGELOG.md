@@ -30,6 +30,9 @@ release notes.
 - **Fixed: the Radiance no longer stands still forever in the middle of the fight.** If she switched from one player to
   the other just as she was getting ready to cast a spell, she asked for it twice and kept waiting for one that never
   came. Now she keeps attacking as usual. Reported on Discord.
+- **Improved: no more stutter when joining.** The game froze for a moment when a partner reached your room, when someone
+  joined the game, and when a skin arrived or changed. Now all of that is prepared ahead of time or little by little,
+  and the game stays smooth.
 - **Improved: saving no longer freezes the host's game.** With an advanced save, every save and every player joining
   could cause a stutter, longer when the disk was busy.
 

@@ -78,16 +78,21 @@ internal sealed class PartnerGrass {
         }
     }
 
-    /// <summary>El avatar de un jugador se dibujó en <paramref name="position"/>: empuja el pasto en el que entra.</summary>
-    public void Touch(ushort playerId, Vector3 position) {
-        var now = Time.unscaledTime;
-        // Con el tiempo de repaso de la sala de este frame (ver Scene.ScanBudget): si no queda, en el siguiente
-        if (_scanAt >= 0f && now >= _scanAt && Scene.ScanBudget.HasTime()) {
+    /// <summary>
+    /// Busca lo de la sala poco después de entrar, haya o no un compañero: hacerlo al llegar él se juntaba con crear su muñeco.
+    /// Con el tiempo de repaso de este frame (ver Scene.ScanBudget): si no queda, en el siguiente. Llamar cada frame.
+    /// </summary>
+    public void ScanIfDue() {
+        if (_scanAt >= 0f && Time.unscaledTime >= _scanAt && Scene.ScanBudget.HasTime()) {
             var start = Scene.ScanBudget.Begin();
             Scan();
             Scene.ScanBudget.End(start);
         }
+    }
 
+    /// <summary>El avatar de un jugador se dibujó en <paramref name="position"/>: empuja el pasto en el que entra.</summary>
+    public void Touch(ushort playerId, Vector3 position) {
+        var now = Time.unscaledTime;
         if (_grass.Count == 0) {
             return;
         }

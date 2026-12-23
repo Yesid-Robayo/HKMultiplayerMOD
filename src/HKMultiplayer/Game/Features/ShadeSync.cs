@@ -186,6 +186,11 @@ internal sealed class ShadeSync {
             _session = null;
         }
 
+        if (_spareHolder != null) {
+            Object.Destroy(_spareHolder);
+            _spareHolder = _spare = null;
+        }
+
         foreach (var state in _states.Values) {
             DestroyCopy(state);
         }
@@ -289,6 +294,10 @@ internal sealed class ShadeSync {
         }
 
         var gm = GameManager.instance;
+        if (gm != null && Knight.Instance != null && !FrameCost.IsVisible()) {
+            PrepareSpare();
+        }
+
         if (gm == null || Knight.Instance == null || gm.IsInSceneTransition || scene.Length == 0) {
             return;
         }
@@ -504,9 +513,12 @@ internal sealed class ShadeSync {
         RemoveStale();
 
         // Dentro de un contenedor inactivo, para apuntarla antes de que su lógica lea los datos de la partida
-        var holder = new GameObject("Sombra de compañero (preparando)");
-        holder.SetActive(false);
-        var shade = Object.Instantiate(prefab, holder.transform);
+        var step = FrameCost.Now;
+        PrepareSpare();
+        var holder = _spareHolder;
+        var shade = _spare;
+        _spareHolder = _spare = null;
+        step = FrameCost.Step("crear la sombra", step);
         shade.name = CopyName + state.Owner;
         foreach (var fsm in shade.GetComponentsInChildren<PlayMakerFSM>(true)) {
             if (puppet || fsm.FsmName == "Dreamnail Kill") {
@@ -537,9 +549,38 @@ internal sealed class ShadeSync {
         shade.transform.SetPositionAndRotation(new Vector3(position.x, position.y, z), Quaternion.identity);
         Object.Destroy(holder);
         shade.SetActive(true);
+        FrameCost.Step("encender la sombra", step);
         state.Copy = shade;
         Log.Info($"Copia de la sombra de {NameOf(state.Owner)} en ({position.x:0.0}, {position.y:0.0})" +
                  (puppet ? ", la mueve otro PC" : ", la mueve este PC"));
+    }
+
+    /// <summary>Una copia de la sombra sin usar todavía, apagada dentro de su contenedor.</summary>
+    private GameObject _spare;
+
+    private GameObject _spareHolder;
+
+    /// <summary>
+    /// Deja creada la copia de la sombra del próximo compañero que tenga una: crearla a la vista cortaba el juego entre 8 y
+    /// 18 ms. Sigue apagada, así que su lógica no hace nada.
+    /// </summary>
+    private void PrepareSpare() {
+        if (_spare != null) {
+            return;
+        }
+
+        var prefab = GameManager.instance.sm != null ? GameManager.instance.sm.hollowShadeObject : null;
+        if (prefab == null) {
+            return;
+        }
+
+        if (_spareHolder == null) {
+            _spareHolder = new GameObject("Sombra de compañero (preparando)");
+            _spareHolder.SetActive(false);
+            Object.DontDestroyOnLoad(_spareHolder);
+        }
+
+        _spare = Object.Instantiate(prefab, _spareHolder.transform);
     }
 
     /// <summary>

@@ -2094,11 +2094,13 @@ internal sealed class EnemySync {
 
     /// <summary>Busca los enemigos de la sala, también los aún inactivos (solo crea memoria al entrar en una sala).</summary>
     private void Scan() {
+        var start = ScanBudget.Begin();
         _creatorIds = null;
         // Las zonas de despertar se vuelven a buscar: la sala cambió o cargó otra parte
         _wakeRegionCache = null;
         ScanScenes();
         _creatorIds = null;
+        ScanBudget.End(start);
     }
 
     /// <summary>El enemigo que guarda apagado un invocador hasta soltarlo (campo privado de EnemySpawner).</summary>

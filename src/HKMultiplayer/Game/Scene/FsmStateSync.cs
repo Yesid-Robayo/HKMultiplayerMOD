@@ -831,7 +831,7 @@ internal sealed class FsmStateSync {
 
             Scan();
             _scannedAt = Time.unscaledTime;
-            _rescanAt = Time.unscaledTime + 1.5f;
+            _rescanAt = Time.unscaledTime + 1.5f + SceneLoads.MoversTurn;
             return;
         }
 
@@ -847,7 +847,7 @@ internal sealed class FsmStateSync {
         }
 
         // Una parte de la sala cargada aparte después (la del jefe; en un PC lento tarda más que el repaso de arriba)
-        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt)) {
+        if (SceneLoads.ShouldRescan(ref _seenLoads, ref _loadRescanAt, SceneLoads.MoversTurn)) {
             Scan();
         }
 
@@ -1146,6 +1146,13 @@ internal sealed class FsmStateSync {
     }
 
     private void Scan() {
+        // Va siempre al momento, pero cuenta: los que pueden esperar dejan sitio en este frame (ver ScanBudget)
+        var start = ScanBudget.Begin();
+        ScanFsms();
+        ScanBudget.End(start);
+    }
+
+    private void ScanFsms() {
         var hero = Knight.Instance;
         foreach (var fsm in ScanBudget.Fsms()) {
             // Solo lo de la sala: no lo persistente (DontDestroyOnLoad) ni lo del caballero, como en AddBattleListeners

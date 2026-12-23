@@ -10,6 +10,8 @@
         <TargetFramework>net472</TargetFramework>
         <LangVersion>latest</LangVersion>
         <Nullable>disable</Nullable>
+        <!-- Copiar hojas de skins fuera del recolector (SheetUpload, AtlasRepair) -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <!-- Referencias para compilar: juego + Modding API (carpeta lib, solo local) -->
         <References>$(MSBuildProjectDirectory)\..\..\lib</References>
         <OutputDirectory>$(MSBuildProjectDirectory)\..\..\out\HKMultiplayer</OutputDirectory>

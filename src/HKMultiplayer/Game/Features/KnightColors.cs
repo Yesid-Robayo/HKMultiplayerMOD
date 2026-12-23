@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using HKMultiplayer.Net;
 using HKMultiplayer.Session;
 using HKMultiplayer.Settings;
 using HKMultiplayer.Util;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace HKMultiplayer.Game.Features;
 
@@ -127,13 +127,27 @@ internal static class KnightRecolor {
     /// <summary>Luminancia del tono base de la capa (<c>445566</c>): ese tono pasa a ser el color elegido tal cual.</summary>
     private const float CloakBaseLuminance = 0.321f;
 
-    public static Color32[] Apply(Color32[] source, KnightPalette palette) {
-        var result = new Color32[source.Length];
-        for (var i = 0; i < source.Length; i++) {
-            var p = source[i];
-            result[i] = p.a == 0 || !palette.HasCloak ? p : Recolor(p, palette.Cloak);
-        }
+    /// <summary>La hoja pintada, lista para subir (en otro hilo).</summary>
+    public static RawSheet Apply(RawSheet source, KnightPalette palette, bool bc7) {
+        var bytes = source.Width * 4;
+        var result = SkinImage.Prepare(source.Width, source.Height, bc7, (y, row) => {
+            Marshal.Copy(source.Row(y), row, 0, bytes);
+            if (!palette.HasCloak) {
+                return;
+            }
 
+            for (var i = 0; i < bytes; i += 4) {
+                if (row[i + 3] == 0) {
+                    continue;
+                }
+
+                var p = Recolor(new Color32(row[i], row[i + 1], row[i + 2], row[i + 3]), palette.Cloak);
+                row[i] = p.r;
+                row[i + 1] = p.g;
+                row[i + 2] = p.b;
+            }
+        });
+        GC.KeepAlive(source);
         return result;
     }
 
@@ -201,7 +215,10 @@ internal sealed class KnightColors {
 
     private sealed class Entry {
         public Texture2D Texture;
-        public Task<Color32[]> Job;
+        public Task<RawSheet> Job;
+
+        /// <summary>Textura creada y aún sin llenar.</summary>
+        public Texture2D Staged;
         public Texture Source;
     }
 
@@ -212,13 +229,12 @@ internal sealed class KnightColors {
 
     private readonly Dictionary<ushort, KnightPalette> _worn = new();
     private readonly Dictionary<(string Collection, KnightPalette Palette), Entry> _textures = new();
-    private readonly Dictionary<string, (Color32[] Pixels, float LastUsed)> _sources = new();
+    private readonly Dictionary<string, (RawSheet Pixels, float LastUsed)> _sources = new();
 
     private KnightPalette _local;
     private KnightPalette _pendingLocal;
     private float _pendingSince = -1f;
     private KnightPalette? _announced;
-    private bool _readThisFrame;
     private float _nextCleanup;
 
     static KnightColors() {
@@ -271,7 +287,6 @@ internal sealed class KnightColors {
     }
 
     public void Update() {
-        _readThisFrame = false;
         UpdateLocal();
         FinishJobs();
         if (Time.unscaledTime >= _nextCleanup) {
@@ -414,54 +429,35 @@ internal sealed class KnightColors {
 
         _sources[collection] = (source.Pixels, Time.unscaledTime);
         var pixels = source.Pixels;
-        _textures[key] = new Entry { Source = vanilla, Job = Task.Run(() => KnightRecolor.Apply(pixels, palette)) };
+        var bc7 = SheetUpload.Bc7;
+        _textures[key] = new Entry { Source = vanilla, Job = SheetUpload.Run(() => KnightRecolor.Apply(pixels, palette, bc7)) };
         return null;
     }
 
     /// <summary>Colecciones cuya hoja del juego se está leyendo de la tarjeta gráfica.</summary>
     private readonly HashSet<string> _reading = new();
 
-    /// <summary>
-    /// Lee los píxeles de la hoja del juego (no se pueden leer directamente). Si la tarjeta lo permite, sin esperar: leerla
-    /// de golpe paraba el juego unos 90 ms cada vez que alguien cambiaba de color. Si no, de golpe, una por cuadro.
-    /// </summary>
+    /// <summary>Lee los píxeles de la hoja del juego sin parar el juego (ver <see cref="SheetUpload.ReadPixels"/>).</summary>
     private void ReadSource(string collection, Texture vanilla) {
-        if (_reading.Contains(collection)) {
+        if (Time.unscaledTime < _readRetryAt || !_reading.Add(collection)) {
             return;
         }
 
-        try {
-            if (SystemInfo.supportsAsyncGPUReadback) {
-                var target = RenderTexture.GetTemporary(vanilla.width, vanilla.height, 0, RenderTextureFormat.ARGB32,
-                    RenderTextureReadWrite.sRGB);
-                Graphics.Blit(vanilla, target);
-                _reading.Add(collection);
-                AsyncGPUReadback.Request(target, 0, TextureFormat.RGBA32, request => {
-                    _reading.Remove(collection);
-                    RenderTexture.ReleaseTemporary(target);
-                    if (request.hasError) {
-                        Log.Warn($"No se pudo leer la hoja {collection} para pintar los colores");
-                        return;
-                    }
-
-                    _sources[collection] = (request.GetData<Color32>().ToArray(), Time.unscaledTime);
-                });
-                return;
-            }
-
-            if (_readThisFrame) {
-                return;
-            }
-
-            _readThisFrame = true;
-            _sources[collection] = (AtlasRepair.ReadPixels(vanilla, vanilla.width, vanilla.height), Time.unscaledTime);
-        } catch (Exception e) {
+        SheetUpload.ReadPixels(vanilla, pixels => {
             _reading.Remove(collection);
-            Log.Warn($"No se pudo leer la hoja {collection} para pintar los colores: {e.Message}");
-        }
+            if (pixels == null) {
+                Log.Warn($"No se pudo leer la hoja {collection} para pintar los colores");
+                _readRetryAt = Time.unscaledTime + 5f;
+                return;
+            }
+
+            _sources[collection] = (pixels, Time.unscaledTime);
+        });
     }
 
-    /// <summary>Crea la textura de las hojas ya pintadas (una por cuadro: subirla a la tarjeta también cuesta).</summary>
+    private float _readRetryAt;
+
+    /// <summary>Sube a la tarjeta las hojas ya pintadas, un paso por cuadro.</summary>
     private void FinishJobs() {
         foreach (var pair in _textures) {
             var entry = pair.Value;
@@ -469,21 +465,21 @@ internal sealed class KnightColors {
                 continue;
             }
 
-            entry.Job = null;
             if (job.IsFaulted) {
+                entry.Job = null;
                 Log.Warn($"No se pudieron pintar los colores ({pair.Key.Palette}): {job.Exception?.GetBaseException().Message}");
                 return;
             }
 
             var source = entry.Source;
-            var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false) {
-                name = $"{pair.Key.Collection} (colores)",
-                filterMode = source.filterMode,
-                wrapMode = source.wrapMode
-            };
-            texture.SetPixels32(job.Result);
-            texture.Apply(false, true);
-            entry.Texture = texture;
+            if (!SheetUpload.Advance(job.Result, ref entry.Staged, $"{pair.Key.Collection} (colores)",
+                    source != null ? source.filterMode : FilterMode.Bilinear, source != null ? source.wrapMode : TextureWrapMode.Clamp)) {
+                return;
+            }
+
+            entry.Job = null;
+            entry.Texture = entry.Staged;
+            entry.Staged = null;
             Log.Info($"Colores pintados en {pair.Key.Collection}: {pair.Key.Palette}");
             return;
         }
@@ -512,6 +508,7 @@ internal sealed class KnightColors {
         foreach (var collection in _sources.Keys.ToList()) {
             if (Time.unscaledTime - _sources[collection].LastUsed > SourceKeepSeconds &&
                 !_textures.Values.Any(e => e.Job != null)) {
+                _sources[collection].Pixels?.Dispose();
                 _sources.Remove(collection);
             }
         }

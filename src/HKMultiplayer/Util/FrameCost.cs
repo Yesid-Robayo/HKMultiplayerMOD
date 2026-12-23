@@ -33,6 +33,19 @@ internal static class FrameCost {
     /// <summary>Frame del mod que ya cuenta como tirón.</summary>
     private const double SlowFrameMs = 50.0;
 
+    /// <summary>Lo mismo con el juego a la vista (jugando, sin cambiar de sala): ahí se nota mucho antes.</summary>
+    private const double SlowVisibleMs = 15.0;
+
+    /// <summary>Tirones a la vista que se registran como mucho por arranque del juego.</summary>
+    private const int MaxVisibleWarns = 200;
+
+    /// <summary>Un cuadro del juego más largo que esto: estaba parado (cargando), y un tirón del mod ahí no se nota.</summary>
+    private const float StalledGameSeconds = 0.25f;
+
+    private static int _visibleWarns;
+    private static long _worstVisible;
+    private static string _worstVisibleWhat = string.Empty;
+
     private const float SlowWarnInterval = 10f;
 
     private static readonly double MsPerTick = 1000.0 / Stopwatch.Frequency;
@@ -178,17 +191,30 @@ internal static class FrameCost {
             sum += Frame[i];
         }
 
-        if (sum * MsPerTick > SlowFrameMs) {
+        var ms = sum * MsPerTick;
+        var visible = (ms > SlowVisibleMs || sum > _worstVisible) && IsVisible();
+        if (ms > (visible ? SlowVisibleMs : SlowFrameMs)) {
             _slowFrames++;
-            if (UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
-                _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
-                Log.Warn($"El mod tardó {sum * MsPerTick:0} ms en un frame: {Breakdown(Frame, 1)}{DetailBreakdown()}" +
-                         (_slowMessage != null ? $"; mensaje más lento: {_slowMessage} ms" : string.Empty) +
-                         (GC.CollectionCount(0) != _collections ? "; hubo limpieza de memoria" : string.Empty));
+            // A la vista se dicen todos (con tope): con la espera entre avisos, uno que se nota quedaba sin registrar detrás
+            // de otro con la pantalla en negro
+            if (visible ? _visibleWarns < MaxVisibleWarns : UnityEngine.Time.unscaledTime >= _nextSlowWarn) {
+                if (visible) {
+                    _visibleWarns++;
+                } else {
+                    _nextSlowWarn = UnityEngine.Time.unscaledTime + SlowWarnInterval;
+                }
+
+                Log.Warn($"El mod tardó {ms:0} ms en un frame{(visible ? string.Empty : " (cargando o en un menú)")}: {DescribeFrame()}");
             }
         }
 
+        if (visible && sum > _worstVisible) {
+            _worstVisible = sum;
+            _worstVisibleWhat = DescribeFrame();
+        }
+
         _details = 0;
+        Calls.Clear();
         _slowMessage = null;
         _collections = GC.CollectionCount(0);
 
@@ -200,6 +226,41 @@ internal static class FrameCost {
         }
 
         _frames++;
+    }
+
+    /// <summary>Una llamada suelta que entra en el desglose de su frame.</summary>
+    private const double CallMs = 1.0;
+
+    /// <summary>Las llamadas de este frame que pasaron de <see cref="CallMs"/>: el desglose dice dónde, esto dice qué.</summary>
+    private static readonly StringBuilder Calls = new();
+
+    /// <summary>Marca para <see cref="Step"/>.</summary>
+    public static long Now => Stopwatch.GetTimestamp();
+
+    /// <summary>Un paso de una cadena de llamadas: lo que tardó desde <paramref name="since"/>, y la marca del siguiente.</summary>
+    public static long Step(string name, long since) {
+        var now = Stopwatch.GetTimestamp();
+        var ms = (now - since) * MsPerTick;
+        if (ms >= CallMs && Calls.Length < 600) {
+            Calls.Append(Calls.Length > 0 ? ", " : string.Empty).Append($"{name} {ms:0.0}");
+        }
+
+        return now;
+    }
+
+    private static string DescribeFrame() =>
+        Breakdown(Frame, 1) + DetailBreakdown() + (Calls.Length > 0 ? $"; llamadas: {Calls}" : string.Empty) +
+        (_slowMessage != null ? $"; mensaje más lento: {_slowMessage} ms" : string.Empty) +
+        (GC.CollectionCount(0) != _collections ? "; hubo limpieza de memoria" : string.Empty);
+
+    /// <summary>
+    /// Si se está viendo el juego: con caballero y jugando, sin cambio de sala ni carga. En el menú y con la pantalla en
+    /// negro un cuadro largo no corta nada.
+    /// </summary>
+    public static bool IsVisible() {
+        var gm = GameManager.instance;
+        return gm != null && Knight.Instance != null && !gm.IsInSceneTransition &&
+               gm.gameState == GlobalEnums.GameState.PLAYING && UnityEngine.Time.unscaledDeltaTime < StalledGameSeconds;
     }
 
     private static string Breakdown(long[] ticks, int frames) {
@@ -223,7 +284,8 @@ internal static class FrameCost {
 
         var text = new StringBuilder();
         text.Append($"frames={_frames} medio={total * MsPerTick / Math.Max(1, _frames):0.00} ms peor={_worstFrame * MsPerTick:0.0} ms " +
-                    $"tirones del mod(>{SlowFrameMs:0} ms)={_slowFrames} |");
+                    $"tirones del mod(>{SlowFrameMs:0} ms, a la vista >{SlowVisibleMs:0})={_slowFrames} " +
+                    $"peor a la vista={_worstVisible * MsPerTick:0.0} ms [{_worstVisibleWhat}] |");
         for (var i = 0; i < Parts; i++) {
             text.Append($" {Names[i]}={Total[i] * MsPerTick / Math.Max(1, _frames):0.00}/{Worst[i] * MsPerTick:0.0}");
         }
@@ -257,6 +319,8 @@ internal static class FrameCost {
         Array.Clear(Total, 0, Parts);
         Array.Clear(Worst, 0, Parts);
         _worstFrame = 0;
+        _worstVisible = 0;
+        _worstVisibleWhat = string.Empty;
         _frames = 0;
         _slowFrames = 0;
         return text.ToString();

@@ -84,25 +84,47 @@ internal static class AtlasRepair {
         public int H;
     }
 
+    /// <summary>Los píxeles de una hoja RGBA8 fuera del recolector, como un array.</summary>
+    private readonly unsafe struct Pixels {
+        private readonly Color32* _data;
+
+        public Pixels(RawSheet sheet) {
+            _data = (Color32*) sheet.Data;
+        }
+
+        public Color32 this[int index] {
+            get => _data[index];
+            set => _data[index] = value;
+        }
+
+        public Color32* At(int index) => _data + index;
+    }
+
+    private static unsafe void CopyRow(Color32* from, Color32* to, int count) =>
+        System.Buffer.MemoryCopy(from, to, count * 4L, count * 4L);
+
     /// <summary>
-    /// Repara <paramref name="skin"/> (legible) para la colección <paramref name="data"/>, con su hoja original
-    /// <paramref name="vanilla"/>. Devuelve cuántos sprites se recolocaron y cuántos quedaron con el dibujo del juego.
+    /// Repara <paramref name="skin"/> (RGBA8) para la colección <paramref name="collection"/>, con su hoja original
+    /// <paramref name="vanilla"/>. Devuelve cuántos sprites se recolocaron y cuántos quedaron con el dibujo del juego. Va en otro
+    /// hilo: solo lee los datos de los sprites y las hojas que recibe.
     /// </summary>
-    public static (int Moved, int Original) Repair(Texture2D skin, Texture vanilla, tk2dSpriteCollectionData data) {
-        var w = skin.width;
-        var h = skin.height;
-        if (vanilla == null || vanilla.width != w || vanilla.height != h || data?.spriteDefinitions == null) {
+    public static unsafe (int Moved, int Original) Repair(RawSheet skin, RawSheet vanilla, string collection, tk2dSpriteDefinition[] definitions) {
+        var w = skin.Width;
+        var h = skin.Height;
+        if (vanilla == null || skin.IsBc7 || vanilla.IsBc7 || vanilla.Width != w || vanilla.Height != h || definitions == null) {
             return (0, 0);
         }
 
-        var moves = data.spriteCollectionName == "HUD Cln" && w == 2048 && h == 2048
+        var moves = collection == "HUD Cln" && w == 2048 && h == 2048
             ? HudMoves
             : new Dictionary<string, (int X, int Y)>();
-        var original = ReadPixels(vanilla, w, h);
-        var pixels = skin.GetPixels32();
+        var original = new Pixels(vanilla);
+        var pixels = new Pixels(skin);
         // Se copia siempre desde la skin tal como venía: lo ya recolocado no sirve de fuente para otro sprite
-        var source = (Color32[]) pixels.Clone();
-        var rects = SpriteRects(data, w, h);
+        using var before = new RawSheet(w, h, false);
+        System.Buffer.MemoryCopy((void*) skin.Data, (void*) before.Data, before.Length, skin.Length);
+        var source = new Pixels(before);
+        var rects = SpriteRects(definitions, w, h);
         var moved = 0;
         var kept = 0;
         var keptNames = new List<string>();
@@ -146,11 +168,11 @@ internal static class AtlasRepair {
         }
 
         if (moved + kept > 0) {
-            skin.SetPixels32(pixels);
-            Log.Info($"Hoja {data.spriteCollectionName} de la skin ajustada a esta versión: {moved} sprites recolocados, " +
+            Log.Info($"Hoja {collection} de la skin ajustada a esta versión: {moved} sprites recolocados, " +
                         $"{kept} con el dibujo original{(keptNames.Count > 0 ? " (" + string.Join(", ", keptNames) + ")" : string.Empty)}");
         }
 
+        System.GC.KeepAlive(vanilla);
         return (moved, kept);
     }
 
@@ -159,8 +181,8 @@ internal static class AtlasRepair {
     /// correcto (hay cuatro maneras de cruzar las medidas) se decide con la hoja original del juego, donde los dos
     /// fotogramas están en su sitio nuevo: así la máscara nunca sale volteada aunque su silueta sea simétrica.
     /// </summary>
-    private static bool TryRotatedSibling(SpriteRect rect, Dictionary<string, Placed> placed, Color32[] source,
-        Color32[] original, Color32[] pixels, int w) {
+    private static unsafe bool TryRotatedSibling(SpriteRect rect, Dictionary<string, Placed> placed, Pixels source,
+        Pixels original, Pixels pixels, int w) {
         var family = BaseName(rect.Name);
         foreach (var pair in placed) {
             var sibling = pair.Value;
@@ -184,12 +206,14 @@ internal static class AtlasRepair {
                 continue;
             }
 
-            Debug.Log($"[HollowKnightCoop] {rect.Name}: girado desde {pair.Key} (modo {bestMode}, diferencia {bestError:0.000})");
+            Log.Info($"{rect.Name}: girado desde {pair.Key} (modo {bestMode}, diferencia {bestError:0.000})");
 
             // El mismo giro, aplicado al hermano de la skin (en su sitio antiguo)
             var block = Turn(source, w, sibling.OldX, sibling.OldY, sibling.W, sibling.H, bestMode);
-            for (var y = 0; y < rect.H; y++) {
-                System.Array.Copy(block, y * rect.W, pixels, (rect.Y + y) * w + rect.X, rect.W);
+            fixed (Color32* turned = block) {
+                for (var y = 0; y < rect.H; y++) {
+                    CopyRow(turned + y * rect.W, pixels.At((rect.Y + y) * w + rect.X), rect.W);
+                }
             }
 
             return true;
@@ -204,7 +228,7 @@ internal static class AtlasRepair {
     /// Bloque con las medidas cruzadas: el resultado mide <paramref name="bh"/> de ancho y <paramref name="bw"/> de
     /// alto. Modos: 0 = transpuesto, 1 = giro horario, 2 = giro antihorario, 3 = transpuesto por la otra diagonal.
     /// </summary>
-    private static Color32[] Turn(Color32[] pixels, int w, int bx, int by, int bw, int bh, int mode) {
+    private static Color32[] Turn(Pixels pixels, int w, int bx, int by, int bw, int bh, int mode) {
         var result = new Color32[bw * bh];
         for (var y = 0; y < bh; y++) {
             for (var x = 0; x < bw; x++) {
@@ -224,7 +248,7 @@ internal static class AtlasRepair {
     }
 
     /// <summary>Diferencia media de color y alfa (0..1) entre un bloque suelto y una zona del original.</summary>
-    private static float ColorError(Color32[] block, int bw, Color32[] original, int w, int ox, int oy, int rw, int rh) {
+    private static float ColorError(Color32[] block, int bw, Pixels original, int w, int ox, int oy, int rw, int rh) {
         long error = 0;
         var n = 0;
         for (var y = 0; y < rh; y++) {
@@ -240,9 +264,9 @@ internal static class AtlasRepair {
         return n == 0 ? 1f : error / (4f * 255f * n);
     }
 
-    private static List<SpriteRect> SpriteRects(tk2dSpriteCollectionData data, int w, int h) {
+    private static List<SpriteRect> SpriteRects(tk2dSpriteDefinition[] definitions, int w, int h) {
         var rects = new List<SpriteRect>();
-        foreach (var def in data.spriteDefinitions) {
+        foreach (var def in definitions) {
             if (def?.uvs == null || def.uvs.Length == 0 || string.IsNullOrEmpty(def.name)) {
                 continue;
             }
@@ -260,7 +284,7 @@ internal static class AtlasRepair {
     }
 
     /// <summary>Diferencia media de alfa (0..1) entre una zona de la skin y otra del original.</summary>
-    private static float AlphaError(Color32[] skin, Color32[] original, int w, int sx, int sy, int ox, int oy, int rw, int rh) {
+    private static float AlphaError(Pixels skin, Pixels original, int w, int sx, int sy, int ox, int oy, int rw, int rh) {
         long error = 0;
         var n = 0;
         for (var y = 0; y < rh; y += 2) {
@@ -274,7 +298,7 @@ internal static class AtlasRepair {
         return n == 0 ? 1f : error / (255f * n);
     }
 
-    private static float MeanAlpha(Color32[] pixels, int w, int x0, int y0, int rw, int rh) {
+    private static float MeanAlpha(Pixels pixels, int w, int x0, int y0, int rw, int rh) {
         long sum = 0;
         var n = 0;
         for (var y = y0; y < y0 + rh; y += 2) {
@@ -287,9 +311,9 @@ internal static class AtlasRepair {
         return n == 0 ? 0f : sum / (255f * n);
     }
 
-    private static void CopyBlock(Color32[] from, Color32[] to, int w, int fx, int fy, int tx, int ty, int rw, int rh) {
+    private static unsafe void CopyBlock(Pixels from, Pixels to, int w, int fx, int fy, int tx, int ty, int rw, int rh) {
         for (var y = 0; y < rh; y++) {
-            System.Array.Copy(from, (fy + y) * w + fx, to, (ty + y) * w + tx, rw);
+            CopyRow(from.At((fy + y) * w + fx), to.At((ty + y) * w + tx), rw);
         }
     }
 
