@@ -4833,6 +4833,7 @@ internal sealed class EnemySync {
 
         MatchPrevious(enemy, handover);
         SetPuppet(enemy, false);
+        ResetBeams(enemy);
         ResumeHeldWake(enemy, handover);
         enemy.SendFull = true;
         if (enemy.Body != null) {
@@ -4915,16 +4916,26 @@ internal sealed class EnemySync {
             }
 
             var states = fsm.Fsm.States;
-            if (data.State < states.Length && fsm.Fsm.ActiveState != states[data.State]) {
+            // Una ráfaga de rayos se retoma siempre entera, también si su lógica se quedó parada aquí en ese mismo estado
+            var burst = data.State < states.Length ? BurstTarget(enemy, states[data.State]) : null;
+            if (data.State < states.Length && (burst != null || fsm.Fsm.ActiveState != states[data.State])) {
                 // Lo que crea ese estado al entrar ya lo creó el PC que lo movía (sus disparos siguen en el aire): si se
                 // repetía, el enemigo atacaba dos veces cada vez que cambiaba de PC a mitad de un ataque
                 MuteSpawns(states[data.State]);
                 MuteSiblingWrites(enemy, handover, states[data.State]);
+                if (burst != null) {
+                    ShiftBurst(states[data.State], data.Waited);
+                }
+
                 var before = enemy.Transform.position;
                 try {
                     FillStartLookups(enemy, fsm);
                     MarkStarted(fsm);
                     fsm.Fsm.SetState(states[data.State].Name);
+                    if (burst != null) {
+                        ResumeBurst(fsm, states[data.State], burst, data.Waited);
+                    }
+
                     ResumeOwnTween(enemy, fsm.Fsm.ActiveState, data.Waited + since, before);
                 } catch (Exception e) {
                     // A medias en ese estado podría quedarse parado: vuelve al principio de su lógica
@@ -6441,6 +6452,146 @@ internal sealed class EnemySync {
         }
 
         MutedSpawns.Clear();
+        foreach (var (send, delay) in ShiftedDelays) {
+            send.delay = delay;
+        }
+
+        ShiftedDelays.Clear();
+    }
+
+    // ---- Rayos de la Radiancia ----
+
+    /// <summary>Avisos con retraso acortados un momento al retomar una ráfaga (ver <see cref="UnmuteSpawns"/>).</summary>
+    private static readonly List<(HutongGames.PlayMaker.Actions.SendEventByName Send, HutongGames.PlayMaker.FsmFloat Delay)>
+        ShiftedDelays = new();
+
+    private static readonly System.Reflection.FieldInfo OneShotTimerField =
+        typeof(HutongGames.PlayMaker.Actions.AudioPlayerOneShotSingle).GetField("timer", AnyInstance);
+
+    /// <summary>La FSM de un rayo de la Radiancia: apagado, aviso, encendido y apagándose, según lo que le manda ella.</summary>
+    private static bool IsBeam(PlayMakerFSM fsm) =>
+        fsm != null && fsm.FsmName == "Control" && fsm.Fsm.GetState("Inert") != null && fsm.Fsm.GetState("Antic") != null &&
+        fsm.Fsm.GetState("Fire") != null && fsm.Fsm.GetState("End") != null;
+
+    /// <summary>
+    /// Al retomar a la Radiancia, todos sus rayos apagados; la ráfaga que iba en marcha la pone después
+    /// <see cref="ResumeBurst"/>. La lógica de cada rayo está parada en la marioneta, que solo copia cómo se ve: al
+    /// retomarla seguía en «apagado» con el rayo encendido en pantalla, no hacía caso del aviso de apagarse y la ráfaga se
+    /// quedaba encendida, haciendo daño, junto a las siguientes.
+    /// </summary>
+    private static void ResetBeams(Enemy enemy) {
+        if (enemy.Root == null || !IsFinaleBoss(enemy.Root.name)) {
+            return;
+        }
+
+        foreach (var fsm in enemy.Root.GetComponents<PlayMakerFSM>()) {
+            // Los avisos a los rayos que se quedaron a medias cuando pasó a marioneta ya no valen
+            if (Array.Exists(fsm.Fsm.States, state => BurstTarget(enemy, state) != null)) {
+                fsm.Fsm.KillDelayedEvents();
+            }
+        }
+
+        foreach (var beam in enemy.Root.GetComponentsInChildren<PlayMakerFSM>(true)) {
+            if (IsBeam(beam)) {
+                SetBeam(beam, "Inert");
+            }
+        }
+    }
+
+    /// <summary>
+    /// El grupo de una ráfaga de rayos de la Radiancia (`Burst 1` a `3`). No se dibuja ni hace daño, pero su giro, al azar
+    /// en cada ataque, es el que dice hacia dónde apuntan sus ocho rayos: sin copiarlo, cada jugador los veía (y los
+    /// esquivaba) en direcciones distintas.
+    /// </summary>
+    private static bool IsBurstGroup(Enemy enemy, Transform child) =>
+        IsFinaleBoss(enemy.Root.name) && child.parent != null && child.parent.name == "Eye Beam Glow" &&
+        child.name.StartsWith("Burst ", StringComparison.Ordinal);
+
+    private static void SetBeam(PlayMakerFSM beam, string state) {
+        try {
+            MarkStarted(beam);
+            beam.Fsm.SetState(state);
+        } catch (Exception e) {
+            Log.Warn($"No se pudo poner el rayo {beam.name} en {state} ({e.GetType().Name} en {FirstFrame(e)})");
+        }
+    }
+
+    /// <summary>El grupo de rayos al que manda ese estado de la Radiancia (null si no manda a ninguno).</summary>
+    private static GameObject BurstTarget(Enemy enemy, HutongGames.PlayMaker.FsmState state) {
+        if (enemy.Root == null || !IsFinaleBoss(enemy.Root.name)) {
+            return null;
+        }
+
+        foreach (var action in state.Actions) {
+            if (action is HutongGames.PlayMaker.Actions.SendEventByName { sendEvent: { Value: "FIRE" } } send &&
+                send.eventTarget?.gameObject?.GameObject?.Value is { } target && target != null &&
+                target.transform.IsChildOf(enemy.Root.transform)) {
+                return target;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Antes de volver a entrar en una ráfaga que ya llevaba <paramref name="waited"/> segundos: lo que hizo al entrar
+    /// (elegir hacia dónde apunta, avisar) no se repite, y lo que le queda (encender, apagar, el temblor, el sonido) sale a
+    /// su hora. Repetida entera, su final caía encima de la ráfaga siguiente.
+    /// </summary>
+    private static void ShiftBurst(HutongGames.PlayMaker.FsmState state, float waited) {
+        foreach (var action in state.Actions) {
+            if (!action.Enabled || action is HutongGames.PlayMaker.Actions.Wait) {
+                continue;
+            }
+
+            if (action is HutongGames.PlayMaker.Actions.SendEventByName send && send.delay.Value > waited) {
+                ShiftedDelays.Add((send, send.delay));
+                send.delay = send.delay.Value - waited;
+                continue;
+            }
+
+            if (action is HutongGames.PlayMaker.Actions.AudioPlayerOneShotSingle sound && sound.delay.Value > waited) {
+                continue;
+            }
+
+            action.Enabled = false;
+            MutedSpawns.Add(action);
+        }
+    }
+
+    /// <summary>La ráfaga retomada, por donde iba: apuntando igual y con sus rayos como los dejó su último aviso.</summary>
+    private static void ResumeBurst(PlayMakerFSM fsm, HutongGames.PlayMaker.FsmState state, GameObject target, float waited) {
+        var last = "";
+        var lastDelay = -1f;
+        foreach (var action in state.Actions) {
+            if (action is HutongGames.PlayMaker.Actions.AudioPlayerOneShotSingle { Enabled: true } sound) {
+                OneShotTimerField?.SetValue(sound, waited);
+            }
+
+            // (los que quedaban por salir tienen ahora el retraso acortado: se mira si está silenciado, no el retraso)
+            if (action is HutongGames.PlayMaker.Actions.SendEventByName { Enabled: false } send &&
+                send.eventTarget?.gameObject?.GameObject?.Value == target && send.delay.Value > lastDelay) {
+                last = send.sendEvent.Value;
+                lastDelay = send.delay.Value;
+            }
+        }
+
+        var beamState = last switch { "ANTIC" => "Antic", "FIRE" => "Fire", "END" => "End", _ => null };
+        if (beamState == null) {
+            return;
+        }
+
+        if (fsm.FsmVariables.FindFsmFloat("Rotation") is { } rotation) {
+            target.transform.rotation = Quaternion.Euler(0f, 0f, rotation.Value);
+        }
+
+        foreach (var beam in target.GetComponentsInChildren<PlayMakerFSM>(true)) {
+            if (IsBeam(beam)) {
+                SetBeam(beam, beamState);
+            }
+        }
+
+        Log.Info($"{fsm.name}: la ráfaga de {target.name} sigue en {beamState} (llevaba {waited:0.00} s)");
     }
 
     /// <summary>El prefab que usa una acción de crear (o null).</summary>
@@ -7525,7 +7676,7 @@ internal sealed class EnemySync {
             // También su cadáver aunque no tenga animación propia: tras morir se sigue un rato (ver CorpseFollowSeconds)
             var animator = child.GetComponent<tk2dSpriteAnimator>();
             if (animator == null && child.GetComponent<DamageHero>() == null &&
-                !child.name.StartsWith("Corpse", StringComparison.Ordinal)) {
+                !child.name.StartsWith("Corpse", StringComparison.Ordinal) && !IsBurstGroup(enemy, child)) {
                 continue;
             }
 

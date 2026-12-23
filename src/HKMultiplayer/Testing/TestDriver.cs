@@ -2049,7 +2049,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 var position = found.transform.position;
                 var states = string.Join(",", found.GetComponents<PlayMakerFSM>().Select(f => $"{f.FsmName}:{f.ActiveStateName}{(f.enabled ? "" : "(parada)")}"));
                 var body = found.GetComponent<Rigidbody2D>();
-                var physics = body == null ? string.Empty :
+                var physics = body == null ? $" giro={found.transform.eulerAngles.z:0}" :
                     $" vel=({body.velocity.x:0.0};{body.velocity.y:0.0}) giro={found.transform.eulerAngles.z:0} " +
                     $"angvel={body.angularVelocity:0} {body.bodyType}{(body.simulated ? "" : " sin simular")} " +
                     $"grav={body.gravityScale:0.0} rest={body.constraints}" +

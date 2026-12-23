@@ -23,6 +23,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   Discord.
 - **Diario vacío tras el final.** Después de los créditos, la lista del Diario del cazador podía quedarse en blanco hasta
   reiniciar el juego. Reportado en Discord.
+- **Rayos de la Radiancia encendidos de más.** Si la Radiancia pasaba de un PC a otro en pleno ataque de rayos (al caer un
+  jugador o abrir la pausa), una ráfaga podía quedarse encendida, haciendo daño, junto a las siguientes. Ahora sigue por
+  donde iba y se apaga a su hora. Reportado en Discord.
+- **Rayos de la Radiancia que apuntaban distinto en cada pantalla.** En las ráfagas de los ojos, un jugador veía los rayos
+  en una dirección y su compañero en otra. Ahora apuntan igual para todos.
 
 ## 0.61.0
 

@@ -23,6 +23,11 @@ release notes.
   Reported on Discord.
 - **Empty journal after the ending.** After the credits, the list of the Hunter's Journal could be blank until you
   restarted the game. Reported on Discord.
+- **Radiance beams that stayed on.** If the Radiance passed from one PC to another in the middle of her beam attack (when a
+  player went down or paused), one burst could stay on, dealing damage, together with the next ones. Now it carries on
+  from where it was and turns off on time. Reported on Discord.
+- **Radiance beams pointing differently on each screen.** In the eye beam bursts, one player saw the beams in one
+  direction and their partner in another. Now they point the same way for everyone.
 
 ## 0.61.0
 
