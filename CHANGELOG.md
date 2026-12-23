@@ -27,6 +27,9 @@ release notes.
   already open when your partner bought it, the shop still offered it and charged you again for something you already
   had. Now it isn't charged and a notice tells you why. And if you both buy the same thing at the same moment, only one
   of you pays. Reported on Discord.
+- **Fixed: the Radiance no longer stands still forever in the middle of the fight.** If she switched from one player to
+  the other just as she was getting ready to cast a spell, she asked for it twice and kept waiting for one that never
+  came. Now she keeps attacking as usual. Reported on Discord.
 - **Improved: saving no longer freezes the host's game.** With an advanced save, every save and every player joining
   could cause a stutter, longer when the disk was busy.
 

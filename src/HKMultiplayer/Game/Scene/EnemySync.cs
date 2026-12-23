@@ -4917,6 +4917,7 @@ internal sealed class EnemySync {
                 // Lo que crea ese estado al entrar ya lo creó el PC que lo movía (sus disparos siguen en el aire): si se
                 // repetía, el enemigo atacaba dos veces cada vez que cambiaba de PC a mitad de un ataque
                 MuteSpawns(states[data.State]);
+                MuteSiblingWrites(enemy, handover, states[data.State]);
                 var before = enemy.Transform.position;
                 try {
                     FillStartLookups(enemy, fsm);
@@ -6359,6 +6360,7 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>Acciones apagadas un momento al retomar un enemigo (ver <see cref="UnmuteSpawns"/>).</summary>
     private static readonly List<HutongGames.PlayMaker.FsmStateAction> MutedSpawns = new();
 
     /// <summary>Apaga un momento las acciones del estado que crean o lanzan objetos.</summary>
@@ -6373,6 +6375,62 @@ internal sealed class EnemySync {
                 MutedSpawns.Add(action);
             }
         }
+    }
+
+    /// <summary>
+    /// Apaga un momento las acciones del estado que ponen una variable de otra FSM del mismo enemigo: su valor de ahora ya
+    /// viene en el traspaso, y ponerla otra vez deshacía lo que esa FSM hizo después. La Radiancia retomada mientras se
+    /// preparaba para un hechizo lo pedía dos veces (`Please Cast`): al acabarlo volvía a `Casting` sin ninguno que lanzar,
+    /// y se quedaba quieta para siempre.
+    /// </summary>
+    private static void MuteSiblingWrites(Enemy enemy, HandoverFsm[] handover, HutongGames.PlayMaker.FsmState state) {
+        foreach (var action in state.Actions) {
+            if (!action.Enabled) {
+                continue;
+            }
+
+            // Las que la ponen en cada fotograma no: siguen poniéndola de todos modos
+            var (owner, fsmName, variable) = action switch {
+                HutongGames.PlayMaker.Actions.SetFsmBool { everyFrame: false } set => (set.gameObject, set.fsmName, set.variableName),
+                HutongGames.PlayMaker.Actions.SetFsmInt { everyFrame: false } set => (set.gameObject, set.fsmName, set.variableName),
+                HutongGames.PlayMaker.Actions.SetFsmFloat { everyFrame: false } set => (set.gameObject, set.fsmName, set.variableName),
+                HutongGames.PlayMaker.Actions.SetFsmString { everyFrame: false } set => (set.gameObject, set.fsmName, set.variableName),
+                HutongGames.PlayMaker.Actions.SetFsmVector3 { everyFrame: false } set => (set.gameObject, set.fsmName, set.variableName),
+                _ => default
+            };
+            if (owner == null || string.IsNullOrEmpty(variable?.Value)) {
+                continue;
+            }
+
+            var target = state.Fsm.GetOwnerDefaultTarget(owner);
+            for (var i = 0; target != null && i < handover.Length && i < enemy.Fsms.Length; i++) {
+                var fsm = enemy.Fsms[i];
+                if (handover[i] == null || fsm == null || fsm.gameObject != target || fsm.Fsm == state.Fsm ||
+                    !string.IsNullOrEmpty(fsmName?.Value) && fsm.FsmName != fsmName.Value) {
+                    continue;
+                }
+
+                if (CameInHandover(handover[i], fsm.FsmVariables, variable.Value)) {
+                    action.Enabled = false;
+                    MutedSpawns.Add(action);
+                }
+
+                break;
+            }
+        }
+    }
+
+    /// <summary>Si el valor de esa variable llegó en el traspaso (solo caben las primeras de cada tipo).</summary>
+    private static bool CameInHandover(HandoverFsm data, HutongGames.PlayMaker.FsmVariables variables, string name) {
+        bool Within(HutongGames.PlayMaker.NamedVariable[] list, int count) {
+            var index = Array.FindIndex(list, v => v.Name == name);
+            return index >= 0 && index < count;
+        }
+
+        return Within(variables.BoolVariables, data.Bools.Length) || Within(variables.IntVariables, data.Ints.Length) ||
+               Within(variables.FloatVariables, data.Floats.Length) ||
+               Within(variables.StringVariables, data.Strings.Length) ||
+               data.Vectors != null && Within(variables.Vector3Variables, data.Vectors.Length);
     }
 
     private static void UnmuteSpawns() {

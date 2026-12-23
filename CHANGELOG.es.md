@@ -28,6 +28,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   tienda abierta cuando él lo compró, la tienda lo seguía ofreciendo y te cobraba otra vez algo que ya tenías. Ahora no
   se cobra y un aviso te dice por qué. Y si los dos compran lo mismo en el mismo momento, solo paga uno. Reportado en
   Discord.
+- **Arreglado: la Radiancia ya no se queda quieta para siempre en mitad del combate.** Si pasaba de un jugador a otro
+  justo cuando preparaba un hechizo, lo pedía dos veces y se quedaba esperando uno que no llegaba. Ahora sigue atacando
+  con normalidad. Reportado en Discord.
 - **Mejorado: guardar ya no para el juego del anfitrión.** Con una partida avanzada, cada guardado y cada jugador que
   entraba podían dar un tirón, más largo si el disco estaba ocupado.
 
