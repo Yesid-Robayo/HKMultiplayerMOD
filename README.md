@@ -57,6 +57,9 @@ lower the limit under *Options › Players in your games*), written from scratch
 - **The whole game and its DLCs, with up to 4 players**: the story to every ending, Hidden Dreams, The Grimm Troupe,
   Lifeblood and Godmaster, with its Pantheons played together up to the Pantheon of Hallownest.
 - **Coop worlds**: up to 4 worlds of your own, saved on the host's PC, separate from your normal saves.
+- **Anyone can host the world**: while you play as a guest, the mod keeps a copy of the world on your PC. If the usual
+  host isn't around, you host it from your list (*Copy of* and their name), and when you meet again what everyone did is
+  combined. The host can turn it off.
 - **Connection**: through **Steam** (invites and *Join Game*, no port forwarding) or by **IP** (local network or
   internet), both at once in the same game; with a game code and everything encrypted, no servers of our own. A guest
   who loses the connection gets back in on their own.
@@ -73,8 +76,8 @@ lower the limit under *Options › Players in your games*), written from scratch
   talking only leaves for whoever talked to them.
 - **Cloak color**: everyone picks their own so you can tell each other apart in a fight.
 - **Skins**: CustomKnight-compatible; others see yours even if they don't have it.
-- **Pause panel**: host settings, your partners' health, give geo, go to a partner, friendly duel, unstuck and reload
-  the room.
+- **Pause panel**: host settings, your partners' health, give geo, go to a partner, friendly duel, unstuck, reload the
+  room and return to the last bench.
 - **Languages**: the mod follows the game's language, in all 11 of them: English, Spanish, French, German, Italian,
   Portuguese, Russian, Simplified and Traditional Chinese, Japanese and Korean. Changing the language in the options
   changes the mod's menus too.
@@ -261,7 +264,9 @@ lower the limit under *Options › Players in your games*), written from scratch
   instantly), and you can turn off seeing other players' skins.
 - **Partners** (*Pause › Multiplayer › Partners*): each partner's health, soul and location, their nail, notches and
   equipped charms, **give geo**, **go to** them (you appear next to them, even in another room), **unstuck** (back to
-  the last safe ground) and **reload the room**. The host can also **kick** a player (press twice): they can't rejoin
+  the last safe ground), **reload the room** and **return to the last bench** (the last one you rested at, without dying
+  or losing geo; not in fights, dreams, the Colosseum, the White Palace or Godhome; off by default, the host turns it on
+  in the game settings). The host can also **kick** a player (press twice): they can't rejoin
   that game.
 - **Friendly duel**: a partner's **Duel** button challenges them if they're in your room, and they accept with the
   same button (*Accept duel*). Each nail or spell hit takes one mask from the other. Nobody goes down or dies: whoever
@@ -498,6 +503,7 @@ travel and game.
 | Gift geo · Allow going to a partner | Yes · No | Yes |
 | Skip cutscenes | Vote · Anyone | Vote |
 | Travel together (stag and Dreamgate) | Yes · No | Yes |
+| World copy for guests (so they can host the world when the host isn't around) | Yes · No | Yes |
 | Return to last bench (a button in the pause menu takes you there without dying; not in fights or dreams) | Yes · No | No |
 | Shared map (with No, each player has their own map) | Yes · No | Yes |
 | Respawn with the host (when everyone goes down) | Yes · No | Yes |

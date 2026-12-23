@@ -13,7 +13,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 
 - **Nuevo: cualquiera puede hostear el mundo cuando no está el anfitrión de siempre.** Mientras juegas como invitado,
   el mod guarda una copia del mundo en tu PC. Si tu anfitrión no puede jugar, abre «Hostear»: la copia está en tu lista
-  como «Copia de <anfitrión>» y la hosteas como cualquier mundo, con tu personaje y el de los demás. Cuando el
+  como «Copia de» y su nombre y la hosteas como cualquier mundo, con tu personaje y el de los demás. Cuando el
   anfitrión de siempre vuelve y entra contigo, recupera su personaje y todo lo que jugaron, y la próxima vez lo hostea
   él con todo. Si cada uno siguió jugando por su lado, al volver a juntarse se suma lo de los dos: lo que hizo
   cualquiera queda hecho. El anfitrión puede apagarlo con «Copia del mundo para los invitados». Sugerido en Discord.

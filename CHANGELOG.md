@@ -12,7 +12,7 @@ release notes.
 ## 0.61.0 (not released yet)
 
 - **New: anyone can host the world when the usual host isn't around.** While you play as a guest, the mod keeps a
-  copy of the world on your PC. If your host can't play, open "Host": the copy is in your list as "Copy of <host>", and
+  copy of the world on your PC. If your host can't play, open "Host": the copy is in your list as "Copy of" and their name, and
   you host it like any other world, with your own character and everyone else's. When the usual host comes back and
   joins you, they get their character and everything you played, and next time they host it with all of it. If each of
   you kept playing on your own, both sides are combined when you meet again: whatever anyone did stays done. The host

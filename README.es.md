@@ -58,6 +58,9 @@ Modding API de Hollow Knight.
 - **El juego entero y sus DLC, con hasta 4 jugadores**: la historia hasta todos sus finales, Hidden Dreams, The Grimm
   Troupe, Lifeblood y Godmaster, con sus Panteones jugados juntos hasta el Panteón de Hallownest.
 - **Mundos coop**: hasta 4 mundos propios, guardados en el PC del host, aparte de tus partidas normales.
+- **Cualquiera puede hostear el mundo**: mientras juegas como invitado, el mod guarda una copia del mundo en tu PC. Si no
+  está el anfitrión de siempre, lo hosteas desde tu lista (*Copia de* y su nombre), y al volver a juntarse se suma lo que
+  hizo cada uno. El anfitrión puede apagarlo.
 - **Conexión**: por **Steam** (invitar y *Unirse a la partida*, sin abrir puertos) o por **IP** (red local o
   internet), las dos a la vez en la misma partida; con código de partida y todo cifrado, sin servidores propios. El
   invitado que pierde la conexión vuelve a entrar solo.
@@ -75,7 +78,7 @@ Modding API de Hollow Knight.
 - **Color de la capa**: cada uno elige el suyo para reconocerse en combate.
 - **Skins**: compatibles con CustomKnight; los demás ven la tuya aunque no la tengan.
 - **Panel en pausa**: ajustes del host, vida de los compañeros, dar geo, ir con un compañero, duelo amistoso,
-  desatascarse y recargar la sala.
+  desatascarse, recargar la sala y volver al último banco.
 - **Idiomas**: el mod sale en el idioma del juego, en sus 11: español, inglés, francés, alemán, italiano, portugués,
   ruso, chino simplificado y tradicional, japonés y coreano. Cambiar el idioma en las opciones cambia también los menús
   del mod.
@@ -262,7 +265,9 @@ Modding API de Hollow Knight.
   momento), y se puede desactivar ver las de los demás.
 - **Compañeros** (*Pausa › Multijugador › Compañeros*): la vida y el alma de cada uno y dónde está, su aguijón, sus
   muescas y los amuletos que lleva, **dar geo**, **ir con él** (apareces a su lado, también en otra sala),
-  **desatascarse** (al último suelo seguro) y **recargar la sala**. El host puede además **expulsar** a un jugador
+  **desatascarse** (al último suelo seguro), **recargar la sala** y **volver al último banco** (el último donde
+  descansaste, sin morir y sin perder geo; no en peleas, sueños, el Coliseo, el Palacio Blanco ni Godhome; viene apagado
+  y lo activa el host en los ajustes de la partida). El host puede además **expulsar** a un jugador
   (pulsando dos veces): ya no puede volver a esa partida.
 - **Duelo amistoso**: el botón **Duelo** de un compañero de tu sala lo reta, y él acepta con el mismo botón
   (*Aceptar duelo*). Cada golpe de aguijón o hechizo le quita una máscara al otro. Nadie cae ni muere: pierde quien se
@@ -502,6 +507,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Regalar geo · Permitir ir con un compañero | Sí · No | Sí |
 | Saltar cinemáticas | Votación · Cualquiera | Votación |
 | Viajar juntos (ciervo y Portal Onírico) | Sí · No | Sí |
+| Copia del mundo para los invitados (para que puedan hostearlo si no está el host) | Sí · No | Sí |
 | Volver al último banco (un botón en la pausa te lleva allí sin morir; no en peleas ni en sueños) | Sí · No | No |
 | Mapa compartido (con No, cada jugador tiene su propio mapa) | Sí · No | Sí |
 | Reaparecer con el host (cuando caen todos) | Sí · No | Sí |
