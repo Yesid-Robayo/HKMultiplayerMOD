@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.62.0 (sin publicar todavía)
+## 0.62.0
 
 - **Paredes del Coliseo que se podían atravesar.** Quien entraba o volvía con la prueba ya empezada no tenía las paredes
   de los lados (ni el techo, en las dos primeras pruebas): no las veía y pasaba a través de ellas. Ahora están para

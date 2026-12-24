@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.62.0 (not released yet)
+## 0.62.0
 
 - **Colosseum walls you could walk through.** Whoever entered or came back with a trial already started didn't have the
   side walls (nor the ceiling, in the first two trials): they couldn't see them and walked through them. Now they're
