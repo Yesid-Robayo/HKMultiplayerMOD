@@ -30,8 +30,8 @@ release notes.
   direction and their partner in another. Now they point the same way for everyone.
 - **Pause menu locked during a fight.** If a boss's entrance scene passed from one PC to another halfway through, a player
   could be left unable to open the pause menu for the whole fight. Seen with the Absolute Radiance.
-- **Antivirus programs flagging the installer.** Several of them mistook it for a dangerous program. It's lighter now and
-  does the same as before.
+- **Fewer false antivirus warnings with the installer.** Several antivirus programs mistook it for a dangerous program.
+  It's lighter now and does the same as before. Some may still warn about a new version by mistake.
 
 ## 0.61.0
 
