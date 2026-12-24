@@ -395,6 +395,15 @@ internal sealed class TestDriver : MonoBehaviour {
                 }
 
                 break;
+            case "unlockset":
+                // unlockset <clave> <entero>: cambia un desbloqueo del menú (p. ej. RecPermadeathMode) solo en los datos nuevos
+                // del juego, sin tocar los antiguos
+                var sharedData = Platform.Current.RoamingSharedData;
+                var newShared = sharedData.GetType().GetField("newSharedData",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sharedData) as Platform.ISharedData;
+                newShared?.SetInt(args[1], int.Parse(args[2]));
+                Log.Info($"{Tag}desbloqueo {args[1]}={GameManager.instance.GetStatusRecordInt(args[1])}");
+                break;
             case "pantheonindex":
                 // pantheonindex <n>: pone el jefe por el que va la secuencia del Panteón (con el último, al vencer al de
                 // ahora se pasa al final)
@@ -1093,7 +1102,9 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "skip":
                 var input = GameManager.instance.inputHandler;
-                if (input.skipMode is not (GlobalEnums.SkipPromptMode.NOT_SKIPPABLE
+                // Como el juego, solo dentro de una cinemática: fuera, la marca se quedaría puesta y no se podría saltar la siguiente
+                if (GameManager.instance.gameState == GlobalEnums.GameState.CUTSCENE &&
+                    input.skipMode is not (GlobalEnums.SkipPromptMode.NOT_SKIPPABLE
                         or GlobalEnums.SkipPromptMode.NOT_SKIPPABLE_DUE_TO_LOADING) && !input.skippingCutscene) {
                     input.skippingCutscene = true;
                     GameManager.instance.SkipCutscene();
