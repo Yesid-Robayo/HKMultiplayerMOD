@@ -53,11 +53,6 @@ internal static class GameFiles {
     /// <summary>Versión del juego para la que es la Modding API del paquete.</summary>
     internal const string GameVersion = "1.5.12620";
 
-    private static readonly byte[] ModHooksBytes = Encoding.ASCII.GetBytes("ModHooks");
-
-    /// <summary>La constante de versión del juego va en UTF-16: se busca byte a byte (vale con las dos alineaciones).</summary>
-    private static readonly byte[] GameVersionBytes = Encoding.Unicode.GetBytes(GameVersion);
-
     internal static string Join(string gameDir, string relative) => Path.Combine(gameDir, relative.Replace('/', '\\'));
 
     internal static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
@@ -228,34 +223,16 @@ internal static class GameFiles {
             return false;
         }
 
-        var data = File.ReadAllBytes(file);
-        return Contains(data, ModHooksBytes) || Contains(data, MonoModBytes);
+        var text = ReadAsText(file);
+        return text.Contains("ModHooks") || text.Contains("MonoMod");
     }
-
-    private static readonly byte[] MonoModBytes = Encoding.ASCII.GetBytes("MonoMod");
 
     /// <summary>Si el Assembly-CSharp.dll es de la versión del juego para la que es la Modding API del paquete.</summary>
-    internal static bool IsGameVersion(string file) => Contains(File.ReadAllBytes(file), GameVersionBytes);
+    internal static bool IsGameVersion(string file) =>
+        ReadAsText(file).Contains(string.Join("\0", GameVersion.ToCharArray()));
 
-    private static bool Contains(byte[] data, byte[] pattern) {
-        var last = data.Length - pattern.Length;
-        for (var i = 0; i <= last; i++) {
-            if (data[i] != pattern[0]) {
-                continue;
-            }
-
-            var j = 1;
-            while (j < pattern.Length && data[i + j] == pattern[j]) {
-                j++;
-            }
-
-            if (j == pattern.Length) {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>El archivo como texto, un carácter por byte, para buscar nombres dentro.</summary>
+    private static string ReadAsText(string file) => File.ReadAllText(file, Encoding.GetEncoding(28591));
 
     internal static string Sha256(string file) {
         using var sha = SHA256.Create();

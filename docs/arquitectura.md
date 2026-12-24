@@ -913,7 +913,8 @@ fiabilidad y la sesión son los mismos; Steam solo sustituye el transporte entre
 - Partes: `Program.cs` (arranque, consola), `SetupForm.cs` (la ventana), `Installer.cs` (instalar y desinstalar),
   `Common.cs` (textos `L("español", "inglés")` en el idioma de Windows, búsqueda del juego, comprobaciones),
   `Releases.cs` (versiones de GitHub) y `setup.ico` (lo dibuja `make-icon.py`: una sombra con cuernos, ojos blancos y
-  la capa deshecha en humo, sin nada del juego).
+  la capa deshecha en humo, sin nada del juego). El icono va una sola vez en el .exe y con paleta: guardado también como
+  recurso ocupaba más de la mitad del archivo, y varios antivirus lo marcaban por error.
 - Sin argumentos (o con la carpeta del juego arrastrada encima) abre una ventana de WinForms con el aspecto de los
   menús del juego (carpeta del juego con lista y *Buscar…*, estado de la instalación, *Instalar*/*Actualizar*,
   *Desinstalar*, *Instrucciones*, el registro de lo que hace y *Novedades* abajo a la derecha). La instalación va en

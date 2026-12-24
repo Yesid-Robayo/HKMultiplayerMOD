@@ -1,7 +1,9 @@
 # Dibuja setup.ico, el icono del instalador: una sombra (la silueta negra de un caballero con cuernos, ojos blancos
 # vacíos y la capa deshecha en humo) sobre el fondo azul oscuro de la ventana. Todo dibujado aquí, sin nada del juego.
 # Uso: python make-icon.py [preview.png]   (necesita Pillow)
+import io
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -9,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 S = 1024  # se dibuja grande y se reduce a cada tamaño del icono
 SIZES = [16, 24, 32, 48, 64, 256]
+OPAQUE_COLORS = 230  # colores de la paleta para lo opaco
+ALPHA_LEVELS = 24  # niveles de transparencia del borde suavizado
 
 
 def lerp(a, b, t):
@@ -129,11 +133,45 @@ def draw_icon():
     return clipped
 
 
+def to_palette_png(image):
+    """PNG con paleta (la mitad de tamaño y se ve igual): los colores opacos y un color medio para el borde suavizado."""
+    pixels = list(image.getdata())
+    opaque = [pixel[:3] for pixel in pixels if pixel[3] == 255]
+    edge = [pixel for pixel in pixels if 0 < pixel[3] < 255]
+    strip = Image.new("RGB", (len(opaque), 1))
+    strip.putdata(opaque)
+    reduced = strip.quantize(colors=OPAQUE_COLORS, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
+    palette = reduced.getpalette()[:OPAQUE_COLORS * 3]
+    palette += [0] * (OPAQUE_COLORS * 3 - len(palette))
+    palette += [sum(pixel[c] for pixel in edge) // max(1, len(edge)) for c in range(3)] * (ALPHA_LEVELS + 1)
+    colors = iter(reduced.getdata())
+    out = Image.new("P", image.size)
+    out.putpalette(palette)
+    out.putdata([next(colors) if pixel[3] == 255 else OPAQUE_COLORS + round(pixel[3] / 255 * ALPHA_LEVELS)
+                 for pixel in pixels])
+    alpha = bytes([255] * OPAQUE_COLORS + [round(level * 255 / ALPHA_LEVELS) for level in range(ALPHA_LEVELS + 1)])
+    buffer = io.BytesIO()
+    out.save(buffer, "PNG", optimize=True, transparency=alpha)
+    return buffer.getvalue()
+
+
+def save_icon(path, images):
+    """Escribe el .ico: la cabecera, una entrada por tamaño y los PNG seguidos."""
+    pngs = [to_palette_png(image) for image in images]
+    header = struct.pack("<HHH", 0, 1, len(pngs))
+    offset = len(header) + 16 * len(pngs)
+    for image, png in zip(images, pngs):
+        size = image.width % 256  # 256 se escribe como 0
+        header += struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(png), offset)
+        offset += len(png)
+    path.write_bytes(header + b"".join(pngs))
+
+
 def main():
     here = Path(__file__).resolve().parent
     icon = draw_icon()
     images = [icon.resize((size, size), Image.LANCZOS) for size in SIZES]
-    images[-1].save(here / "setup.ico", format="ICO", sizes=[(size, size) for size in SIZES], append_images=images[:-1])
+    save_icon(here / "setup.ico", images)
     if len(sys.argv) > 1:
         preview = Image.new("RGBA", (256 + 16 + 64 + 16 + 48 + 16 + 32 + 16 + 24 + 16 + 16, 256), (40, 40, 40, 255))
         x = 0

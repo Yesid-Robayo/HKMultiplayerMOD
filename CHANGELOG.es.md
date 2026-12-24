@@ -30,6 +30,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   en una dirección y su compañero en otra. Ahora apuntan igual para todos.
 - **Menú de pausa bloqueado durante un combate.** Si la escena de entrada de un jefe pasaba de un PC a otro a la mitad, un
   jugador podía quedarse sin poder abrir la pausa en todo el combate. Visto con la Radiancia Absoluta.
+- **Antivirus que marcaban el instalador.** Varios lo tomaban por un programa peligroso por error. Es más ligero y hace lo
+  mismo que antes.
 
 ## 0.61.0
 

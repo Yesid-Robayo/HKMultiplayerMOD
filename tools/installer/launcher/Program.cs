@@ -119,10 +119,17 @@ internal static class Program {
         return 0;
     }
 
-    /// <summary>El icono del instalador con todos sus tamaños (el de la barra de tareas es más grande que el del título).</summary>
+    /// <summary>
+    /// El icono de la ventana: el que ya lleva el propio .exe. No se guarda otra copia como recurso, que ocupaba más de la
+    /// mitad del archivo entre las dos.
+    /// </summary>
     internal static Icon LoadIcon() {
-        using var stream = typeof(Program).Assembly.GetManifestResourceStream("HKMultiplayer.Setup.setup.ico");
-        return stream != null ? new Icon(stream) : null;
+        try {
+            return Icon.ExtractAssociatedIcon(typeof(Program).Assembly.Location);
+        } catch (Exception e) when (e is ArgumentException or System.IO.IOException) {
+            // Abierto desde una carpeta de red: Windows no da el icono y la ventana usa el normal
+            return null;
+        }
     }
 
     /// <summary>
