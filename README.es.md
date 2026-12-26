@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.62.0-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.63.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -444,13 +444,14 @@ Lo más cómodo es que cada uno elija un color distinto. Si llevas una skin, los
 ### Skins
 
 1. Consigue una skin de **CustomKnight**: es una carpeta con `Knight.png` y, si quiere, `Sprint.png`, `Unn.png`, los
-   hechizos (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png` y
-   `OrbFull.png`. Lo que falte se ve como en el juego.
+   hechizos (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png`,
+   `OrbFull.png` y `DreamArrival.png`. Lo que falte se ve como en el juego.
 2. Copia la carpeta entera dentro de `Mods/HKMultiplayer/Skins/`. El botón *Abrir la carpeta de skins* la abre. Si
    tienes CustomKnight instalado, sus skins también salen en la lista.
 3. Pulsa *Tu skin* en *Pausa › Multijugador › Tu caballero* hasta que salga la tuya.
 4. Los demás la ven aunque no la tengan: se les envía por la red del mod en segundo plano la primera vez (hasta 32 MB,
-   imágenes PNG de hasta 4096×4096) y después queda guardada en su PC. El HUD, el geo y el orbe de alma los ves solo tú.
+   imágenes PNG de hasta 4096×4096) y después queda guardada en su PC. El HUD, el geo, el orbe
+   de alma y la llegada a los jefes del Hogar de los Dioses los ves solo tú.
 5. Si no quieres ver las skins de los demás, pon *Skins de los demás* en *No*: los verás con el caballero normal
    y con el color de capa que eligió cada uno.
 

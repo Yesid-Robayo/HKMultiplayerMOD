@@ -9,6 +9,41 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
+## 0.63.0 (not published yet)
+
+- **Grimm and Nightmare King look the same on both screens.** When he switched targets, one of the players stopped seeing his
+  bats, fire pillars, smoke and spikes, which still dealt damage, and he could switch in the middle of an attack. Now
+  everyone sees and hears them, the spikes come up in the same place and he only switches between attacks. Reported on
+  Discord.
+- **Boss attacks missing on one of the screens.** One of the players could not see the shock Uumuu casts on a player, the fire
+  trail of Nightmare King's dashes (which still burned), the flash of Grimm's bats or the dust from the dashes and jumps of
+  Sly, Oro and Mato. Now everyone sees them.
+- **Sheo's paint.** On one of the screens his drops vanished without a splash or a sound, and the room stayed unpainted. Now
+  they splash and leave the same stains in the same color for everyone, also for players who come in later.
+- **Traitor Lord's smoke.** Whoever loaded the room a bit later saw him wrapped in the dust from his entrance for the whole
+  fight, and without his mist.
+- **Boss sounds that never stopped.** Looping steps and scuttling, like Grimm's when he evades, kept playing for the rest of
+  the fight on one of the screens.
+- **Mato's health bar said "Oro".** In the fight against the two brothers, each bar now has its own name.
+- **Uumuu's bombs.** When a jellyfish burst, its missile and explosion came out in different places on each screen, or it
+  stayed still in the air. Now they come out at the same spot for everyone. Reported on Discord.
+- **Sly no longer goes under the floor.** In his last phase, one of the players could see him go below the floor or behind a
+  wall when he stopped. The same could happen with any very fast enemy. Reported on Discord.
+- **Sly, Oro and Mato kept attacking a player who was already down.** After getting up for their next phase, if the player
+  they were attacking went down, they kept going after them. Now they go for whoever is still standing.
+- **Arriving at Pantheon bosses.** Whoever did not open the door could move, invisible, while their knight was still coming out
+  of the dream, and the boss could already hit them. Now nobody moves or takes damage until they appear. Reported on Discord.
+- **Your skin shows during that arrival too**, if it has CustomKnight's `DreamArrival.png` sheet.
+- **Absolute Radiance's halo.** On one of the screens it was missing, and a white ball stayed stuck to her for the whole fight.
+- **A fight could fail to start.** If someone loaded the room again right after entering (when respawning, for example), some
+  bosses never woke up. Seen with Winged Nosk.
+- **Joining a fight already under way.** Creatures the boss had already summoned, like Winged Nosk's balloons, did not show up
+  for whoever arrived later. Now they see them and can hit them.
+- **More boss effects missing on one of the screens.** The dust when Vengefly King and Winged Nosk skim the ground, the hits of Galien's
+  scythe (dust, sound and shake), the sound of Elder Hu and the Oblobbles, and the smoke and dust of Brooding Mawlek's jumps.
+- **Loose pieces in the room.** The Soul Warrior's sword and Grey Prince Zote's head could be seen lying around while they were
+  still alive.
+
 ## 0.62.0
 
 - **Colosseum walls you could walk through.** Whoever entered or came back with a trial already started didn't have the

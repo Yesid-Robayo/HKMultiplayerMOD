@@ -24,7 +24,7 @@ namespace HKMultiplayer.Game.Scene;
 /// no lo mueven: ya lo mueve quien golpeó de verdad.</item>
 /// </list>
 /// </summary>
-internal sealed class FsmStateSync {
+internal sealed partial class FsmStateSync {
     private static readonly bool TestMode = HKMultiplayer.Testing.TestDriver.IsEnabled();
 
     public const MessageType ControllerState = (MessageType) 51;
@@ -283,6 +283,7 @@ internal sealed class FsmStateSync {
         }
 
         var runs = here ?? IsController(item);
+        FollowWeaponAttack(item);
         foreach (var other in item.Fsm.GetComponents<PlayMakerFSM>()) {
             if (other == item.Fsm || other.enabled == runs) {
                 continue;
@@ -320,6 +321,7 @@ internal sealed class FsmStateSync {
         }
 
         variable.Value = enemy;
+        SetWeaponSelf(attack, attack.gameObject);
         attack.SetState(WeaponChaseState);
         Log.Info($"{attack.gameObject.name}/{attack.FsmName}: sigue persiguiendo en este PC desde {WeaponChaseState}");
     }
@@ -621,6 +623,7 @@ internal sealed class FsmStateSync {
         MessageRoutes.Register(Order, Route.SameScene, reliable: true);
         MessageRoutes.Register(Vars, Route.SameScene, reliable: true);
         MessageRoutes.Register(ConvoDone, Route.SameScene, reliable: true);
+        MessageRoutes.Register(WeaponHit, Route.SameScene, reliable: true);
     }
 
     public FsmStateSync() {
@@ -634,10 +637,23 @@ internal sealed class FsmStateSync {
         _onVars = OnVars;
         _onConvoDone = OnConvoDone;
         _onLeft = OnPlayerLeft;
+        _onPlayerScene = OnPlayerScene;
         _rideHeight = RideHeight;
     }
 
     private readonly Action<SessionPlayer> _onLeft;
+    private readonly Action<SessionPlayer> _onPlayerScene;
+
+    /// <summary>
+    /// Un jugador salió de la sala o volvió a cargarla: lo que controlaba queda libre y lo toma el dueño de la sala. Si se
+    /// iba y volvía antes de <see cref="ClaimGrace"/> (muere y reaparece en la misma sala), aquí seguía constando como el
+    /// controlador, y él, recién cargado, creía que lo era otro: nadie avanzaba el objeto. Nosk alado no empezaba la pelea.
+    /// </summary>
+    private void OnPlayerScene(SessionPlayer player) {
+        if (!player.IsLocal) {
+            OnPlayerLeft(player);
+        }
+    }
 
     /// <summary>
     /// Un jugador se fue: lo que controlaba queda sin controlador en todos los PCs. El servidor reutiliza los números: un
@@ -665,7 +681,9 @@ internal sealed class FsmStateSync {
         session.On(Order, _onOrderMessage);
         session.On(Vars, _onVars);
         session.On(ConvoDone, _onConvoDone);
+        session.On(WeaponHit, OnWeaponHit);
         session.PlayerLeft += _onLeft;
+        session.PlayerSceneChanged += _onPlayerScene;
         players.Ride = _rideHeight;
         _active = this;
         InstallHooks();
@@ -683,7 +701,9 @@ internal sealed class FsmStateSync {
             _session.On(Order, null);
             _session.On(Vars, null);
             _session.On(ConvoDone, null);
+            _session.On(WeaponHit, null);
             _session.PlayerLeft -= _onLeft;
+            _session.PlayerSceneChanged -= _onPlayerScene;
         }
 
         if (_players != null && _players.Ride == _rideHeight) {
@@ -716,6 +736,7 @@ internal sealed class FsmStateSync {
         _tracked.Clear();
         _byId.Clear();
         _byFsm.Clear();
+        ClearWeaponHits();
         _activeDreamDialogue = null;
         _scene = string.Empty;
         _sceneHash = 0;
@@ -1657,6 +1678,7 @@ internal sealed class FsmStateSync {
             }
 
             orig(self, toState);
+            sync?.OnWeaponAttackState(self, toState);
         };
 
         // Todos los eventos que recibe el objeto (los suyos y las órdenes de palancas y llamadores) pasan por aquí

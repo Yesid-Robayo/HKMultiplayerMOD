@@ -56,6 +56,9 @@ internal sealed class SnapshotBuffer {
     /// <summary>Diagnóstico: veces que se dibujó más allá del último estado (siguiendo su velocidad o parado).</summary>
     public int BeyondNewest { get; private set; }
 
+    /// <summary>Lo último que se dibujó va por delante del último estado (siguiendo su velocidad).</summary>
+    public bool Ahead { get; private set; }
+
     /// <summary>Diagnóstico: veces que el reloj de dibujo saltó.</summary>
     public int Snaps { get; private set; }
 
@@ -147,6 +150,7 @@ internal sealed class SnapshotBuffer {
     /// <returns>false si aún no hay estados.</returns>
     public bool Sample(double time, out PlayerSnapshot result) {
         result = default;
+        Ahead = false;
         if (_count == 0) {
             return false;
         }
@@ -206,6 +210,7 @@ internal sealed class SnapshotBuffer {
             result = b;
             BeyondNewest++;
             if (span <= 3) {
+                Ahead = true;
                 var ahead = Math.Min(t - 1, MaxExtrapolation / span);
                 result.X = (float) (b.X + (b.X - a.X) * ahead);
                 result.Y = (float) (b.Y + (b.Y - a.Y) * ahead);

@@ -18,7 +18,7 @@ namespace HKMultiplayer.Game.Features;
 /// <summary>
 /// Skins del caballero, con el formato de skins de CustomKnight (el de su versión 0.7.3): cada skin es una carpeta con
 /// Knight.png y, si quiere, Sprint.png, Unn.png, los hechizos (VS.png, Wraiths.png, VoidSpells.png), Fluke.png,
-/// Hatchling.png, Hud.png, Geo.png y OrbFull.png; lo que falte se ve normal. Se buscan en <c>Mods/HKMultiplayer/Skins</c> y en las carpetas de
+/// Hatchling.png, Hud.png, Geo.png, OrbFull.png y DreamArrival.png; lo que falte se ve normal. Se buscan en <c>Mods/HKMultiplayer/Skins</c> y en las carpetas de
 /// skins de CustomKnight. Cada PC elige la suya en Pausa › Multijugador › Skin, y los demás la ven aunque no la tengan.
 /// <para>
 /// Red: cada jugador anuncia su skin al host (<see cref="SkinInfo"/>: nombre y huella de sus archivos) y el host la
@@ -60,8 +60,8 @@ internal sealed class Skins {
     private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
     /// <summary>
-    /// Archivos que ven los demás (cuerpo, hechizos y efectos) y que viajan por la red, en este orden. El HUD, el geo y
-    /// el orbe solo los ve su dueño.
+    /// Archivos que ven los demás (cuerpo, hechizos y efectos) y que viajan por la red, en este orden. El HUD, el geo, el
+    /// orbe y la llegada a los jefes del Hogar de los Dioses solo los ve su dueño.
     /// </summary>
     private static readonly string[] SentFiles = {
         "Knight.png", "Sprint.png", "Unn.png", "VS.png", "Wraiths.png", "VoidSpells.png", "Fluke.png", "Hatchling.png"
@@ -89,7 +89,9 @@ internal sealed class Skins {
         { "Fluke Spell Cln", "Fluke.png" },
         { "Knight Hatchling Cln", "Hatchling.png" },
         { "HUD Cln", "Hud.png" },
-        { "Geo", "Geo.png" }
+        { "Geo", "Geo.png" },
+        // El caballero que sale del sueño al llegar a un jefe del Hogar de los Dioses
+        { "Knight Dream Cutscene Cln", "DreamArrival.png" }
     };
 
     /// <summary>
@@ -523,7 +525,7 @@ internal sealed class Skins {
         var files = new Dictionary<string, byte[]>();
         var warnings = new List<string>();
         var total = 0;
-        foreach (var file in SentFiles.Concat(new[] { "Hud.png", "Geo.png", "OrbFull.png" })) {
+        foreach (var file in SentFiles.Concat(new[] { "Hud.png", "Geo.png", "OrbFull.png", "DreamArrival.png" })) {
             var path = Path.Combine(folder, file);
             if (!File.Exists(path)) {
                 continue;

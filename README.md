@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.62.0-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.63.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -439,14 +439,14 @@ It's easiest if everyone picks a different color. If you wear a skin, the others
 ### Skins
 
 1. Get a **CustomKnight** skin: a folder with `Knight.png` and, optionally, `Sprint.png`, `Unn.png`, the spells
-   (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png` and `OrbFull.png`.
-   Anything missing looks as in the game.
+   (`VS.png`, `Wraiths.png`, `VoidSpells.png`), `Fluke.png`, `Hatchling.png`, `Hud.png`, `Geo.png`, `OrbFull.png` and
+   `DreamArrival.png`. Anything missing looks as in the game.
 2. Copy the whole folder into `Mods/HKMultiplayer/Skins/`. The *Open skins folder* button opens it. If you have
    CustomKnight installed, its skins show up in the list too.
 3. Press *Your skin* in *Pause › Multiplayer › Your knight* until yours shows up.
 4. The others see it even if they don't have it: the mod sends it over its own connection in the background the first
-   time (up to 32 MB, PNG images up to 4096×4096) and then it stays saved on their PC. The HUD, geo and soul orb are only
-   shown to you.
+   time (up to 32 MB, PNG images up to 4096×4096) and then it stays saved on their PC. The HUD, geo, soul orb and the
+   arrival at Godhome bosses are only shown to you.
 5. If you don't want to see the others' skins, set *Others' skins* to *No*: you'll see them as the normal
    knight, with the cloak color each one picked.
 

@@ -309,6 +309,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Features.BossPresentation.InstallHooks();
         Features.DreamSync.InstallHooks();
         Features.PantheonTogether.InstallHooks();
+        Features.ArrivalGuard.InstallHooks();
         Features.BossReplay.InstallHooks();
         Features.PauseKeepsRunning.Install();
         Scene.DropSeeds.InstallHooks();

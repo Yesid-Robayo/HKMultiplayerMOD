@@ -27,7 +27,7 @@ namespace HKMultiplayer.Game.Scene;
 /// </list>
 /// Los enemigos se identifican por su ruta en la jerarquía de la sala (igual en todos los PCs).
 /// </summary>
-internal sealed class EnemySync {
+internal sealed partial class EnemySync {
     public const MessageType EnemyStates = (MessageType) 43;
     public const MessageType EnemyHit = (MessageType) 44;
     public const MessageType EnemyHealth = (MessageType) 45;
@@ -47,6 +47,9 @@ internal sealed class EnemySync {
 
     /// <summary>La lógica de un enemigo real creó algo (proyectil, cría, efecto) (dueño → sala).</summary>
     public const MessageType EnemySpawn = (MessageType) 63;
+
+    /// <summary>Una criatura con vida que ya estaba en la sala (quien la mueve → quien entra; mismo formato que EnemySpawn).</summary>
+    public const MessageType EnemyCreature = (MessageType) 152;
 
     /// <summary>Algo creado por un enemigo desapareció en el PC del dueño (dueño → sala).</summary>
     public const MessageType EnemyDespawn = (MessageType) 64;
@@ -91,6 +94,20 @@ internal sealed class EnemySync {
     /// <summary>Estados de muerte de la lógica de un jefe (la del Falso Caballero: Death Land, Death Open..., Cough).</summary>
     private static bool IsDeathState(string name) =>
         name.StartsWith("Death", StringComparison.Ordinal) || name == "Cough";
+
+    private static bool InDeathState(Enemy enemy) {
+        if (enemy.Fsms == null) {
+            return false;
+        }
+
+        foreach (var fsm in enemy.Fsms) {
+            if (fsm != null && fsm.ActiveStateName is { } state && IsDeathState(state)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Piezas que se mueven aparte (hijos con animación o que dañan) (dueño → sala, no fiable).</summary>
     public const MessageType EnemyParts = (MessageType) 68;
@@ -216,6 +233,15 @@ internal sealed class EnemySync {
     private const float MaxCalmWait = 4f;
 
     /// <summary>
+    /// Los dos Grimm siempre vuelven a elegir ataque («Move Choice»), pero el globo que suelta bolas de fuego y su
+    /// aturdimiento (se deshace en murciélagos) duran más de <see cref="MaxCalmWait"/>: pasado de PC a mitad se cortaban.
+    /// </summary>
+    private const float GrimmMaxCalmWait = 20f;
+
+    private static float MaxCalmWaitOf(Enemy enemy) =>
+        enemy.Root.name is "Grimm Boss" or "Nightmare Grimm Boss" ? GrimmMaxCalmWait : MaxCalmWait;
+
+    /// <summary>
     /// Tras salir de un estado de reposo, cuánto sigue contando como en reposo: los de elegir ataque ("Move Choice") duran
     /// cero fotogramas y si no nunca se verían.
     /// </summary>
@@ -330,6 +356,13 @@ internal sealed class EnemySync {
 
     private const int StateTickDivider = 2; // 60 / 2 = 30 envíos por segundo
     private const int KeepAliveTicks = 30;
+
+    /// <summary>
+    /// Al pararse se repite dos veces dónde quedó (por si se pierde una). Sin cambios no se manda nada, y los demás PC, que
+    /// siguen su velocidad cuando no llega nada nuevo, lo dejaban pasado de largo hasta medio segundo: Sly, a 55 por segundo
+    /// en su última fase, quedaba dos unidades bajo el suelo o detrás de la pared en la que se había parado.
+    /// </summary>
+    private const byte MaxStopRepeats = 2;
     private const int MaxEntriesPerMessage = 50;
 
     // Banderas extra del estado de un enemigo (los 4 bits altos: desde qué dirección es invencible)
@@ -347,7 +380,9 @@ internal sealed class EnemySync {
     /// <summary>Componentes que siguen activos en una marioneta (dibujo, daño al tocar, vida y efectos).</summary>
     private static readonly string[] KeepOnPuppet = {
         "HealthManager", "tk2d", "DamageHero", "SpriteFlash", "EnemyDeathEffects", "EnemyHitEffects",
-        "InfectedEnemyEffects", "ExtraDamageable", "EnemyDreamnailReaction", "NonBouncer", "DisableWatch"
+        "InfectedEnemyEffects", "ExtraDamageable", "EnemyDreamnailReaction", "NonBouncer", "DisableWatch",
+        // La descarga de Uumuu: chispea, daña y se acaba ella sola, por tiempo. Parada, en los demás PCs no se veía
+        "MegaJellyZap"
     };
 
     private sealed class Enemy {
@@ -570,6 +605,8 @@ internal sealed class EnemySync {
         /// </summary>
         public bool DiedElsewhere;
 
+        /// <summary>Su cadáver, si lo que toque decide algo del combate (ver <see cref="IsDecidingCorpse"/>); null si no.</summary>
+        public PlayMakerFSM DecidingCorpse;
 
         /// <summary>Si su arena espera a todos (<see cref="ArenaWaits"/>): 0 sin mirar aún, 1 sí, -1 no.</summary>
         public sbyte ArenaWaits;
@@ -668,9 +705,16 @@ internal sealed class EnemySync {
 
         /// <summary>
         /// Su lógica entró en un estado de muerte (`Death...`, `Cough`): la del Falso Caballero va por su cabeza y su cuerpo
-        /// nunca queda muerto en su HealthManager. No se quita.
+        /// nunca queda muerto en su HealthManager. Solo se quita si entró sin vida y la recuperó (<see cref="DeathStateAtZeroHp"/>).
         /// </summary>
         public bool DeathState;
+
+        /// <summary>
+        /// Entró en el estado de muerte sin vida. Si después la recupera, esa muerte era un cambio de fase: la última fase de
+        /// Sly y el segundo asalto de Oro y Mato pasan por estados `Death...` y luego les vuelve la vida. Al Falso Caballero
+        /// no le vale: su cuerpo entra en ellos con la vida ya repuesta.
+        /// </summary>
+        public bool DeathStateAtZeroHp;
 
         /// <summary>El PC que lo mueve avisó de que allí ya murió (sus efectos llegan con su muerte en marcha).</summary>
         public bool DeadThere;
@@ -700,6 +744,9 @@ internal sealed class EnemySync {
         public bool CorpseFollows;
         public PlayerSnapshot LastSent;
         public uint LastSentTick;
+
+        /// <summary>Veces que se repitió su último estado al pararse (ver <see cref="MaxStopRepeats"/>).</summary>
+        public byte StopRepeats;
         public tk2dSpriteAnimationClip LastClip;
         public ushort LastClipIndex;
     }
@@ -896,6 +943,7 @@ internal sealed class EnemySync {
     private struct RunningEffect {
         public Enemy Enemy;
         public byte Fsm;
+        public HutongGames.PlayMaker.FsmState State;
         public HutongGames.PlayMaker.FsmStateAction[] Actions;
     }
 
@@ -910,6 +958,22 @@ internal sealed class EnemySync {
     }
 
     private readonly List<DelayedSend> _delayedSends = new();
+
+    /// <summary>
+    /// Una marca (ver <see cref="IsWatchedFlag"/>) que se quita cuando la marioneta llega a donde estaba el original. Su
+    /// posición va con el retraso de la red: quitada al momento, el final del picado ya no levantaba polvo.
+    /// </summary>
+    private struct PendingFlag {
+        public Enemy Enemy;
+        public HutongGames.PlayMaker.FsmState State;
+        public HutongGames.PlayMaker.Actions.SetBoolValue Action;
+        public uint Tick;
+        public float Until;
+    }
+
+    private const float FlagMaxWait = 0.5f;
+
+    private readonly List<PendingFlag> _pendingFlags = new();
 
     private readonly Dictionary<HutongGames.PlayMaker.Fsm, SoundFsm> _soundFsms = new();
 
@@ -935,6 +999,14 @@ internal sealed class EnemySync {
 
     private readonly PendingSpawn[] _pendingSpawns = new PendingSpawn[MaxPendingSpawns];
     private int _pendingSpawnCount;
+
+    /// <summary>
+    /// Estados en los que ya entró lo creado antes de apuntarlo: lo que el pool reutiliza rehace su primer estado al
+    /// encenderse, dentro de la propia acción que lo saca, y sus efectos no llegaban a los demás (el destello de los
+    /// murciélagos de Grimm solo se veía en el PC que lo movía). Se envían detrás de lo creado, con hasta dónde llegó.
+    /// </summary>
+    private readonly List<(uint Id, HutongGames.PlayMaker.Fsm Fsm, HutongGames.PlayMaker.FsmState State, ushort RanTo)>
+        _enteredStates = new();
 
     /// <summary>FSM de lo creado cuyos números viajan con ello (las primeras).</summary>
     private const int MaxSpawnFsms = 4;
@@ -1081,6 +1153,9 @@ internal sealed class EnemySync {
         MessageRoutes.Register(EnemyLinked, Route.SameScene, ReliableChannel.Combat);
         MessageRoutes.Register(EnemyJar, Route.SameScene, ReliableChannel.Combat);
         MessageRoutes.Register(EnemyRelease, Route.SameScene, ReliableChannel.Combat);
+        MessageRoutes.Register(EnemyParticles, Route.SameScene, ReliableChannel.Combat);
+        MessageRoutes.Register(PaintHit, Route.SameScene, ReliableChannel.Combat);
+        MessageRoutes.Register(EnemyCreature, Route.SameScene, ReliableChannel.Combat);
         MessageRoutes.Register(EnemyOrphan, Route.SameScene, ReliableChannel.Combat);
         MessageRoutes.Register(EnemyKilled, Route.Server, ReliableChannel.Combat);
         MessageRoutes.Register(Rested, Route.Server, ReliableChannel.Combat);
@@ -1122,7 +1197,10 @@ internal sealed class EnemySync {
         session.On(EnemyHitFx, _onHitFx);
         session.On(EnemySound, _onSound);
         session.On(EnemySpawn, _onSpawn);
+        session.On(EnemyCreature, (from, reader) => OnSpawn(from, reader, existing: true));
         session.On(EnemyDespawn, _onDespawn);
+        session.On(EnemyParticles, OnParticles);
+        session.On(PaintHit, OnPaintHit);
         session.On(EnemyControl, _onControl);
         session.On(EnemyHandover, _onHandover);
         session.On(EnemyEvent, _onEvent);
@@ -1150,6 +1228,7 @@ internal sealed class EnemySync {
             _session.On(EnemyHitFx, null);
             _session.On(EnemySound, null);
             _session.On(EnemySpawn, null);
+            _session.On(EnemyCreature, null);
             _session.On(EnemyDespawn, null);
             _session.On(EnemyControl, null);
             _session.On(EnemyHandover, null);
@@ -1159,6 +1238,8 @@ internal sealed class EnemySync {
             _session.On(EnemyJar, null);
             _session.On(EnemyRelease, null);
             _session.On(EnemyOrphan, null);
+            _session.On(EnemyParticles, null);
+            _session.On(PaintHit, null);
             _session.On(EnemyKilled, null);
             _session.On(Rested, null);
             _session.PlayerLeft -= _onLeft;
@@ -1188,10 +1269,13 @@ internal sealed class EnemySync {
         }
 
         _pendingSpawnCount = 0;
+        _enteredStates.Clear();
+        _creatures.Clear();
     }
 
     private void Clear() {
         ClearPendingSpawns();
+        ClearPaint();
         RemoveSpawnedCopies();
         _enemies.Clear();
         _byId.Clear();
@@ -1201,6 +1285,7 @@ internal sealed class EnemySync {
         _soundFsms.Clear();
         _runningEffects.Clear();
         _delayedSends.Clear();
+        _pendingFlags.Clear();
         _enemyFsms.Clear();
         _pendingHealth.Clear();
         _pendingControl.Clear();
@@ -1237,6 +1322,7 @@ internal sealed class EnemySync {
         _soundFsms.Clear();
         _runningEffects.Clear();
         _delayedSends.Clear();
+        _pendingFlags.Clear();
         _enemyFsms.Clear();
         _pendingControl.Clear();
         if (hash != _sceneHash) {
@@ -1308,6 +1394,16 @@ internal sealed class EnemySync {
                     now - enemy.ZeroHpAt > ZeroHpPhaseSeconds) {
                     enemy.ZeroHp = false;
                     Log.Info($"{enemy.Root.name}: ZERO HP era un cambio de fase (vuelve a tener {enemy.Health.hp} de vida)");
+                }
+
+                // Y lo mismo si su lógica pasó por estados de muerte: si no, quedaba "muriendo" para siempre y al caer quien
+                // lo movía seguía en su PC, persiguiendo al caído y sin atacar a quien seguía en pie (la última fase de Sly)
+                if (enemy.DeathState && enemy.DeathStateAtZeroHp && !enemy.ZeroHp && !enemy.Puppet && enemy.Health != null &&
+                    !enemy.Health.isDead && enemy.Health.hp > 0 && !InDeathState(enemy)) {
+                    enemy.DeathState = false;
+                    enemy.DeathStateAtZeroHp = false;
+                    _nextAssign = 0f;
+                    Log.Info($"{enemy.Root.name}: su muerte era un cambio de fase; vuelve a poder cambiar de PC");
                 }
 
                 if (enemy.Spawned) {
@@ -1391,6 +1487,7 @@ internal sealed class EnemySync {
         }
 
         DissolveAttachedSpawns();
+        UpdateCorpses();
         UpdateReal(isOwner);
         UpdatePuppets();
         UpdateClimbers();
@@ -1398,6 +1495,7 @@ internal sealed class EnemySync {
         UpdateAttackListens();
         UpdateRunningEffects();
         UpdateDelayedSends();
+        UpdatePendingFlags();
         UpdateWakeGates();
         UpdateCreatedResends();
     }
@@ -1498,6 +1596,11 @@ internal sealed class EnemySync {
             // una copia, solo aquí: el original lo quita quien lo mueve (una copia puede acabar sola, como el tarro del
             // Coleccionista al llegar abajo, y borraría el original antes de que soltara su bicho)
             if (enemy.Spawned && (enemy.Root == null || !enemy.Root.activeInHierarchy || BackInCage(enemy))) {
+                if (KeepForCorpse(enemy)) {
+                    enemy.ReportedDead = true;
+                    continue;
+                }
+
                 // Salvo un disparo: si su copia chocó (con el caballero de este PC o con una pared), en los demás también
                 // se acaba ahí, en vez de seguir y atravesar a este jugador
                 if (!enemy.Puppet || enemy.Root != null && enemy.Root.GetComponent<EnemyBullet>() != null) {
@@ -1613,7 +1716,14 @@ internal sealed class EnemySync {
             var calm = IsCalmHere(enemy);
             var scripted = InScriptedSceneHere(enemy);
             var noBounce = enemy.NonBouncer != null && enemy.NonBouncer.active;
-            if (state.SameLook(enemy.LastSent) && state.Rotation == enemy.LastSent.Rotation &&
+            if (state.X != enemy.LastSent.X || state.Y != enemy.LastSent.Y) {
+                enemy.StopRepeats = 0;
+            } else if (enemy.StopRepeats <= MaxStopRepeats) {
+                enemy.StopRepeats++;
+            }
+
+            var settling = enemy.StopRepeats is > 0 and <= MaxStopRepeats;
+            if (!settling && state.SameLook(enemy.LastSent) && state.Rotation == enemy.LastSent.Rotation &&
                 state.Extra == enemy.LastSent.Extra && state.Damage == enemy.LastSent.Damage && state.Z == enemy.LastSent.Z &&
                 calm == enemy.LastSentCalm && scripted == enemy.LastSentScripted && noBounce == enemy.LastSentNoBounce &&
                 tick - enemy.LastSentTick < KeepAliveTicks) {
@@ -2023,6 +2133,44 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>Capa del suelo y las paredes.</summary>
+    private const int TerrainMask = 1 << 8;
+
+    /// <summary>
+    /// Dibujado por delante de lo último que llegó (siguiendo su velocidad), no atraviesa el suelo ni las paredes: allí se
+    /// habría parado, y el aviso de que se paró aún viene de camino.
+    /// </summary>
+    private static void StopAheadAtTerrain(Enemy enemy, ref PlayerSnapshot state) {
+        if (!enemy.Buffer.TryGetNewest(out var newest)) {
+            return;
+        }
+
+        var from = new Vector2(newest.X, newest.Y);
+        var step = new Vector2(state.X, state.Y) - from;
+        var distance = step.magnitude;
+        if (distance < 0.1f) {
+            return;
+        }
+
+        var size = Vector2.zero;
+        var center = Vector2.zero;
+        if (enemy.Collider != null && enemy.Collider.enabled) {
+            // Un poco más pequeña: apoyado en el suelo o pegado a la pared, moverse a lo largo no cuenta como choque
+            var bounds = enemy.Collider.bounds;
+            size = (Vector2) bounds.size - new Vector2(0.1f, 0.1f);
+            center = bounds.center - enemy.Transform.position;
+        }
+
+        var hit = size.x > 0f && size.y > 0f
+            ? Physics2D.BoxCast(from + center, size, 0f, step / distance, distance, TerrainMask)
+            : Physics2D.Raycast(from, step / distance, distance, TerrainMask);
+        if (hit.collider != null) {
+            var stop = from + step / distance * hit.distance;
+            state.X = stop.x;
+            state.Y = stop.y;
+        }
+    }
+
     private void UpdatePuppets() {
         var time = Time.unscaledTimeAsDouble;
         for (var i = 0; i < _enemies.Count; i++) {
@@ -2041,6 +2189,10 @@ internal sealed class EnemySync {
             // También la profundidad: un jefe dormido al fondo (Mawlek) pasa al primer plano al despertar, y lo que crea
             // sale desde ahí (al fondo quedaría tapado por el decorado)
             var transform = enemy.Transform;
+            if (enemy.Buffer.Ahead) {
+                StopAheadAtTerrain(enemy, ref state);
+            }
+
             transform.position = new Vector3(state.X, state.Y, state.Z);
             var scale = transform.localScale;
             var flippedY = (state.Extra & FlippedYFlag) != 0;
@@ -2662,6 +2814,35 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>
+    /// Una lógica hecha de una plantilla se rehace al encenderse su objeto por primera vez: la que se apuntó al cargar la
+    /// sala, con el jefe aún apagado, ya no es la que cambia de estado. Sin volver a apuntarla no se veía nada de lo que
+    /// hacía: Grimm constaba dormido todo el combate (se pasaba de PC a mitad de sus ataques) y los demás no recibían sus
+    /// murciélagos, sus pinchos ni sus efectos.
+    /// </summary>
+    private void ReplaceFsm(PlayMakerFSM component, HutongGames.PlayMaker.Fsm old) {
+        if (old == null || component.Fsm == old || !_enemyFsms.TryGetValue(old, out var owner)) {
+            return;
+        }
+
+        _enemyFsms.Remove(old);
+        _soundFsms.Remove(old);
+        var enemy = owner.Enemy;
+        if (enemy.Fsms == null || owner.Index >= enemy.Fsms.Length || enemy.Fsms[owner.Index] != component) {
+            return;
+        }
+
+        // Parada (marioneta): la nueva trae el valor de la plantilla y al retomarla volvería a empezar desde el principio
+        var paused = enemy.PausedFsms.FindIndex(entry => entry.Fsm == component);
+        if (paused >= 0) {
+            enemy.PausedFsms[paused] = (component, component.Fsm.RestartOnEnable);
+            component.Fsm.RestartOnEnable = false;
+        }
+
+        RegisterFsm(enemy, owner.Index);
+        Log.Info($"{enemy.Root.name}: {component.gameObject.name}/{component.FsmName} se rehace al encenderse; se vuelve a apuntar");
+    }
+
     private void RegisterFsm(Enemy enemy, int i) {
         _enemyFsms[enemy.Fsms[i].Fsm] = (enemy, (byte) i);
 
@@ -2673,6 +2854,13 @@ internal sealed class EnemySync {
 
         var states = enemy.Fsms[i].FsmStates;
         bool[] soundStates = null;
+        // De un cadáver que decide, los demás necesitan todos sus estados, también los que no suenan
+        if (IsDecidingCorpse(enemy.Fsms[i])) {
+            enemy.DecidingCorpse = enemy.Fsms[i];
+            soundStates = new bool[states.Length];
+            Array.Fill(soundStates, true);
+        }
+
         HutongGames.PlayMaker.FsmStateAction[][] continuous = null;
         for (var s = 0; s < states.Length; s++) {
             foreach (var action in states[s].Actions) {
@@ -2704,8 +2892,31 @@ internal sealed class EnemySync {
         "SetParticleEmission", "SetParticleEmissionRate", "SetParticleEmissionSpeed", "ActivateGameObject",
         // Salpicaduras continuas: no hacen nada al entrar, todo en OnUpdate (la muerte del Falso Caballero y del
         // Campeón Fallido)
-        "SpawnBloodTime", "SpawnRandomObjectsOverTime"
+        "SpawnBloodTime", "SpawnRandomObjectsOverTime",
+        // Lo que va dejando mientras dura el estado: la estela de fuego de las embestidas del Rey Pesadilla (quemaba solo en
+        // el PC que lo movía, y en los demás ni se veía) y las salpicaduras del vapor de otros jefes
+        "SpawnObjectFromGlobalPoolOverTime", "SpawnObjectFromGlobalPoolOverTimeV2", "FlingObjectsFromGlobalPoolTime",
+        "PlayParticleEmitterInState", "AudioPlayInState",
+        // El volumen de un sonido que sube o baja poco a poco: al entrar solo lo pone en su valor de partida. Sin seguirlo,
+        // el zumbido de Hu no se oía en quien no lo movía, y los que bajan no se callaban
+        "FadeAudio"
     };
+
+    /// <summary>
+    /// Efectos que duran lo que dura el estado y se paran al salir de él: el polvo de las embestidas de Sly, Oro y Mato (en
+    /// la marioneta no salía) y los pasos o ruedas en bucle (empezaban y no se paraban). También los sonidos que suben o bajan
+    /// poco a poco: si el estado acaba antes, quedan en su volumen final.
+    /// </summary>
+    private static bool LastsWithState(HutongGames.PlayMaker.FsmStateAction action) =>
+        action is HutongGames.PlayMaker.Actions.PlayParticleEmitterInState or HutongGames.PlayMaker.Actions.AudioPlayInState or
+            HutongGames.PlayMaker.Actions.FadeAudio;
+
+    /// <summary>Lo que crea objetos cada poco mientras dura el estado, todo en <c>OnUpdate</c>.</summary>
+    private static bool SpawnsOverTime(HutongGames.PlayMaker.FsmStateAction action) =>
+        action is HutongGames.PlayMaker.Actions.SpawnRandomObjectsOverTime or
+            HutongGames.PlayMaker.Actions.SpawnObjectFromGlobalPoolOverTime or
+            HutongGames.PlayMaker.Actions.SpawnObjectFromGlobalPoolOverTimeV2 or
+            HutongGames.PlayMaker.Actions.FlingObjectsFromGlobalPoolTime;
 
     /// <summary>
     /// Cuentas con los números de su FSM que un efecto continuo puede usar (el ritmo del humo sube cada frame). En la
@@ -2725,7 +2936,7 @@ internal sealed class EnemySync {
     /// <summary>Si la acción sigue cada frame (su campo <c>everyFrame</c>, o las que solo trabajan en OnUpdate).</summary>
     private static bool RunsEveryFrame(HutongGames.PlayMaker.FsmStateAction action) {
         var type = action.GetType();
-        if (type.Name is "SpawnBloodTime" or "SpawnRandomObjectsOverTime") {
+        if (type.Name == "SpawnBloodTime" || SpawnsOverTime(action) || LastsWithState(action)) {
             return true;
         }
 
@@ -2765,6 +2976,25 @@ internal sealed class EnemySync {
         return effects ? found.ToArray() : null;
     }
 
+    /// <summary>
+    /// Los efectos continuos de un estado, con las acciones que usa ahora: el juego las puede volver a crear después de
+    /// apuntar el enemigo, y las apuntadas ya no eran las que se encendían (el sonido de arrastrarse de Grimm lo encendía
+    /// la nueva y se mandaba parar a la vieja: seguía sonando el resto del combate).
+    /// </summary>
+    private static HutongGames.PlayMaker.FsmStateAction[] CurrentContinuous(SoundFsm sound,
+        HutongGames.PlayMaker.FsmState state, int index) {
+        if (sound.Continuous == null || index >= sound.Continuous.Length || sound.Continuous[index] is not { } actions) {
+            return null;
+        }
+
+        if (Array.IndexOf(state.Actions, actions[0]) < 0) {
+            actions = ContinuousActions(state);
+            sound.Continuous[index] = actions;
+        }
+
+        return actions;
+    }
+
     /// <summary>Acciones visuales que la marioneta también hace (además del sonido): no deciden nada de su lógica.</summary>
     private static readonly HashSet<string> EffectActions = new() {
         "ActivateGameObject", "PlayParticleEmitter", "StopParticleEmitter", "SetParticleEmission", "SetParticleEmissionRate",
@@ -2776,7 +3006,10 @@ internal sealed class EnemySync {
         // Las salpicaduras al romperse (los barriles que caen en ese combate)
         "SpawnBlood",
         // Salpicaduras continuas (solo en OnUpdate: van con los efectos continuos del estado)
-        "SpawnBloodTime", "SpawnRandomObjectsOverTime",
+        "SpawnBloodTime", "SpawnRandomObjectsOverTime", "SpawnObjectFromGlobalPoolOverTime",
+        "SpawnObjectFromGlobalPoolOverTimeV2", "FlingObjectsFromGlobalPoolTime", "PlayParticleEmitterInState",
+        // Los destellos de la muerte de los dos Grimm y del ataque del Lord Mantis traidor
+        "SpawnRandomObjectsV2",
         // Dónde se ve un efecto que su lógica coloca (ver ShouldRunEffect)
         "SetPosition",
         // El final que viene después (ver ShouldRunEffect)
@@ -2791,10 +3024,11 @@ internal sealed class EnemySync {
 
     /// <summary>
     /// Avisos por registro (<c>SendEventToRegister</c>) que la marioneta también da: las burbujas del ataque de Focus del
-    /// Recipiente Puro (cada una es un objeto de la sala que espera BLAST). No salían en los demás PCs. Los demás (abrir
-    /// jaulas, matar a todos los enemigos, el ascensor...) no: son de la lógica del PC que lo mueve.
+    /// Recipiente Puro (cada una es un objeto de la sala que espera BLAST). No salían en los demás PCs. También los pinchos
+    /// de Grimm (ver <see cref="IsGrimmSpike"/>). Los demás (abrir jaulas, matar a todos los enemigos, el ascensor...) no: son
+    /// de la lógica del PC que lo mueve.
     /// </summary>
-    private static readonly HashSet<string> EffectRegisterEvents = new() { "BLAST" };
+    private static readonly HashSet<string> EffectRegisterEvents = new() { "BLAST", GrimmSpikeAttackEvent };
 
     /// <summary>
     /// Lo que la Radiancia Absoluta deja dicho al morir: tras el tiempo del Panteón sale la cinemática del final. Solo lo
@@ -2810,8 +3044,16 @@ internal sealed class EnemySync {
         var name = action.GetType().Name;
         return name.IndexOf("Audio", StringComparison.Ordinal) >= 0 || name.IndexOf("Sound", StringComparison.Ordinal) >= 0 ||
                name.IndexOf("Music", StringComparison.Ordinal) >= 0 || EffectActions.Contains(name) || IsAreaTitleAction(action) ||
-               IsHeroRespawnAction(action);
+               IsHeroRespawnAction(action) || IsWatchedFlag(action);
     }
+
+    /// <summary>
+    /// Lo que un objeto de la sala mira de la lógica del enemigo para decidir su efecto: el polvo del suelo solo sale al pasar
+    /// el Rey Vengamosca si va en picado (`Swooping`). En la marioneta esa marca no cambiaba nunca y el polvo solo se veía en
+    /// el PC que lo movía.
+    /// </summary>
+    private static bool IsWatchedFlag(HutongGames.PlayMaker.FsmStateAction action) =>
+        action is HutongGames.PlayMaker.Actions.SetBoolValue { boolVariable.Name: "Swooping" };
 
     /// <summary>
     /// La reaparición tras los pinchos que la lógica del jefe pone al caballero (ver ShouldRunEffect). Solo esa llamada:
@@ -2861,6 +3103,9 @@ internal sealed class EnemySync {
         target != null && target.OwnerOption == HutongGames.PlayMaker.OwnerDefaultOption.SpecifyGameObject &&
         target.GameObject?.Name == AreaTitleVariable;
 
+    /// <summary>Si la marioneta crea ese objeto por su cuenta (lo demás llega como copia del PC que la mueve).</summary>
+    private static bool RunsAsEffect(GameObject prefab) => prefab != null && !IsGeo(prefab) && !IsGameplay(prefab);
+
     /// <summary>
     /// Si la marioneta hace esta acción. No: lo que suelta geo; lo que crea con vida o daño (llega como copia); los avisos
     /// a todos, a sí mismo (son su lógica) o al caballero (el rugido lo bloquearía en este PC sin garantía de soltarlo).
@@ -2903,6 +3148,14 @@ internal sealed class EnemySync {
             case HutongGames.PlayMaker.Actions.SpawnRandomObjectsOverTime overTime:
                 return overTime.gameObject.Value != null && !IsGeo(overTime.gameObject.Value) &&
                        !IsGameplay(overTime.gameObject.Value);
+            case HutongGames.PlayMaker.Actions.SpawnRandomObjectsV2 randomV2:
+                return RunsAsEffect(randomV2.gameObject.Value);
+            case HutongGames.PlayMaker.Actions.SpawnObjectFromGlobalPoolOverTime trail:
+                return RunsAsEffect(trail.gameObject.Value);
+            case HutongGames.PlayMaker.Actions.SpawnObjectFromGlobalPoolOverTimeV2 trailV2:
+                return RunsAsEffect(trailV2.gameObject.Value);
+            case HutongGames.PlayMaker.Actions.FlingObjectsFromGlobalPoolTime flingTime:
+                return RunsAsEffect(flingTime.gameObject.Value);
             // Lo lanzado que hace daño llega como copia del original (ver _flinging): si la marioneta lo lanzaba también,
             // cada PC tenía sus propios proyectiles con otras trayectorias al azar, que dañaban aparte
             case HutongGames.PlayMaker.Actions.FlingObjectsFromGlobalPool fling:
@@ -2923,6 +3176,9 @@ internal sealed class EnemySync {
                     case HutongGames.PlayMaker.FsmEventTarget.EventTarget.FSMComponent:
                         receiver = target.fsmComponent != null ? target.fsmComponent.gameObject : null;
                         break;
+                    // Grimm aturdido o vencido: sus pinchos bajan en todos los PCs
+                    case HutongGames.PlayMaker.FsmEventTarget.EventTarget.BroadcastAll:
+                        return send.sendEvent?.Value == GrimmSpikesDownEvent;
                     default:
                         return false;
                 }
@@ -3076,11 +3332,15 @@ internal sealed class EnemySync {
         }
     }
 
+    /// <summary>Hasta qué acción llegó un estado al entrar (todas si no se cortó): ver el final de <see cref="OnFsmState"/>.</summary>
+    private static ushort RanTo(HutongGames.PlayMaker.Fsm fsm, HutongGames.PlayMaker.FsmState state) =>
+        fsm.ActiveState != state || fsm.IsSwitchingState ? (ushort) Math.Max(0, state.ActiveActionIndex) : ushort.MaxValue;
+
     /// <summary>
     /// Una FSM entró en un estado: si es de un enemigo real de este PC y tiene efectos (sonido, arena), los demás los ven
     /// y oyen. No lo que pasa al prepararse ni al retomarlo (ya lo hizo cada PC, o no toca repetirlo).
     /// </summary>
-    private void OnFsmState(HutongGames.PlayMaker.Fsm fsm, HutongGames.PlayMaker.FsmState state) {
+    private void OnFsmState(HutongGames.PlayMaker.Fsm fsm, HutongGames.PlayMaker.FsmState state, ushort? ranTo = null) {
         // Lo creado en combate no se prepara en cada PC (su copia está parada desde que sale): todo lo suyo cuenta. Los
         // barriles del Falso Caballero se rompen antes de 1,5 s y en el otro PC desaparecían sin romperse
         if (_takingOver || !_soundFsms.TryGetValue(fsm, out var sound) || sound.Enemy.Puppet || !_session.CanSend ||
@@ -3166,8 +3426,7 @@ internal sealed class EnemySync {
         // (IsSwitchingState) y el cambio se hace al volver. Antes solo se miraba el estado activo y ese corte no se veía:
         // "Dream Return" del Campeón Fallido sale en Godhome por GG BOSS en su primera acción, y la marioneta seguía y
         // creaba el orbe de la vuelta del sueño, que sacaba a los compañeros del Panteón al Atrio (issue #28)
-        var cut = fsm.ActiveState != state || fsm.IsSwitchingState;
-        writer.WriteUShort(cut ? (ushort) Math.Max(0, state.ActiveActionIndex) : ushort.MaxValue);
+        writer.WriteUShort(ranTo ?? RanTo(fsm, state));
         // Cuándo pasó, en ticks de este PC: la marioneta enciende y apaga sus piezas que dañan a la vez que dibuja su
         // posición de ese momento (ver QueueDamagePart)
         writer.WriteUInt((uint) (Time.unscaledTimeAsDouble * NetConstants.TickRate));
@@ -3230,6 +3489,10 @@ internal sealed class EnemySync {
         var ranTo = reader.ReadUShort();
         var sentTick = reader.ReadUInt();
         if (!valid) {
+            if (sceneHash == _sceneHash && enemy != null) {
+                ApplyCorpseState(enemy, fsmIndex, stateIndex);
+            }
+
             return;
         }
 
@@ -3317,6 +3580,16 @@ internal sealed class EnemySync {
                     continue;
                 }
 
+                if (action is HutongGames.PlayMaker.Actions.SetBoolValue flag) {
+                    DropPendingFlag(flag);
+                    if (!flag.boolValue.Value) {
+                        _pendingFlags.Add(new PendingFlag {
+                            Enemy = enemy, State = state, Action = flag, Tick = sentTick, Until = Time.unscaledTime + FlagMaxWait
+                        });
+                        continue;
+                    }
+                }
+
                 _replaying = true;
                 try {
                     action.OnEnter();
@@ -3336,10 +3609,26 @@ internal sealed class EnemySync {
             }
         }
 
+        // Allí ya salió de este estado al entrar: lo que dura lo que el estado se acaba también aquí (un sonido que se apaga
+        // poco a poco queda ya en su volumen final)
+        if (ranTo != ushort.MaxValue) {
+            for (var i = 0; i < actions.Length && i <= ranTo; i++) {
+                if (!actions[i].Enabled || !LastsWithState(actions[i])) {
+                    continue;
+                }
+
+                try {
+                    actions[i].OnExit();
+                } catch (Exception e) {
+                    Log.Warn($"Efecto de {enemy.Root.name} ({state.Name}, {actions[i].GetType().Name}) no parado: {e.Message}");
+                }
+            }
+        }
+
         // Y los que siguen cada frame mientras su FSM esté en ese estado allí (hasta que llegue el siguiente). No si allí
         // salió del estado al entrar
-        if (ranTo == ushort.MaxValue && _soundFsms.TryGetValue(enemy.Fsms[fsmIndex].Fsm, out var sound) && sound.Continuous != null &&
-            stateIndex < sound.Continuous.Length && sound.Continuous[stateIndex] is { } continuous) {
+        if (ranTo == ushort.MaxValue && _soundFsms.TryGetValue(enemy.Fsms[fsmIndex].Fsm, out var sound) &&
+            CurrentContinuous(sound, state, stateIndex) is { } continuous) {
             foreach (var action in continuous) {
                 action.Init(state);
                 action.Active = true;
@@ -3355,7 +3644,7 @@ internal sealed class EnemySync {
             }
 
             _runningEffects.Add(new RunningEffect {
-                Enemy = enemy, Fsm = fsmIndex, Actions = continuous
+                Enemy = enemy, Fsm = fsmIndex, State = state, Actions = continuous
             });
         }
     }
@@ -3377,6 +3666,33 @@ internal sealed class EnemySync {
             run();
         } finally {
             ease.finishEvent = finish;
+        }
+    }
+
+    /// <summary>La marca vuelve a ponerse (o a quitarse): lo que esperaba de antes ya no cuenta.</summary>
+    private void DropPendingFlag(HutongGames.PlayMaker.Actions.SetBoolValue flag) {
+        for (var i = _pendingFlags.Count - 1; i >= 0; i--) {
+            if (_pendingFlags[i].Action.boolVariable == flag.boolVariable) {
+                _pendingFlags.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>Quita las marcas de las marionetas que ya llegaron a ese momento (ver <see cref="PendingFlag"/>).</summary>
+    private void UpdatePendingFlags() {
+        for (var i = _pendingFlags.Count - 1; i >= 0; i--) {
+            var pending = _pendingFlags[i];
+            var here = pending.Enemy.Puppet && pending.Enemy.Root != null;
+            if (here && pending.Enemy.Buffer.RenderTick < pending.Tick && Time.unscaledTime < pending.Until) {
+                continue;
+            }
+
+            _pendingFlags.RemoveAt(i);
+            // Si ya lo mueve este PC, su lógica (o el traspaso) puso la suya
+            if (here) {
+                pending.Action.Init(pending.State);
+                pending.Action.OnEnter();
+            }
         }
     }
 
@@ -3417,8 +3733,58 @@ internal sealed class EnemySync {
     private void StopRunningEffects(Enemy enemy, byte fsmIndex) {
         for (var i = _runningEffects.Count - 1; i >= 0; i--) {
             if (_runningEffects[i].Enemy == enemy && _runningEffects[i].Fsm == fsmIndex) {
-                _runningEffects.RemoveAt(i);
+                EndRunningEffect(i);
             }
+        }
+    }
+
+    /// <summary>Deja de seguir un efecto continuo y para lo que duraba lo que su estado (<see cref="LastsWithState"/>).</summary>
+    private void EndRunningEffect(int index) {
+        var running = _runningEffects[index];
+        _runningEffects.RemoveAt(index);
+        var enemy = running.Enemy;
+        if (enemy.Root == null || enemy.Fsms == null || running.Fsm >= enemy.Fsms.Length || enemy.Fsms[running.Fsm] == null) {
+            return;
+        }
+
+        // Este PC lo tomó y sigue en ese mismo estado: el efecto ya es de su lógica, que lo parará al salir
+        if (!enemy.Puppet && enemy.Fsms[running.Fsm].Fsm?.ActiveState == running.State) {
+            return;
+        }
+
+        foreach (var action in running.Actions) {
+            if (!LastsWithState(action)) {
+                continue;
+            }
+
+            try {
+                action.OnExit();
+            } catch (Exception e) {
+                Log.Warn($"Efecto de {enemy.Root.name} ({running.State?.Name}, {action.GetType().Name}) no parado: {e.Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Al pasar a marioneta a mitad de un estado, lo que duraba lo que ese estado se para cuando llegue el siguiente: su
+    /// lógica, parada, ya no sale de él.
+    /// </summary>
+    private void FollowStateEffects(Enemy enemy) {
+        for (var i = 0; enemy.Fsms != null && i < enemy.Fsms.Length; i++) {
+            var fsm = enemy.Fsms[i] != null ? enemy.Fsms[i].Fsm : null;
+            if (fsm?.ActiveState == null || !_soundFsms.TryGetValue(fsm, out var sound) || sound.Continuous == null) {
+                continue;
+            }
+
+            var state = Array.IndexOf(fsm.States, fsm.ActiveState);
+            if (state < 0 || CurrentContinuous(sound, fsm.ActiveState, state) is not { } continuous ||
+                !Array.Exists(continuous, LastsWithState)) {
+                continue;
+            }
+
+            _runningEffects.Add(new RunningEffect {
+                Enemy = enemy, Fsm = (byte) i, State = fsm.ActiveState, Actions = Array.FindAll(continuous, LastsWithState)
+            });
         }
     }
 
@@ -3441,15 +3807,14 @@ internal sealed class EnemySync {
             if (!enemy.Puppet || enemy.Root == null || !_byId.TryGetValue(enemy.Id, out var tracked) || tracked != enemy ||
                 enemy.Detached != null && enemy.Detached.Contains(enemy.Fsms[running.Fsm]) ||
                 !enemy.Root.activeInHierarchy || enemy.Health != null && enemy.Health.isDead && !enemy.Dying) {
-                _runningEffects.RemoveAt(i);
+                EndRunningEffect(i);
                 continue;
             }
 
             _replaying = true;
             try {
                 foreach (var action in running.Actions) {
-                    if (action.Finished ||
-                        action is HutongGames.PlayMaker.Actions.SpawnRandomObjectsOverTime && !ShouldRunEffect(enemy, action)) {
+                    if (action.Finished || SpawnsOverTime(action) && !ShouldRunEffect(enemy, action)) {
                         continue;
                     }
 
@@ -3457,7 +3822,7 @@ internal sealed class EnemySync {
                 }
             } catch (Exception e) {
                 Log.Warn($"Efecto continuo de {enemy.Root.name} no reproducido: {e.Message}");
-                _runningEffects.RemoveAt(i);
+                EndRunningEffect(i);
             } finally {
                 _replaying = false;
             }
@@ -3695,11 +4060,11 @@ internal sealed class EnemySync {
                     enemy.SwitchWantedSince = now;
                 }
 
-                if (now - enemy.SwitchWantedSince < MaxCalmWait) {
+                if (now - enemy.SwitchWantedSince < MaxCalmWaitOf(enemy)) {
                     return 0;
                 }
 
-                Log.Info($"{enemy.Root.name}: no reposó en {MaxCalmWait} s, pasa a otro PC a mitad de su ataque");
+                Log.Info($"{enemy.Root.name}: no reposó en {MaxCalmWaitOf(enemy):0} s, pasa a otro PC a mitad de su ataque");
             }
 
             if (boss) {
@@ -5890,6 +6255,16 @@ internal sealed class EnemySync {
     };
 
     /// <summary>
+    /// Guardar en una variable suya, aún vacía, un objeto global del juego (la cámara, el caballero): es una búsqueda más.
+    /// Sin la cámara, el jefe que pasaba a mover este PC no hacía temblar la pantalla. Otras copias entre variables son
+    /// elecciones de su lógica y llegan con el traspaso.
+    /// </summary>
+    private static bool StoresGlobalObject(HutongGames.PlayMaker.FsmStateAction action) =>
+        action is HutongGames.PlayMaker.Actions.SetGameObject { everyFrame: false } set && set.variable != null &&
+        set.variable.Value == null && !string.IsNullOrEmpty(set.gameObject?.Name) &&
+        HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject(set.gameObject.Name) != null;
+
+    /// <summary>
     /// Una FSM que no llegó a arrancar en este PC (el enemigo ya era marioneta al entrar en la sala) no pasó por su estado
     /// inicial, que es donde suele buscar sus piezas. Al tomarlo se pone en el estado del PC anterior y ese estado inicial
     /// no se ejecuta nunca; el traspaso trae algunas, pero no todas (hay jefes con más de las que caben). El Hollow Knight
@@ -5925,6 +6300,12 @@ internal sealed class EnemySync {
                 if (action is HutongGames.PlayMaker.Actions.SetParent { parent.Value: null } setParent) {
                     var piece = fsm.Fsm.GetOwnerDefaultTarget(setParent.gameObject);
                     if (piece != null && piece != enemy.Root && piece.transform.IsChildOf(enemy.Transform)) {
+                        // Lo que lleva dentro algo suyo que sigue apagado (la espada del cadáver del Guerrero del Alma) lo
+                        // suelta su propia lógica cuando se encienda. Soltado ya, la espada salía en la sala con él vivo
+                        if (IsInsideHiddenPart(enemy, piece.transform)) {
+                            continue;
+                        }
+
                         // Solo las que ya están encendidas: una apagada se suelta cuando se encienda, desde donde esté el
                         // enemigo entonces. Soltada ya, se quedaba donde estaba el enemigo al pasar a otro PC: Hornet herida
                         // salía al final del combate desde ese sitio viejo y no se veía caer (issue #25). Cuenta la pieza,
@@ -5942,7 +6323,7 @@ internal sealed class EnemySync {
                     continue;
                 }
 
-                if (!LookupActions.Contains(action.GetType().Name)) {
+                if (!LookupActions.Contains(action.GetType().Name) && !StoresGlobalObject(action)) {
                     continue;
                 }
 
@@ -5961,6 +6342,17 @@ internal sealed class EnemySync {
                          string.Join(" → ", chain.ConvertAll(state => state.Name)));
             }
         }
+    }
+
+    /// <summary>Si cuelga de una pieza apagada del enemigo (no cuenta que el enemigo entero esté apagado).</summary>
+    private static bool IsInsideHiddenPart(Enemy enemy, Transform piece) {
+        for (var node = piece.parent; node != null && node != enemy.Transform; node = node.parent) {
+            if (!node.gameObject.activeSelf) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -6033,7 +6425,13 @@ internal sealed class EnemySync {
                 continue;
             }
 
+            // Poner una animación sin esperar su final no es una espera: con ella, el cuerpo del Mawlek se quedaba sin buscar
+            // sus piezas, y al pasar a otro PC saltaba sin su humo ni su polvo
             var name = action.GetType().Name;
+            if (name == "Tk2dPlayAnimation") {
+                continue;
+            }
+
             if (name.StartsWith("Wait", StringComparison.Ordinal) || name.Contains("Animation") || name.Contains("Tween") ||
                 name.Contains("Watch") || name.Contains("Chase")) {
                 return true;
@@ -6679,8 +7077,7 @@ internal sealed class EnemySync {
     private void OnSpawned(HutongGames.PlayMaker.FsmStateAction action, GameObject spawned, bool pooled,
         string prefabName = null) {
         if (_spawningCopy || _takingOver || spawned == null || _session == null || !_session.CanSend ||
-            !_enemyFsms.TryGetValue(action.Fsm, out var creator) || creator.Enemy.Puppet || creator.Enemy.DiedElsewhere ||
-            !OthersInScene()) {
+            !_enemyFsms.TryGetValue(action.Fsm, out var creator) || creator.Enemy.Puppet || creator.Enemy.DiedElsewhere) {
             return;
         }
 
@@ -6698,6 +7095,26 @@ internal sealed class EnemySync {
             return;
         }
 
+        var prefab = prefabName ?? SpawnPrefab(action)?.name ?? string.Empty;
+        if (gameplay && spawned.GetComponent<HealthManager>() != null) {
+            PruneCreatures();
+            _creatures.Add(new CreatedCreature {
+                Object = spawned, CreatorId = creator.Enemy.Id, FsmIndex = creator.Index, StateIndex = (ushort) stateIndex,
+                ActionIndex = (byte) actionIndex, Prefab = prefab, Pooled = pooled
+            });
+        }
+
+        // Un invocador: lo que saque (si su tirada sale) se envía como creado por la misma acción, con el prefab del
+        // enemigo para que el otro PC cree ese y no otro invocador
+        if (gameplay && spawned.GetComponent<EnemySpawner>() is { } spawner && spawner.enemyPrefab != null) {
+            var enemyName = spawner.enemyPrefab.name;
+            spawner.OnEnemySpawned += released => _active?.OnSpawned(action, released, pooled: false, enemyName);
+        }
+
+        if (!OthersInScene()) {
+            return;
+        }
+
         uint id = 0;
         if (gameplay) {
             // El pool lo recicló y lo volvió a sacar en el mismo frame, antes de que UpdateReal viera que se fue: la entrada
@@ -6710,7 +7127,9 @@ internal sealed class EnemySync {
             }
 
             id = NextSpawnedId();
-            Track(spawned, id, pooled, puppet: false, _session.LocalId).Creator = creator.Enemy;
+            var tracked = Track(spawned, id, pooled, puppet: false, _session.LocalId);
+            tracked.Creator = creator.Enemy;
+            NoteEnteredStates(tracked);
         }
 
         // Se envía al acabar el estado (o el frame): las acciones siguientes de su estado le ponen tamaño, giro o
@@ -6721,14 +7140,34 @@ internal sealed class EnemySync {
 
         _pendingSpawns[_pendingSpawnCount++] = new PendingSpawn {
             Object = spawned, CreatorId = creator.Enemy.Id, FsmIndex = creator.Index, StateIndex = (ushort) stateIndex,
-            ActionIndex = (byte) actionIndex, Id = id, Prefab = prefabName ?? SpawnPrefab(action)?.name ?? string.Empty
+            ActionIndex = (byte) actionIndex, Id = id, Prefab = prefab
         };
+    }
 
-        // Un invocador: lo que saque (si su tirada sale) se envía como creado por la misma acción, con el prefab del
-        // enemigo para que el otro PC cree ese y no otro invocador
-        if (gameplay && spawned.GetComponent<EnemySpawner>() is { } spawner && spawner.enemyPrefab != null) {
-            var enemyName = spawner.enemyPrefab.name;
-            spawner.OnEnemySpawned += released => _active?.OnSpawned(action, released, pooled: false, enemyName);
+    /// <summary>Apunta en qué estados con efectos está ya algo recién creado (ver <see cref="_enteredStates"/>).</summary>
+    private void NoteEnteredStates(Enemy enemy) {
+        foreach (var component in enemy.Fsms) {
+            var fsm = component != null ? component.Fsm : null;
+            // Lo nuevo aún no empezó: sus estados se avisan al entrar, como siempre
+            if (fsm is { Started: true, ActiveState: { } state } && _soundFsms.ContainsKey(fsm)) {
+                _enteredStates.Add((enemy.Id, fsm, state, RanTo(fsm, state)));
+            }
+        }
+    }
+
+    /// <summary>Quita de la lista los estados de eso creado y, si llegó a enviarse, los avisa.</summary>
+    private void TakeEnteredStates(uint id, bool send) {
+        for (var i = 0; id != 0 && i < _enteredStates.Count;) {
+            var entered = _enteredStates[i];
+            if (entered.Id != id) {
+                i++;
+                continue;
+            }
+
+            _enteredStates.RemoveAt(i);
+            if (send) {
+                OnFsmState(entered.Fsm, entered.State, entered.RanTo);
+            }
         }
     }
 
@@ -6744,11 +7183,13 @@ internal sealed class EnemySync {
             var spawned = pending.Object;
             pending.Object = null;
             if (_session == null || !_session.CanSend) {
+                TakeEnteredStates(pending.Id, send: false);
                 continue;
             }
 
             // Ya se acabó (un efecto de un frame) y no es de juego: no hace falta copiarlo
             if (spawned == null || pending.Id == 0 && !spawned.activeInHierarchy) {
+                TakeEnteredStates(pending.Id, send: false);
                 continue;
             }
 
@@ -6756,6 +7197,7 @@ internal sealed class EnemySync {
             WriteSpawn(writer, pending.CreatorId, pending.FsmIndex, pending.StateIndex, pending.ActionIndex, pending.Prefab,
                 pending.Id, spawned);
             _session.End();
+            TakeEnteredStates(pending.Id, send: true);
             if (TestMode) {
                 var position = spawned.transform.position;
                 var angles = spawned.transform.eulerAngles;
@@ -6871,6 +7313,10 @@ internal sealed class EnemySync {
             foreach (var player in _session.Players) {
                 if (player.Id == playerId && !player.IsLocal && player.Scene == _scene) {
                     SendCreatedTo(player);
+                    if (_session.CanSend) {
+                        SendParticlesTo(player);
+                        SendPaintedTo(player);
+                    }
                 }
             }
         }
@@ -6921,13 +7367,83 @@ internal sealed class EnemySync {
                         var tracked = _enemies.Find(e => e.Spawned && e.Root == made) ??
                                       Track(made, NextSpawnedId(), pooled: false, puppet: false, _session.LocalId);
                         Log.Info($"{enemy.Root.name}: {made.name} ya estaba creado; se envía a {player.Name}, que acaba de entrar");
-                        var writer = _session.BeginTo(player, EnemySpawn);
+                        var writer = BeginForEntrant(player, EnemySpawn);
                         WriteSpawn(writer, enemy.Id, (byte) f, (ushort) s, (byte) a, create.gameObject.Value?.name ?? string.Empty,
                             tracked.Id, made);
-                        _session.EndTo();
+                        EndForEntrant();
                     }
                 }
             }
+        }
+
+        SendCreaturesTo(player, sent);
+    }
+
+    /// <summary>
+    /// Las criaturas vivas que sacaron los jefes antes de que entrara (los globos de Nosk alado, las crías). Solo le llegaban
+    /// las que salieran después: a las otras no las veía ni podía golpearlas.
+    /// </summary>
+    private void SendCreaturesTo(SessionPlayer player, HashSet<GameObject> sent) {
+        PruneCreatures();
+        foreach (var creature in _creatures) {
+            // Aunque a quien las sacó ya lo mueva otro PC (al entrar alguien, el jefe puede pasar a él): las criaturas siguen
+            // con el PC que las creó
+            if (!_byId.TryGetValue(creature.CreatorId, out var creator) || creator.Root == null || !sent.Add(creature.Object)) {
+                continue;
+            }
+
+            var tracked = _enemies.Find(e => e.Spawned && e.Root == creature.Object);
+            if (tracked == null) {
+                tracked = Track(creature.Object, NextSpawnedId(), creature.Pooled, puppet: false, _session.LocalId);
+                tracked.Creator = creator;
+            } else if (tracked.Puppet) {
+                continue;
+            }
+
+            Log.Info($"{creator.Root.name}: {creature.Object.name} ya estaba en la sala; se envía a {player.Name}, que acaba de entrar");
+            var writer = BeginForEntrant(player, EnemyCreature);
+            WriteSpawn(writer, creature.CreatorId, creature.FsmIndex, creature.StateIndex, creature.ActionIndex, creature.Prefab,
+                tracked.Id, creature.Object);
+            EndForEntrant();
+        }
+    }
+
+    /// <summary>Una criatura con vida que creó la lógica de un enemigo de este PC, y con qué acción (ver SendCreaturesTo).</summary>
+    private struct CreatedCreature {
+        public GameObject Object;
+        public uint CreatorId;
+        public byte FsmIndex;
+        public ushort StateIndex;
+        public byte ActionIndex;
+        public string Prefab;
+        public bool Pooled;
+    }
+
+    private readonly List<CreatedCreature> _creatures = new();
+
+    /// <summary>Quita las criaturas que ya no están (muertas, o de vuelta en su pool).</summary>
+    private void PruneCreatures() {
+        for (var i = _creatures.Count - 1; i >= 0; i--) {
+            var created = _creatures[i].Object;
+            if (created == null || !created.activeInHierarchy || created.GetComponent<HealthManager>() is not { } health ||
+                health == null || health.isDead) {
+                _creatures.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Mensaje para quien acaba de entrar. Solo el host puede enviar a uno en concreto; desde un invitado va a toda la sala,
+    /// y quien ya lo tenía lo deja como está.
+    /// </summary>
+    private PacketWriter BeginForEntrant(SessionPlayer player, MessageType type) =>
+        _session.IsHost ? _session.BeginTo(player, type) : _session.Begin(type);
+
+    private void EndForEntrant() {
+        if (_session.IsHost) {
+            _session.EndTo();
+        } else {
+            _session.End();
         }
     }
 
@@ -7092,7 +7608,11 @@ internal sealed class EnemySync {
         }
     }
 
-    private void OnSpawn(SessionPlayer from, PacketReader reader) {
+    private void OnSpawn(SessionPlayer from, PacketReader reader) => OnSpawn(from, reader, existing: false);
+
+    /// <param name="existing">Ya estaba en la sala cuando entró este PC (ver SendCreaturesTo): vale mueva quien mueva a su
+    /// creador.</param>
+    private void OnSpawn(SessionPlayer from, PacketReader reader, bool existing) {
         var sceneHash = reader.ReadUShort();
         var creatorId = reader.ReadUInt();
         var fsmIndex = reader.ReadByte();
@@ -7109,8 +7629,11 @@ internal sealed class EnemySync {
         // retraso, la nube de la muerte del Falso Caballero no salía) y su lógica, que siguió desde más adelante, ya no
         // lo crea. Lo de juego no: este PC ya mueve su lógica y lo que cree será el original
         // (un creador ya destruido aquí, p. ej. al morir, sigue apuntado: sin él no hay a qué altura crearlo)
-        if (sceneHash != _sceneHash || !_byId.TryGetValue(creatorId, out var creator) || creator.Root == null ||
-            !creator.Puppet && id != 0 || creator.Fsms == null || fsmIndex >= creator.Fsms.Length ||
+        // (el cadáver de una medusa que murió en otro PC tampoco crea nada aquí: lo suyo llega siempre como copia)
+        var fromCorpse = _byId.TryGetValue(creatorId, out var creator) && creator.DiedElsewhere && creator.DecidingCorpse != null &&
+                         creator.Fsms != null && fsmIndex < creator.Fsms.Length && creator.Fsms[fsmIndex] == creator.DecidingCorpse;
+        if (sceneHash != _sceneHash || creator == null || creator.Root == null && !fromCorpse ||
+            !creator.Puppet && id != 0 && !fromCorpse && !existing || creator.Fsms == null || fsmIndex >= creator.Fsms.Length ||
             creator.Fsms[fsmIndex] == null || id != 0 && (id & SpawnedIdFlag) == 0) {
             return;
         }
@@ -7186,7 +7709,7 @@ internal sealed class EnemySync {
         }
 
         // Se crea a la altura de la marioneta (la z del original puede no ser la de este PC)
-        position.z = creator.Transform.position.z;
+        position.z = (fromCorpse ? creator.DecidingCorpse.transform : creator.Transform).position.z;
         GameObject copy;
         _spawningCopy = true;
         try {
@@ -7218,10 +7741,6 @@ internal sealed class EnemySync {
         // veces lo cambia después (la onda del Falso Caballero, a 2,5)
         copy.transform.localScale = new Vector3(scaleX, scaleY, copy.transform.localScale.z);
         ReadSpawnVariables(reader, copy);
-        if (TestMode) {
-            Log.Info($"[TEST] copia de {prefab.name} de {creator.Root.name} en ({position.x:0.0},{position.y:0.0}) " +
-                     $"giro={copy.transform.eulerAngles} escala=({scaleX:0.00},{scaleY:0.00}) {DescribeSpawnFsms(copy)}");
-        }
 
         // La copia de un tarro del Coleccionista va vacía: su bicho lo suelta el original y llega como copia
         var jar = copy.GetComponent<SpawnJarControl>();
@@ -7238,6 +7757,9 @@ internal sealed class EnemySync {
             }
 
             Track(copy, id, pooled, puppet: true, from.Id);
+            if (fromCorpse && copy.GetComponent<HealthManager>() != null) {
+                copy.AddComponent<HeroCatcher>();
+            }
         } else if (velocity.sqrMagnitude is > 0f and < float.PositiveInfinity && copy.TryGetComponent<Rigidbody2D>(out var body)) {
             // Su velocidad se la da otra acción al salir, que aquí no se repite
             body.velocity = velocity;
@@ -7335,19 +7857,21 @@ internal sealed class EnemySync {
         }
     }
 
-    private void ForwardEvent(Enemy enemy, byte fsmIndex, string eventName) {
+    /// <summary>Reenvía el aviso al PC que mueve el enemigo; false si es una repetición de hace un momento.</summary>
+    private bool ForwardEvent(Enemy enemy, byte fsmIndex, string eventName) {
         if (!_session.CanSend) {
-            return;
+            return false;
         }
 
         var key = (enemy.Id, fsmIndex, eventName);
         var now = Time.unscaledTime;
         if (_lastForward.TryGetValue(key, out var last) && now - last < EventForwardInterval) {
-            return;
+            return false;
         }
 
         _lastForward[key] = now;
         SendEventTo(enemy, fsmIndex, eventName, ControllerOf(enemy, _session.OwnerOf(_scene)), 0);
+        return true;
     }
 
     /// <summary>
@@ -7507,8 +8031,10 @@ internal sealed class EnemySync {
 
                 if (fsm != null && !fsm.enabled && HandlesAnywhere(fsm.Fsm, eventName) &&
                     (senderEnemy == null || targetObject != null || IsPieceOf(enemy, senderEnemy))) {
-                    Log.Info($"{enemy.Root.name}/{fsm.FsmName}: {eventName} de {sender.GameObjectName}, al PC que lo mueve");
-                    ForwardEvent(enemy, (byte) i, eventName);
+                    // Una explosión lo manda en cada fotograma mientras lo toca: se apunta solo lo que se envía
+                    if (ForwardEvent(enemy, (byte) i, eventName)) {
+                        Log.Info($"{enemy.Root.name}/{fsm.FsmName}: {eventName} de {sender.GameObjectName}, al PC que lo mueve");
+                    }
                 }
             }
         }
@@ -7915,7 +8441,7 @@ internal sealed class EnemySync {
             var owner = fsm != null ? fsm.gameObject : null;
             if (owner == null || !SameRoom(owner.scene, enemyScene) || _enemyFsms.ContainsKey(fsm.Fsm) ||
                 owner.transform.IsChildOf(enemy.Transform) || IsEnemyObject(owner.transform) ||
-                hero != null && owner.transform.IsChildOf(hero.transform) ||
+                hero != null && owner.transform.IsChildOf(hero.transform) || IsGrimmSpike(owner.transform) ||
                 // Las trampas que dispara con un aviso a todos; o lo que, avisado por él, crea cosas que dañan (cada PC
                 // las crearía al azar en otro sitio: los barriles caían distintos en cada uno)
                 // También lo que escucha un aviso a todos y crea cosas que dañan sin dañar él mismo: `Barb Region` de Hornet en
@@ -8915,6 +9441,7 @@ internal sealed class EnemySync {
             }
 
             enemy.Buffer.Clear();
+            _active?.FollowStateEffects(enemy);
         } else {
             foreach (var behaviour in enemy.Disabled) {
                 if (behaviour != null) {
@@ -9386,7 +9913,11 @@ internal sealed class EnemySync {
         "GetOwner", "BoolTest", "BoolFlip", "NextFrameEvent", "SetPosition", "GetPosition", "SetRotation", "GetRotation",
         "SetScale", "GetScale", "SetParent", "DestroySelf", "iTween", "Fade", "SetColor", "SetFloatValue", "FloatAdd",
         "FloatSubtract", "FloatMultiply", "FloatCompare", "FloatOperator", "IntCompare", "SetIntValue", "IntAdd",
-        "SetBoolValue", "RandomFloat", "RandomInt", "SetVector", "Vector", "SetZ", "SendRandomEvent", "FinishFSM"
+        "SetBoolValue", "RandomFloat", "RandomInt", "SetVector", "Vector", "SetZ", "SendRandomEvent", "FinishFSM",
+        // El color de su propio dibujo: los destellos y brillos que se encienden y se apagan poco a poco. Parados en la
+        // marioneta, el halo de la Radiancia no salía y el brillo de su ojo, que empieza transparente, se veía todo el
+        // combate como una bola blanca pegada a ella
+        "SetMaterialColor", "GetMaterialColor", "SetTextMeshPro", "EaseColor", "GetColorRGBA"
     };
 
     private static readonly Dictionary<HutongGames.PlayMaker.Fsm, bool> VisualOnlyCache = new();
@@ -9952,6 +10483,7 @@ internal sealed class EnemySync {
 
         _hooked = true;
         // Enemigos de arena: que su muerte no quede guardada mientras su combate no se gane (ver KeepArenaRestartable)
+        InstallPaintHooks();
         On.HealthManager.Awake += (orig, self) => {
             orig(self);
             KeepArenaRestartable(self);
@@ -10099,14 +10631,21 @@ internal sealed class EnemySync {
                 }
 
                 enemy.KilledBy = attackType;
+                sync.SendCorpseDeath(enemy);
             }
 
             orig(self, direction, attackType, ignoreEvasion);
         };
 
+        On.PlayMakerFSM.InitTemplate += (orig, self) => {
+            var old = _active != null ? self.Fsm : null;
+            orig(self);
+            _active?.ReplaceFsm(self, old);
+        };
+
         // Estados de la lógica de los enemigos reales: los que suenan, también en las marionetas
         On.HutongGames.PlayMaker.Fsm.SwitchState += (orig, self, toState) => {
-            if (toState != null && _active != null && _active.HoldWake(self, toState)) {
+            if (toState != null && _active != null && (_active.HoldCorpse(self) || _active.HoldWake(self, toState))) {
                 SwitchToStateField?.SetValue(self, null);
                 return;
             }
@@ -10133,11 +10672,18 @@ internal sealed class EnemySync {
                 sync.OnCalmFsmState(switching.Enemy, switching.Index, fromState, toState);
             }
 
-            if (sync?._session != null && toState != null && IsDeathState(toState.Name) &&
-                sync._enemyFsms.TryGetValue(self, out var dying) && !dying.Enemy.Puppet) {
-                dying.Enemy.DeathState = true;
+            if (sync?._session != null && toState?.Name == "Ready" && self.Name == GrimmSpikeFsm) {
+                sync.PlaceGrimmSpikes(self);
             }
 
+            if (sync?._session != null && toState != null && IsDeathState(toState.Name) &&
+                sync._enemyFsms.TryGetValue(self, out var dying) && !dying.Enemy.Puppet) {
+                if (!dying.Enemy.DeathState) {
+                    dying.Enemy.DeathStateAtZeroHp = dying.Enemy.Health != null && dying.Enemy.Health.hp <= 0;
+                }
+
+                dying.Enemy.DeathState = true;
+            }
 
             if (sync?._session != null && toState != null && sync._soundFsms.Count > 0) {
                 sync.OnFsmState(self, toState);
@@ -10157,6 +10703,11 @@ internal sealed class EnemySync {
 
         // Lo que crea la lógica de los enemigos reales (proyectiles, crías, efectos)
         On.HutongGames.PlayMaker.Actions.SpawnObjectFromGlobalPool.OnEnter += (orig, self) => {
+            if (_active != null && _active.SkipsCorpseSpawn(self, self.gameObject?.Value)) {
+                self.Finish();
+                return;
+            }
+
             orig(self);
             _active?.OnSpawned(self, self.storeObject?.Value, pooled: true);
         };
@@ -10173,6 +10724,11 @@ internal sealed class EnemySync {
         };
 
         On.HutongGames.PlayMaker.Actions.CreateObject.OnEnter += (orig, self) => {
+            if (_active != null && _active.SkipsCorpseSpawn(self, self.gameObject?.Value)) {
+                self.Finish();
+                return;
+            }
+
             orig(self);
             _active?.OnSpawned(self, self.storeObject?.Value, pooled: false);
             _active?.OnSceneCreated(self, self.storeObject?.Value);

@@ -358,6 +358,7 @@ internal sealed class BossBar {
     }
 
     private const string TitlesSheet = "Titles";
+    private const string NailmasterPrefix = "NM_";
 
     /// <summary>
     /// Nombre del jefe en el idioma del juego tal como sale en su presentación: la lógica del jefe (o lo que cuelga de él)
@@ -366,6 +367,15 @@ internal sealed class BossBar {
     /// si no se encuentra.
     /// </summary>
     private static string TitleName(HealthManager health, out string source) {
+        // Los Maestros de Aguijones comparten la lógica: la de Mato lleva escrito el título de Oro y, en el combate de los
+        // dos, las dos barras se llamaban Oro
+        var nailmaster = NailmasterPrefix + health.gameObject.name.ToUpperInvariant();
+        var shared = TitleFor(nailmaster);
+        if (shared != null) {
+            source = $"título {nailmaster} (nombre del objeto)";
+            return shared;
+        }
+
         foreach (var fsm in health.GetComponentsInChildren<PlayMakerFSM>(true)) {
             foreach (var variable in fsm.FsmVariables.StringVariables) {
                 var found = TitleFor(variable.Value);

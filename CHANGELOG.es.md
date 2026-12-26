@@ -9,6 +9,43 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.63.0 (sin publicar todavía)
+
+- **Grimm y el Rey Pesadilla se ven igual en las dos pantallas.** Al cambiar de objetivo, quien no lo movía dejaba de ver
+  sus murciélagos, columnas de fuego, humo y pinchos, que aun así dañaban, y el jefe cambiaba de objetivo a mitad de un
+  ataque. Ahora se ven y se oyen en todas, los pinchos salen en el mismo sitio y solo cambia entre ataques. Reportado en
+  Discord.
+- **Ataques de jefes que faltaban en una de las pantallas.** Quien no movía al jefe no veía la descarga que Uumuu lanza sobre
+  un jugador, la estela de fuego de las embestidas del Rey Pesadilla (que quemaba igual), el destello de los murciélagos de
+  Grimm ni el polvo de las embestidas y saltos de Sly, Oro y Mato. Ahora se ven en todas.
+- **La pintura de Sheo.** Sus gotas desaparecían sin salpicar ni sonar en una de las pantallas, y la sala se quedaba sin
+  pintar. Ahora salpican y dejan las mismas manchas del mismo color para todos, también para quien entra después.
+- **El humo del Señor Desleal.** Quien cargaba la sala un poco más tarde lo veía todo el combate con el polvo de su entrada y
+  sin su niebla.
+- **Sonidos de jefes que no paraban.** Pasos y arrastres en bucle, como el de Grimm al esquivar, seguían sonando el resto del
+  combate en una de las pantallas.
+- **La barra de vida de Mato decía «Oro».** En el combate de los dos hermanos, cada barra lleva ahora su nombre.
+- **Bombas de Uumuu.** Al reventar una medusa, su misil y su explosión salían en sitios distintos en cada pantalla, o se
+  quedaba quieta en el aire. Ahora salen en el mismo punto para todos. Reportado en Discord.
+- **Sly ya no se mete bajo el suelo.** En su última fase, quien no lo movía podía verlo pasar por debajo del suelo o detrás
+  de una pared al pararse. Lo mismo podía pasar con cualquier enemigo muy rápido. Reportado en Discord.
+- **Sly, Oro y Mato seguían atacando a quien ya había caído.** Después de levantarse para su siguiente fase, si caía el
+  jugador al que atacaban, seguían yendo contra él. Ahora van a por quien sigue en pie.
+- **La llegada a los jefes de los Panteones.** Quien no abría la puerta podía moverse, invisible, mientras su caballero aún
+  salía del sueño, y el jefe ya podía pegarle. Ahora nadie se mueve ni recibe daño hasta que aparece. Reportado en Discord.
+- **La skin también se ve en esa llegada**, si trae la hoja `DreamArrival.png` de CustomKnight.
+- **El halo de la Radiancia Absoluta.** En una de las pantallas no salía, y se veía una bola blanca pegada a ella todo el
+  combate.
+- **Una pelea podía no empezar.** Si uno volvía a cargar la sala justo después de entrar (por ejemplo, al reaparecer), algunos
+  jefes se quedaban sin despertar. Se vio con Nosk alado.
+- **Entrar con la pelea empezada.** Las criaturas que el jefe ya había sacado, como los globos de Nosk alado, no le salían a
+  quien llegaba después. Ahora las ve y puede golpearlas.
+- **Más efectos de jefes que faltaban en una de las pantallas.** El polvo del Rey Vengamosca y de Nosk alado a ras de suelo, los
+  golpes de la guadaña de Galien (polvo, sonido y temblor), el sonido de Hu y de los Oblobbles, y el humo y el polvo de los
+  saltos de Mawlek.
+- **Piezas sueltas en la sala.** La espada del Guerrero del Alma y la cabeza del Príncipe Gris Zote podían verse tiradas
+  mientras seguían vivos.
+
 ## 0.62.0
 
 - **Paredes del Coliseo que se podían atravesar.** Quien entraba o volvía con la prueba ya empezada no tenía las paredes
