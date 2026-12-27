@@ -37,7 +37,7 @@ release notes.
 - **Absolute Radiance's halo.** On one of the screens it was missing, and a white ball stayed stuck to her for the whole fight.
 - **A fight could fail to start.** If someone loaded the room again right after entering (when respawning, for example) or with
   the fight already under way, some bosses never woke up. Seen with Winged Nosk.
-- **"Share items" gave the Pale Lurker's key twice.** It stayed on the ground for the other player and, when they picked it up
+- **"Shared items" gave the Pale Lurker's key twice.** It stayed on the ground for the other player and, when they picked it up
   too, both got another one. Now it disappears once someone picks it up. The same goes for charm notches found that way.
 - **Joining a fight already under way.** Creatures the boss had already summoned, like Winged Nosk's balloons, did not show up
   for whoever arrived later. Now they see them and can hit them.
