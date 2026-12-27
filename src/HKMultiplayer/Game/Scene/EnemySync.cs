@@ -2883,6 +2883,12 @@ internal sealed partial class EnemySync {
             return;
         }
 
+        // Lo que quedó suelto al morir el enemigo (Hornet herida, que espera a que le hablen para irse y abrir las rejas)
+        // ya no es suyo: funciona solo en cada PC
+        if (enemy.Root == null) {
+            return;
+        }
+
         // Parada (marioneta): la nueva trae el valor de la plantilla y al retomarla volvería a empezar desde el principio
         var paused = enemy.PausedFsms.FindIndex(entry => entry.Fsm == component);
         if (paused >= 0) {
@@ -10719,7 +10725,12 @@ internal sealed partial class EnemySync {
         On.PlayMakerFSM.InitTemplate += (orig, self) => {
             var old = _active != null ? self.Fsm : null;
             orig(self);
-            _active?.ReplaceFsm(self, old);
+            // Un error aquí no puede salir: Unity apagaría para siempre la lógica que se está encendiendo
+            try {
+                _active?.ReplaceFsm(self, old);
+            } catch (Exception e) {
+                Log.Error($"{self.gameObject.name}/{self.FsmName}: no se pudo volver a apuntar al encenderse: {e}");
+            }
         };
 
         // Estados de la lógica de los enemigos reales: los que suenan, también en las marionetas
