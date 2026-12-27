@@ -1328,6 +1328,8 @@ internal sealed partial class EnemySync {
         SaveWonArenaDeaths();
         var hash = PlayerSnapshot.HashScene(scene);
         ClearPendingSpawns();
+        // Las manchas de Sheo son de su sala: guardadas, le llegaban a quien entrara en la pelea siguiente
+        ClearPaint();
         RemoveSpawnedCopies();
         _enemies.Clear();
         _byId.Clear();
