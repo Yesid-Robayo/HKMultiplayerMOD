@@ -58,6 +58,12 @@ internal sealed partial class FsmStateSync {
     /// <summary>Al entrar en la sala, lo que se espera a oír al controlador de un objeto antes de tomar su control.</summary>
     private const float ClaimGrace = 2.5f;
 
+    /// <summary>
+    /// Sin noticias de quien consta como controlador sin haberlo reclamado, lo recupera el dueño de la sala. Quien lo controla
+    /// de verdad lo reclama a los <see cref="ClaimGrace"/> y envía cómo está cada <see cref="PoseInterval"/>.
+    /// </summary>
+    private const float SilentControllerSeconds = 4f;
+
     /// <summary>Tiempo en un estado para considerar el objeto quieto (o de reposo, para las palancas).</summary>
     private const float StillSeconds = 1f;
 
@@ -515,6 +521,9 @@ internal sealed partial class FsmStateSync {
         /// </summary>
         public bool ControllerClaimed;
 
+        /// <summary>Cuándo llegó lo último de quien lo controla.</summary>
+        public float HeardAt;
+
         /// <summary>
         /// En una copia: el estado de diálogo que este jugador ya cerró (su CONVO_FINISH se avisó al controlador y no se
         /// atendió aquí). Si el controlador se va antes de seguir, este PC lo es y sigue desde ahí.
@@ -855,7 +864,12 @@ internal sealed partial class FsmStateSync {
             item.ControllerClaimed = false;
         }
 
-        return item.Controller == from.Id;
+        if (item.Controller != from.Id) {
+            return false;
+        }
+
+        item.HeardAt = Time.unscaledTime;
+        return true;
     }
 
     // =====================================================================================================
@@ -960,6 +974,14 @@ internal sealed partial class FsmStateSync {
 
             if (item.FollowsEnemy != null) {
                 UpdateWeapon(item);
+            }
+
+            // Quien vuelve a cargar la sala se cree su dueño hasta que le llega el cambio, y el estado que envía entonces lo deja
+            // aquí como controlador; después ya no lo mueve, y cada uno esperaba al otro (Nosk alado no empezaba)
+            if (!item.ControllerClaimed && item.Controller != 0 && item.Controller != _session.LocalId && _session.IsLocalSceneOwner &&
+                now - Mathf.Max(item.HeardAt, _scannedAt) >= SilentControllerSeconds) {
+                Log.Info($"{NameOf(item)}: {item.Controller} constaba como quien lo controla, pero no lo reclamó ni envía nada");
+                item.Controller = 0;
             }
 
             if (IsController(item)) {

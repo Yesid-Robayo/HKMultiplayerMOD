@@ -36,8 +36,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **La skin también se ve en esa llegada**, si trae la hoja `DreamArrival.png` de CustomKnight.
 - **El halo de la Radiancia Absoluta.** En una de las pantallas no salía, y se veía una bola blanca pegada a ella todo el
   combate.
-- **Una pelea podía no empezar.** Si uno volvía a cargar la sala justo después de entrar (por ejemplo, al reaparecer), algunos
-  jefes se quedaban sin despertar. Se vio con Nosk alado.
+- **Una pelea podía no empezar.** Si uno volvía a cargar la sala justo después de entrar (por ejemplo, al reaparecer) o con la
+  pelea ya en marcha, algunos jefes se quedaban sin despertar. Se vio con Nosk alado.
+- **«Compartir objetos» daba dos veces la llave del Acechador Pálido.** El objeto seguía en el suelo del compañero y, al cogerlo
+  también, los dos recibían otra. Ahora desaparece al recogerlo uno. Lo mismo con las muescas de amuleto que salen así.
 - **Entrar con la pelea empezada.** Las criaturas que el jefe ya había sacado, como los globos de Nosk alado, no le salían a
   quien llegaba después. Ahora las ve y puede golpearlas.
 - **Más efectos de jefes que faltaban en una de las pantallas.** El polvo del Rey Vengamosca y de Nosk alado a ras de suelo, los

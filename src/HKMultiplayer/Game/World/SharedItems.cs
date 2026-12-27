@@ -195,6 +195,9 @@ internal sealed partial class SharedItems {
     /// <summary>Objetos de sala ya enviados en esta partida (no se repiten al guardar la sala otra vez).</summary>
     private readonly HashSet<string> _sentItems = new();
 
+    /// <summary>Los sí/no que cambiaron al aplicar el mensaje de otro jugador (se reutiliza).</summary>
+    private readonly HashSet<string> _newFlags = new();
+
     static SharedItems() {
         MessageRoutes.Register(Gained, Route.Everyone, reliable: true);
     }
@@ -577,10 +580,20 @@ internal sealed partial class SharedItems {
             var gained = 0;
             _applying = true;
             try {
+                _newFlags.Clear();
+                var addsAmount = false;
                 foreach (var (index, value) in fields) {
                     if (Apply(pd, hero, Entries[index], value)) {
                         gained++;
+                        addsAmount |= Entries[index].Kind == Kind.Counter;
+                        if (Entries[index].Kind == Kind.Flag) {
+                            _newFlags.Add(Entries[index].Name);
+                        }
                     }
+                }
+
+                if (addsAmount && _newFlags.Count > 0) {
+                    RemoveCountedItems(hero);
                 }
 
                 foreach (var (scene, id) in items) {
@@ -722,6 +735,35 @@ internal sealed partial class SharedItems {
             }
 
             item.gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Quita de la sala el brillante que ya cobró otro cuando el juego lo recuerda con un dato de la partida y no como
+    /// objeto de la sala: la llave que suelta el Acechador Pálido y las muescas que dan una cantidad. Se quedaba en el suelo
+    /// y, al cogerlo también este jugador, los dos recibían dos. Los que solo son un sí/no se dejan: cogerlos otra vez no
+    /// suma nada, y algunos ponen en marcha algo de la sala.
+    /// </summary>
+    private void RemoveCountedItems(HeroController hero) {
+        for (var i = PlayMakerFSM.FsmList.Count - 1; i >= 0; i--) {
+            var fsm = PlayMakerFSM.FsmList[i];
+            if (fsm == null || fsm.FsmName != "Shiny Control") {
+                continue;
+            }
+
+            var flag = fsm.FsmVariables.FindFsmString("PD Bool Name")?.Value;
+            if (string.IsNullOrEmpty(flag) || !_newFlags.Contains(flag)) {
+                continue;
+            }
+
+            // Si este jugador lo está recogiendo justo ahora, se deja: quitarlo a mitad lo dejaría sin control
+            if (hero != null && hero.controlReqlinquished && fsm.ActiveStateName != "Idle") {
+                Log.Info($"Compartir objetos: {fsm.name} lo recogió otro mientras este jugador también lo recogía");
+                continue;
+            }
+
+            Log.Info($"Compartir objetos: {fsm.name} ({flag}) ya lo recogió otro, se quita de la sala");
+            fsm.gameObject.SetActive(false);
         }
     }
 

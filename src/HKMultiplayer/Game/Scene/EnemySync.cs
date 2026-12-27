@@ -624,6 +624,12 @@ internal sealed partial class EnemySync {
 
         public bool HandoverReady;
 
+        /// <summary>
+        /// Quien envió el traspaso salió de la sala después: vale aunque vuelva a estar en ella. Si volvía a cargar la misma
+        /// sala, constaba como que seguía dentro, el traspaso se descartaba y el jefe (Nosk alado) se quedaba dormido.
+        /// </summary>
+        public bool HandoverLeft;
+
         /// <summary>Quién envió el traspaso guardado y cuándo llegó su primer mensaje (ver HandoverUsable).</summary>
         public ushort HandoverFrom;
 
@@ -1530,7 +1536,7 @@ internal sealed partial class EnemySync {
             return false;
         }
 
-        if (puppet && enemy.HandoverFrom != enemy.PreviousController && InScene(enemy.HandoverFrom)) {
+        if (puppet && !enemy.HandoverLeft && enemy.HandoverFrom != enemy.PreviousController && InScene(enemy.HandoverFrom)) {
             Log.Info($"{enemy.Root.name}: traspaso de {enemy.HandoverFrom}, pero lo movía {enemy.PreviousController}: " +
                      "se descarta");
             return false;
@@ -5207,6 +5213,7 @@ internal sealed partial class EnemySync {
             enemy.Handover = new HandoverFsm[count];
             enemy.HandoverReady = false;
             enemy.HandoverFrom = from.Id;
+            enemy.HandoverLeft = false;
             enemy.HandoverEpochKnown = epochKnown;
             enemy.HandoverEpoch = epoch;
             enemy.HandoverAt = Time.unscaledTime;
@@ -10205,6 +10212,13 @@ internal sealed partial class EnemySync {
     private void OnPlayerScene(SessionPlayer player) {
         if (player.IsLocal) {
             return;
+        }
+
+        // Lo que dejó dicho al salir vale, aunque vuelva a cargar esta misma sala
+        foreach (var enemy in _enemies) {
+            if (enemy.HandoverFrom == player.Id && enemy.Handover != null) {
+                enemy.HandoverLeft = true;
+            }
         }
 
         // Alguien entra en la sala del dueño: le llega qué está muerto y la vida de cada uno
