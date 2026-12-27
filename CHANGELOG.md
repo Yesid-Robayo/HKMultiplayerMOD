@@ -48,6 +48,11 @@ release notes.
   Reported on Discord.
 - **The False Knight and Failed Champion's maggot.** On one of the screens it could look misplaced, away from the body. Now it
   is in the same place for everyone. Reported on Discord.
+- **The invisible wall in the second Hornet fight.** In Kingdom's Edge, whoever waited above while their partner fought ended up
+  standing in mid-air and couldn't go down to help or revive them. Now they can get in; once inside, nobody leaves until the
+  fight is over. Reported on Discord.
+- **"Shared items" tells you what it does.** When you turn it on mid-game, a message explains that it counts what you pick up
+  from that moment on, and how your friend can get what you already had. Reported on Discord.
 
 ## 0.62.0
 

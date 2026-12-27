@@ -515,7 +515,7 @@ al momento sin poder cambiarlos. Van por grupos: vida y dificultad, caer y reviv
 | Ponerse al nivel del host (invitados, desde un banco) | Sí · No | Sí |
 | Compañeros en el mapa sin brújula | Sí · No | No |
 | La pausa para el juego (con No, abrir la pausa no te protege en combate) | Sí · No | No |
-| Compartir objetos (lo que recoge uno lo reciben todos: habilidades, amuletos, llaves, fragmentos de máscara y de vasija… no el geo ni la esencia) | Sí · No | No |
+| Compartir objetos (lo que recoge uno lo reciben todos: habilidades, amuletos, llaves, fragmentos de máscara y de vasija… no el geo ni la esencia). Cuenta desde que se activa; para lo que el host ya tenía, «Ponerse al nivel del host» | Sí · No | No |
 | PvP (los jugadores pueden herirse entre ellos en cualquier momento, sin duelo) | Sí · No | No |
 
 La vida de los jefes y de los enemigos es la vida extra con un compañero: cada compañero más suma lo mismo otra vez

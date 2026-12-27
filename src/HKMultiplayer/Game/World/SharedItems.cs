@@ -205,10 +205,14 @@ internal sealed partial class SharedItems {
 
     private static bool Enabled => Features.HostSettings.Current.SharedItems;
 
+    /// <summary>Si estaba activado en la última revisión; null hasta la primera de la sesión.</summary>
+    private bool? _wasEnabled;
+
     public void Attach(GameSession session) {
         _session = session;
         _active = this;
         _hasSnapshot = false;
+        _wasEnabled = null;
         _pending.Clear();
         _sentItems.Clear();
         session.On(Gained, _onGained);
@@ -296,6 +300,7 @@ internal sealed partial class SharedItems {
             return;
         }
 
+        NoticeWhenTurnedOn();
         if (_pending.Count > 0) {
             ApplyPending(pd);
         }
@@ -307,6 +312,31 @@ internal sealed partial class SharedItems {
 
         Compare(pd);
         Flush();
+    }
+
+    /// <summary>
+    /// Al activarse a mitad de partida, dice que solo cuenta lo que se recoja desde ahora y cómo recibir lo que el host ya
+    /// tenía (<see cref="Features.MatchHostLevel"/>): un jugador lo activó en un mundo avanzado y creyó que no funcionaba,
+    /// porque su amigo seguía sin nada.
+    /// </summary>
+    private void NoticeWhenTurnedOn() {
+        var turnedOn = _wasEnabled == false && Enabled;
+        _wasEnabled = Enabled;
+        if (!turnedOn) {
+            return;
+        }
+
+        var text = Lang.T("Compartir objetos: lo que recoja uno desde ahora es de todos.",
+            "Shared items: from now on, what one player picks up is everyone's.");
+        if (Features.HostSettings.Current.AllowMatchHost) {
+            text += "\n" + (_session.IsHost
+                ? Lang.T("Para lo que ya tenías, tu amigo, en un banco: Pausa › Multijugador › Compañeros",
+                    "For what you already had, your friend, on a bench: Pause › Multiplayer › Partners")
+                : Lang.T("Para lo que el host ya tenía, siéntate en un banco: Pausa › Multijugador › Compañeros",
+                    "For what the host already had, sit on a bench: Pause › Multiplayer › Partners"));
+        }
+
+        Notice.Show(text, 10f);
     }
 
     private void TakeSnapshot(PlayerData pd, string world) {

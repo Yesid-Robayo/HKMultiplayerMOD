@@ -436,6 +436,15 @@ internal sealed partial class FsmStateSync {
         /// <summary>Tapa de la ranura del suelo de la reja mientras el caballero de este PC la cruza (ver <c>AddSlotPlug</c>).</summary>
         public GameObject SlotPlug;
 
+        /// <summary>Pared invisible que la batalla activa por fuera de la reja, apagada mientras se cruza (ver <c>OpenOuterWall</c>).</summary>
+        public BoxCollider2D OuterWall;
+
+        /// <summary>La copia de <see cref="OuterWall"/> que solo frena a los enemigos.</summary>
+        public GameObject OuterWallBlocker;
+
+        /// <summary>Cuándo se vuelve a buscar <see cref="OuterWall"/> (la batalla puede activarla después de cerrar la reja).</summary>
+        public float OuterWallRetryAt;
+
         public float PlugRetryAt;
         public bool PlugFailLogged;
 
@@ -3068,6 +3077,7 @@ internal sealed partial class FsmStateSync {
             // se quedaba para siempre en la de cruzar, que choca distinto con cadáveres y piezas sueltas: tras un combate
             // cada PC tenía la sala distinta (la lanza del Centinela de Ruins2_03, las hojas de las Gulkas de Fungus1_29)
             RemoveEnemyBlocker(item);
+            CloseOuterWall(item);
             item.GateWasOpen |= item.Ready;
             item.InsideSign = 0;
             item.Passing = false;
@@ -3165,6 +3175,10 @@ internal sealed partial class FsmStateSync {
             }
 
             item.Passing = true;
+            if (item.OuterWall == null && Time.unscaledTime >= item.OuterWallRetryAt) {
+                item.OuterWallRetryAt = Time.unscaledTime + 0.25f;
+                OpenOuterWall(item, center, width, height, vertical, hero.gameObject.layer);
+            }
         }
     }
 
@@ -3387,12 +3401,91 @@ internal sealed partial class FsmStateSync {
             return;
         }
 
+        item.EnemyBlocker = CopyForEnemies(gate, layer);
+    }
+
+    /// <summary>Una caja igual que <paramref name="source"/>, colgada de ella, en la capa que solo frena a los enemigos.</summary>
+    private static GameObject CopyForEnemies(BoxCollider2D source, int layer) {
         var blocker = new GameObject("HKMP Gate Enemy Blocker") { layer = layer };
-        blocker.transform.SetParent(gate.transform, false);
+        blocker.transform.SetParent(source.transform, false);
         var box = blocker.AddComponent<BoxCollider2D>();
-        box.size = gate.size;
-        box.offset = gate.offset;
-        item.EnemyBlocker = blocker;
+        box.size = source.size;
+        box.offset = source.offset;
+        return blocker;
+    }
+
+    private static readonly Collider2D[] OuterWallHits = new Collider2D[32];
+
+    /// <summary>
+    /// Apaga para el caballero de este PC la pared invisible que algunas batallas activan por fuera de su reja. La segunda
+    /// Hornet (Deepnest_East_Hornet) rellena así el pozo de entrada, de la reja al techo: en el juego nadie puede estar ahí,
+    /// pero quien esperaba fuera se quedaba de pie en el aire y no podía bajar a ayudar ni a revivir. Solo cuenta una caja
+    /// de terreno sin dibujo, activada por la FSM de la batalla, que toca la reja y queda hacia fuera de la arena. Los
+    /// enemigos siguen chocando con una copia suya.
+    /// </summary>
+    private static void OpenOuterWall(Tracked item, Vector3 center, float width, float height, bool vertical, int heroLayer) {
+        if (_terrainMask < 0) {
+            _terrainMask = LayerMask.GetMask("Terrain");
+        }
+
+        var count = Physics2D.OverlapBoxNonAlloc(center, new Vector2(width + 0.5f, height + 0.5f), 0f, OuterWallHits, _terrainMask);
+        for (var i = 0; i < count; i++) {
+            var hit = OuterWallHits[i];
+            OuterWallHits[i] = null;
+            if (item.OuterWall != null || hit is not BoxCollider2D wall || wall == item.Gate || wall.isTrigger ||
+                wall.gameObject == item.SlotPlug || wall.GetComponent<Renderer>() != null) {
+                continue;
+            }
+
+            var bounds = wall.bounds;
+            var outside = vertical ? bounds.center.x - center.x : bounds.center.y - center.y;
+            if (outside * item.InsideSign >= 0f || !IsActivatedByBattle(wall.transform)) {
+                continue;
+            }
+
+            Log.Info($"Reja {item.Fsm.gameObject.name}: la pared invisible de fuera ({wall.name}, x de {bounds.min.x:0.0} a " +
+                     $"{bounds.max.x:0.0}, y de {bounds.min.y:0.0} a {bounds.max.y:0.0}) no frena a este caballero");
+            item.OuterWall = wall;
+            var layer = EnemyOnlyLayer(heroLayer);
+            if (layer >= 0) {
+                item.OuterWallBlocker = CopyForEnemies(wall, layer);
+            }
+
+            wall.enabled = false;
+        }
+    }
+
+    /// <summary>Si el objeto es hijo de uno cuya FSM activa a todos sus hijos (`ActivateAllChildren`) al empezar la batalla.</summary>
+    private static bool IsActivatedByBattle(Transform child) {
+        if (child.parent == null) {
+            return false;
+        }
+
+        foreach (var fsm in child.parent.GetComponents<PlayMakerFSM>()) {
+            foreach (var state in fsm.FsmStates) {
+                foreach (var action in state.Actions) {
+                    if (action is HutongGames.PlayMaker.Actions.ActivateAllChildren { activate: true }) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>La pared de fuera vuelve a ser sólida: este caballero ya entró o la reja se abrió.</summary>
+    private static void CloseOuterWall(Tracked item) {
+        if (item.OuterWall != null) {
+            item.OuterWall.enabled = true;
+        }
+
+        if (item.OuterWallBlocker != null) {
+            UnityEngine.Object.Destroy(item.OuterWallBlocker);
+        }
+
+        item.OuterWall = null;
+        item.OuterWallBlocker = null;
     }
 
     private static void RemoveEnemyBlocker(Tracked item) {
@@ -3484,6 +3577,7 @@ internal sealed partial class FsmStateSync {
             }
 
             RemoveEnemyBlocker(item);
+            CloseOuterWall(item);
         }
     }
 

@@ -50,6 +50,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   Discord.
 - **La larva del Falso Caballero y del Campeón Fallido.** En una de las pantallas podía verse torcida, separada del cuerpo.
   Ahora está en el mismo sitio para todos. Reportado en Discord.
+- **La pared invisible de la segunda pelea con Hornet.** En el Límite del Reino, quien esperaba arriba mientras su compañero
+  peleaba se quedaba de pie en el aire y no podía bajar a ayudarle ni a revivirlo. Ahora puede entrar; una vez dentro, no se
+  sale hasta que acabe la pelea. Reportado en Discord.
+- **«Compartir objetos» avisa de lo que hace.** Al activarlo a mitad de partida, un mensaje explica que cuenta lo que se
+  recoja desde ese momento y cómo puede tu amigo recibir lo que ya tenías. Reportado en Discord.
 
 ## 0.62.0
 
