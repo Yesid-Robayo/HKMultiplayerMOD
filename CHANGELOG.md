@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.63.0 (not published yet)
+## 0.63.0
 
 - **Grimm and Nightmare King look the same on both screens.** When he switched targets, one of the players stopped seeing his
   bats, fire pillars, smoke and spikes, which still dealt damage, and he could switch in the middle of an attack. Now

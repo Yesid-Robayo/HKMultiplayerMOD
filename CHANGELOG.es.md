@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.63.0 (sin publicar todavía)
+## 0.63.0
 
 - **Grimm y el Rey Pesadilla se ven igual en las dos pantallas.** Al cambiar de objetivo, quien no lo movía dejaba de ver
   sus murciélagos, columnas de fuego, humo y pinchos, que aun así dañaban, y el jefe cambiaba de objetivo a mitad de un
