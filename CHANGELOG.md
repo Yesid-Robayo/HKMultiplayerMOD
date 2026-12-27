@@ -43,6 +43,11 @@ release notes.
   scythe (dust, sound and shake), the sound of Elder Hu and the Oblobbles, and the smoke and dust of Brooding Mawlek's jumps.
 - **Loose pieces in the room.** The Soul Warrior's sword and Grey Prince Zote's head could be seen lying around while they were
   still alive.
+- **The camera in the False Knight and Failed Champion fights.** For a guest it stayed fixed on the center for the whole fight,
+  so the edges of the arena were out of view. Now it follows them once the boss's entrance ends, also if they arrive later.
+  Reported on Discord.
+- **The False Knight and Failed Champion's maggot.** On one of the screens it could look misplaced, away from the body. Now it
+  is in the same place for everyone. Reported on Discord.
 
 ## 0.62.0
 

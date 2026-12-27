@@ -670,6 +670,21 @@ internal sealed partial class EnemySync {
         public bool ShapeChanged;
         public long ShapeTick = -1;
 
+        /// <summary>
+        /// Va pegado a este otro, sin cuerpo físico propio (la larva del Falso Caballero, el sombrero del Shrumal Bruto): se
+        /// coloca a la distancia que tiene de él en el PC que los mueve. Colocado aparte iba un poco por detrás en los saltos
+        /// y, si en ese momento cambiaba quién lo movía, se quedaba torcido: se veían dos larvas, una hundida en el suelo
+        /// (reporte de Discord del 26/12). Null si va suelto.
+        /// </summary>
+        public HealthManager AttachedTo;
+
+        /// <summary>La cámara de su entrada ya se soltó en este PC (ver <see cref="ReleaseIntroCamera"/>).</summary>
+        public bool IntroCameraOff;
+
+        /// <summary>Fotograma y sitio de la última muestra, tal como llegó (ver <see cref="PlaceAttached"/>).</summary>
+        public int SampleFrame = -1;
+        public Vector3 Sample;
+
         /// <summary>El dueño de la sala no lo tiene: los PCs que sí (ver <see cref="EnemyOrphan"/>); null si no es el caso.</summary>
         public HashSet<ushort> OrphanHolders;
 
@@ -2171,8 +2186,36 @@ internal sealed partial class EnemySync {
         }
     }
 
+    /// <summary>El enemigo del que cuelga si no tiene cuerpo físico propio (ver <see cref="Enemy.AttachedTo"/>).</summary>
+    private static HealthManager AttachedTo(HealthManager health) {
+        var parent = health.transform.parent;
+        return parent != null && health.GetComponent<Rigidbody2D>() == null
+            ? parent.GetComponentInParent<HealthManager>(true)
+            : null;
+    }
+
+    /// <summary>
+    /// Los que van pegados a otro, cuando ese ya está en su sitio: a la misma distancia de él que en el PC que los mueve. El
+    /// juego también los esconde así (la larva del Falso Caballero espera muy por encima de la sala con la armadura cerrada).
+    /// </summary>
+    private void PlaceAttached() {
+        var frame = Time.frameCount;
+        for (var i = 0; i < _enemies.Count; i++) {
+            var enemy = _enemies[i];
+            if (enemy.AttachedTo is null || enemy.SampleFrame != frame || enemy.Transform == null) {
+                continue;
+            }
+
+            enemy.Transform.position = enemy.AttachedTo != null && _byHealth.TryGetValue(enemy.AttachedTo, out var body) &&
+                                       body.SampleFrame == frame && body.Transform != null
+                ? body.Transform.position + (enemy.Sample - body.Sample)
+                : enemy.Sample;
+        }
+    }
+
     private void UpdatePuppets() {
         var time = Time.unscaledTimeAsDouble;
+        var frame = Time.frameCount;
         for (var i = 0; i < _enemies.Count; i++) {
             var enemy = _enemies[i];
             // Antes de todo: una pieza retenida se apaga a su hora aunque el enemigo acabe de morir o de pasar a este PC
@@ -2189,11 +2232,16 @@ internal sealed partial class EnemySync {
             // También la profundidad: un jefe dormido al fondo (Mawlek) pasa al primer plano al despertar, y lo que crea
             // sale desde ahí (al fondo quedaría tapado por el decorado)
             var transform = enemy.Transform;
-            if (enemy.Buffer.Ahead) {
-                StopAheadAtTerrain(enemy, ref state);
+            enemy.SampleFrame = frame;
+            enemy.Sample = new Vector3(state.X, state.Y, state.Z);
+            if (enemy.AttachedTo is null) {
+                if (enemy.Buffer.Ahead) {
+                    StopAheadAtTerrain(enemy, ref state);
+                }
+
+                transform.position = new Vector3(state.X, state.Y, state.Z);
             }
 
-            transform.position = new Vector3(state.X, state.Y, state.Z);
             var scale = transform.localScale;
             var flippedY = (state.Extra & FlippedYFlag) != 0;
             if ((scale.x < 0f) != state.FacingRight || (scale.y < 0f) != flippedY) {
@@ -2238,6 +2286,8 @@ internal sealed partial class EnemySync {
                 }
             }
         }
+
+        PlaceAttached();
     }
 
     // =====================================================================================================
@@ -2468,6 +2518,7 @@ internal sealed partial class EnemySync {
             Damage = health.GetComponent<DamageHero>(),
             NonBouncer = health.GetComponent<NonBouncer>(),
             LastHp = health.hp,
+            AttachedTo = AttachedTo(health),
             StaysDead = health.GetComponent<PersistentBoolItem>() != null,
             Arena = BattleSceneField?.GetValue(health) as GameObject
         };
@@ -3028,7 +3079,34 @@ internal sealed partial class EnemySync {
     /// de Grimm (ver <see cref="IsGrimmSpike"/>). Los demás (abrir jaulas, matar a todos los enemigos, el ascensor...) no: son
     /// de la lógica del PC que lo mueve.
     /// </summary>
-    private static readonly HashSet<string> EffectRegisterEvents = new() { "BLAST", GrimmSpikeAttackEvent };
+    private static readonly HashSet<string> EffectRegisterEvents = new() {
+        "BLAST", GrimmSpikeAttackEvent, IntroCameraOffEvent
+    };
+
+    /// <summary>
+    /// El Falso Caballero y el Campeón Fallido sueltan la cámara, fija en el centro durante su entrada. Sin él, en los demás
+    /// PC se quedaba ahí toda la pelea y no se veían los bordes de la arena (reporte de Discord del 26/12).
+    /// </summary>
+    private const string IntroCameraOffEvent = "INTRO OFF";
+
+    /// <summary>Estados a los que solo se llega después de la entrada (ver <see cref="ReleaseIntroCamera"/>).</summary>
+    private static readonly HashSet<string> AfterIntroStates = new() {
+        "Move Choice", "Voice?", "JA Check Hero Pos", "JA Jump", "JA Slam", "S Jump", "Walls Check", "Walls Check 2"
+    };
+
+    /// <summary>
+    /// El aviso que suelta la cámara no siempre llega: el Falso Caballero lo manda a toda la sala (y esos avisos no viajan) y
+    /// quien entra con la pelea empezada se lo perdió. Se suelta, una vez, cuando el jefe ya hace algo que solo hace después
+    /// de su entrada.
+    /// </summary>
+    private static void ReleaseIntroCamera(Enemy enemy, PlayMakerFSM fsm, string state) {
+        if (enemy.IntroCameraOff || fsm.FsmName != "FalseyControl" || !AfterIntroStates.Contains(state)) {
+            return;
+        }
+
+        enemy.IntroCameraOff = true;
+        PlayMakerFSM.BroadcastEvent(IntroCameraOffEvent);
+    }
 
     /// <summary>
     /// Lo que la Radiancia Absoluta deja dicho al morir: tras el tiempo del Panteón sale la cinemática del final. Solo lo
@@ -3517,6 +3595,7 @@ internal sealed partial class EnemySync {
         }
 
         NoteAttackListen(enemy, fsmIndex, state);
+        ReleaseIntroCamera(enemy, enemy.Fsms[fsmIndex], state.Name);
         if (TestMode) {
             Log.Info($"[TEST] efecto de enemigo {enemy.Fsms[fsmIndex].gameObject.name}/{enemy.Fsms[fsmIndex].FsmName}/{state.Name}");
         }

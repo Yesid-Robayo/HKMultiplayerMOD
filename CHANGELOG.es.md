@@ -45,6 +45,11 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   saltos de Mawlek.
 - **Piezas sueltas en la sala.** La espada del Guerrero del Alma y la cabeza del Príncipe Gris Zote podían verse tiradas
   mientras seguían vivos.
+- **La cámara del Falso Caballero y del Campeón Fallido.** A un invitado se le quedaba fija en el centro todo el combate, sin
+  ver los bordes de la arena. Ahora le sigue desde que termina la entrada del jefe, también si llega después. Reportado en
+  Discord.
+- **La larva del Falso Caballero y del Campeón Fallido.** En una de las pantallas podía verse torcida, separada del cuerpo.
+  Ahora está en el mismo sitio para todos. Reportado en Discord.
 
 ## 0.62.0
 
