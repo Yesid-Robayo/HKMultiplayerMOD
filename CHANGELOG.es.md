@@ -9,6 +9,12 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.64.0 (sin publicar todavía)
+
+- **Arreglado: las skins tardaban muchísimo en llegar al compañero al jugar por Steam.** Steam las mandaba mucho más despacio de lo que
+  podía. El mundo del anfitrión también llega antes al unirse. Si tu internet va lento, la partida sigue yendo primero y las skins
+  esperan.
+
 ## 0.63.0
 
 - **Grimm y el Rey Pesadilla se ven igual en las dos pantallas.** Al cambiar de objetivo, quien no lo movía dejaba de ver

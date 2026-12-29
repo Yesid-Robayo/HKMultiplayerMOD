@@ -99,19 +99,24 @@ internal sealed class SteamworksPlatform : ISteamPlatform {
         }
     }
 
-    /// <summary>Ritmo de envío más alto que deja Steam por conexión (por defecto, 1 MB/s).</summary>
-    private const int MaxSendRate = 4 * 1024 * 1024;
+    /// <summary>
+    /// Ritmo de envío que deja Steam por conexión (por defecto, 256 KB/s). El mínimo y el máximo tienen que ir iguales:
+    /// Steam no mide la conexión, y subiendo solo el máximo se quedaba en el de por defecto (una skin de 60 MB tardaba
+    /// varios minutos en llegar).
+    /// </summary>
+    private const int SendRate = 4 * 1024 * 1024;
 
     /// <summary>Lo que Steam guarda para enviar antes de descartar (por defecto, 512 KB).</summary>
     private const int SendBuffer = 2 * 1024 * 1024;
 
     /// <summary>
     /// Deja que Steam envíe tan rápido como la red del mod: el mundo al unirse y las skins salen a unos 2-2,6 MB/s, y
-    /// con el tope de Steam por defecto se quedaban en 1 MB/s y, con su búfer lleno, Steam descartaba paquetes que luego
-    /// había que repetir. Steam sigue bajando el ritmo solo si la conexión no da para más.
+    /// con el tope de Steam por defecto se quedaban en 256 KB/s y, con su búfer lleno, Steam descartaba paquetes que luego
+    /// había que repetir. El ritmo de verdad lo pone el mod, que baja el de las skins en cuanto sube la latencia.
     /// </summary>
     private static void AllowLargeTransfers() {
-        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, MaxSendRate);
+        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, SendRate);
+        SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMin, SendRate);
         SetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendBufferSize, SendBuffer);
     }
 
