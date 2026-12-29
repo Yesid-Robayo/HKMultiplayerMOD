@@ -1043,9 +1043,10 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         // Los de otra versión del juego aquí no se abren (ver GameBuild): se dice cuáles son, para que nadie los dé por perdidos
         foreach (var others in all.Where(w => !GameBuild.CanOpen(w)).GroupBy(GameBuild.Of)) {
-            AddText(_worldList, Lang.F("Mundos de Hollow Knight {0}: {1}. Ábrelos con esa versión del juego.",
+            var note = AddText(_worldList, Lang.F("Mundos de Hollow Knight {0}: {1}. Ábrelos con esa versión del juego.",
                 "Worlds from Hollow Knight {0}: {1}. Open them with that game version.", others.Key,
                 string.Join(", ", others.Select(w => w.Name))), 30);
+            note.alignment = TextAnchor.MiddleCenter;
         }
 
         var full = worlds.Count >= WorldStore.MaxWorlds;
