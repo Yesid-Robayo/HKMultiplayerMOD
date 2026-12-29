@@ -1009,27 +1009,24 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         ? string.Empty
         : "  ·  " + Lang.F("Copia de {0}", "Copy of {0}", world.CopyFrom);
 
-    /// <summary>Si el mundo es de otra versión del juego, de cuál: en esta no se abre (ver <see cref="GameBuild"/>).</summary>
-    private static string GameLabel(CoopWorldInfo world) =>
-        GameBuild.CanOpen(world) ? string.Empty : $"  ·  Hollow Knight {GameBuild.Of(world)}";
-
     private void RefreshWorlds() {
         foreach (Transform child in _worldList.transform) {
             child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
 
-        var worlds = WorldStore.List();
+        var all = WorldStore.List();
+        var worlds = all.Where(GameBuild.CanOpen).ToList();
         foreach (var world in worlds) {
             var label = (world.IsNew
                 ? Lang.F("{0}  ·  nuevo", "{0}  ·  new", world.Name)
-                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world) + CopyLabel(world) + GameLabel(world);
+                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world) + CopyLabel(world);
             var target = world;
             var row = AddRow(_worldList, world.Name, 84, 10);
             var host = AddButton(row, label, () => UIManager.instance.StartCoroutine(HostRoutine(target)), 40, 1080);
             ShrinkToWidth(host, 1080);
-            // Un mundo de Alma de Acero perdido ya no se juega: solo se puede borrar. El de otra versión del juego se abre en esa
-            host.interactable = !world.Lost && GameBuild.CanOpen(world);
+            // Un mundo de Alma de Acero perdido ya no se juega: solo se puede borrar.
+            host.interactable = !world.Lost;
             // Las copias de seguridad: ver quién hay en cada una y restaurar el mundo o un personaje
             var backups = AddButton(row, Lang.T("Copias", "Backups"), () => OpenBackups(target), 32, 180);
             backups.interactable = !world.IsNew;
@@ -1042,6 +1039,13 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
 
         if (worlds.Count == 0) {
             AddText(_worldList, Lang.T("Aún no tienes mundos coop.", "You don't have any coop worlds yet."), 36);
+        }
+
+        // Los de otra versión del juego aquí no se abren (ver GameBuild): se dice cuáles son, para que nadie los dé por perdidos
+        foreach (var others in all.Where(w => !GameBuild.CanOpen(w)).GroupBy(GameBuild.Of)) {
+            AddText(_worldList, Lang.F("Mundos de Hollow Knight {0}: {1}. Ábrelos con esa versión del juego.",
+                "Worlds from Hollow Knight {0}: {1}. Open them with that game version.", others.Key,
+                string.Join(", ", others.Select(w => w.Name))), 30);
         }
 
         var full = worlds.Count >= WorldStore.MaxWorlds;

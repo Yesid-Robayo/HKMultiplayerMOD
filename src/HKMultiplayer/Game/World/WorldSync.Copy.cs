@@ -297,7 +297,8 @@ internal sealed partial class WorldSync {
         packet.WorldJson = null;
         var result = new CopyResult { Name = packet.Name, Revision = packet.Revision, HostName = hostName, Uid = packet.Uid };
         var worlds = WorldStore.List();
-        var existing = worlds.FirstOrDefault(w => w.Uid == packet.Uid);
+        // Uno de otra versión del juego no se toca (no debería llegar: no se entra en sus partidas)
+        var existing = worlds.FirstOrDefault(w => w.Uid == packet.Uid && GameBuild.CanOpen(w));
         if (existing != null) {
             result.LocalRevision = existing.Revision;
             result.Name = existing.Name;
@@ -315,7 +316,7 @@ internal sealed partial class WorldSync {
                 result.Outcome = CopyOutcome.Diverged;
                 return result;
             }
-        } else if (worlds.Count >= WorldStore.MaxWorlds) {
+        } else if (worlds.Count(GameBuild.CanOpen) >= WorldStore.MaxWorlds) {
             result.Outcome = CopyOutcome.NoRoom;
             return result;
         }

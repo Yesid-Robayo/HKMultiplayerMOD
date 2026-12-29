@@ -169,7 +169,7 @@ public enum CoopWorldMode {
 /// guardado deja el anterior como <c>world.json.bak</c>.
 /// </summary>
 public static partial class WorldStore {
-    /// <summary>Máximo de mundos coop (como las ranuras del juego).</summary>
+    /// <summary>Máximo de mundos coop (como las ranuras del juego) de cada versión del juego (<see cref="GameBuild"/>).</summary>
     public const int MaxWorlds = 4;
 
     private const string InfoFile = "info.json";
@@ -779,7 +779,7 @@ public static partial class WorldStore {
 
     /// <summary>Crea un mundo vacío (se empezará con partida nueva). Null si ya hay el máximo.</summary>
     public static CoopWorldInfo Create(string name, CoopWorldMode mode = CoopWorldMode.Classic) {
-        if (List().Count >= MaxWorlds) {
+        if (List().Count(GameBuild.CanOpen) >= MaxWorlds) {
             Log.Warn($"No se crea el mundo: ya hay {MaxWorlds}");
             return null;
         }

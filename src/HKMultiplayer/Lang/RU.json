@@ -380,6 +380,7 @@
  "Connection warnings: None": "Предупреждения о связи: Нет",
  "The world {0} was played on Hollow Knight {1}: open it with that game version": "Мир {0} создан в Hollow Knight {1}: откройте его в этой версии игры",
  "The host is playing on another version of Hollow Knight: you both need the same one": "Хост играет в другой версии Hollow Knight: нужна одинаковая у обоих",
+ "Worlds from Hollow Knight {0}: {1}. Open them with that game version.": "Миры из Hollow Knight {0}: {1}. Откройте их в этой версии игры.",
  "Quick messages: No": "Быстрые сообщения: Нет",
  "Others' skins: Yes": "Скины других: Да",
  "Others' skins: No": "Скины других: Нет",

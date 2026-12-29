@@ -380,6 +380,7 @@
  "Connection warnings: None": "Alertes de connexion : Aucune",
  "The world {0} was played on Hollow Knight {1}: open it with that game version": "Le monde {0} a été joué sur Hollow Knight {1} : ouvrez-le avec cette version du jeu",
  "The host is playing on another version of Hollow Knight: you both need the same one": "L'hôte joue sur une autre version de Hollow Knight : il vous faut la même à tous les deux",
+ "Worlds from Hollow Knight {0}: {1}. Open them with that game version.": "Mondes de Hollow Knight {0} : {1}. Ouvrez-les avec cette version du jeu.",
  "Quick messages: No": "Messages rapides: Non",
  "Others' skins: Yes": "Skins des autres: Oui",
  "Others' skins: No": "Skins des autres: Non",
