@@ -277,13 +277,24 @@ internal sealed partial class SetupForm : Form, IOutput {
         }
 
         var installed = GameFiles.InstalledVersion(game);
-        if (installed.Length > 0) {
-            _status.Text = "●  " + L($"HKMultiplayer {installed} está instalado en esta carpeta.",
-                $"HKMultiplayer {installed} is installed in this folder.");
+        // La versión del juego la reconoce el instalador y pone el mod de esa: aquí solo se dice cuál es
+        var edition = GameEdition.Of(game);
+        if (edition == null || !edition.InPackage(_packageRoot)) {
+            _status.Text = "●  " + (edition == null
+                ? L("No hay HKMultiplayer para la versión de Hollow Knight de esta carpeta.",
+                    "There is no HKMultiplayer for this folder's Hollow Knight version.")
+                : L($"Este paquete no lleva el mod para Hollow Knight {edition.Version}.",
+                    $"This package doesn't have the mod for Hollow Knight {edition.Version}."));
+            _status.ForeColor = WarnColor;
+            _install.Text = L("Instalar", "Install");
+        } else if (installed.Length > 0) {
+            _status.Text = "●  " + L($"HKMultiplayer {installed} está instalado en esta carpeta. Juego: {edition.Label}.",
+                $"HKMultiplayer {installed} is installed in this folder. Game: {edition.Label}.");
             _status.ForeColor = OkColor;
             _install.Text = L("Actualizar", "Update");
         } else {
-            _status.Text = "●  " + L("HKMultiplayer no está instalado en esta carpeta.", "HKMultiplayer isn't installed in this folder.");
+            _status.Text = "●  " + L($"HKMultiplayer no está instalado en esta carpeta. Juego: {edition.Label}.",
+                $"HKMultiplayer isn't installed in this folder. Game: {edition.Label}.");
             _status.ForeColor = Dim;
             _install.Text = L("Instalar", "Install");
         }
@@ -331,7 +342,7 @@ internal sealed partial class SetupForm : Form, IOutput {
         }
 
         // Se dice antes qué otros mods se apartan: también uno que el jugador volvió a activar después de otra instalación
-        var others = Installer.OtherMods(game);
+        var others = GameEdition.Of(game) is { KeepsOtherMods: true } ? new List<string>() : Installer.OtherMods(game);
         if (others.Count > 0 && !Ask(L(
                 "Estos mods se apartarán a Mods\\Disabled (no funcionan con la Modding API de HKMultiplayer; al desinstalar vuelven):\n\n" +
                 string.Join("\n", others) + "\n\n¿Seguir?",
@@ -344,15 +355,16 @@ internal sealed partial class SetupForm : Form, IOutput {
         SetBusy(true);
         var installer = new Installer(_packageRoot, this) { DataDir = DataDir };
         try {
-            await Task.Run(() => installer.Install(game));
+            var edition = await Task.Run(() => installer.Install(game));
             Write(LogKind.Ok, L("Instalación completa.", "Installation complete."));
             Write(LogKind.Note, L("Abre Hollow Knight desde Steam: en el menú principal aparece \"Multijugador\".",
                 "Open Hollow Knight from Steam: \"Multiplayer\" appears in the main menu."));
             SetBusy(false);
             UpdateStatus();
+            var experimental = edition.Experimental ? "\n\n" + Installer.ExperimentalNote(edition) : string.Empty;
             ShowMessage(L(
                 $"¡Listo! HKMultiplayer {_version} está instalado.\n\nAbre Hollow Knight desde Steam: en el menú principal aparece \"Multijugador\". Cómo hostear y unirse: botón \"Instrucciones\".",
-                $"Done! HKMultiplayer {_version} is installed.\n\nOpen Hollow Knight from Steam: \"Multiplayer\" appears in the main menu. How to host and join: \"Instructions\" button."),
+                $"Done! HKMultiplayer {_version} is installed.\n\nOpen Hollow Knight from Steam: \"Multiplayer\" appears in the main menu. How to host and join: \"Instructions\" button.") + experimental,
                 MessageBoxIcon.Information);
         } catch (Exception e) {
             var text = GameFiles.ErrorText(e);

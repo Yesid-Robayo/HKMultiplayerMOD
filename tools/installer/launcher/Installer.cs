@@ -14,6 +14,8 @@ namespace HKMultiplayer.Setup;
 /// Instalación y desinstalación de HKMultiplayer en la carpeta del juego. La instalación comprueba el paquete, guarda una
 /// copia de lo que va a cambiar y lo apunta en HKMultiplayer-backup\manifest.txt (así la desinstalación deja el juego como
 /// estaba), quita el mod anterior HollowKnightCoop, aparta los demás mods a Mods\Disabled y copia la Modding API y el mod.
+/// Los archivos son los de la versión del juego que hay (<see cref="GameEdition"/>); en la experimental, los demás mods se
+/// quedan y una Modding API que ya valga también.
 /// La desinstalación deshace, en orden inverso, lo que apuntó la instalación. Los mundos coop y las partidas (en
 /// la carpeta de datos del juego) no se cambian (al instalar solo se hace una copia de los mundos coop, ver
 /// <see cref="WorldBackups"/>); las skins que haya en Mods\HKMultiplayer\Skins se quedan.
@@ -47,8 +49,6 @@ internal sealed class Installer {
     /// <summary>Carpeta de datos del juego, para copiar los mundos coop antes de instalar; null, la del usuario.</summary>
     internal string DataDir { get; set; }
 
-    private string Source => Path.Combine(_packageRoot, "files");
-
     /// <summary>
     /// Versión del paquete: la del HKMultiplayer.dll que trae. No va escrita en el .exe, que así es el mismo archivo en
     /// todas las versiones del mod.
@@ -69,8 +69,8 @@ internal sealed class Installer {
         internal string Path;
     }
 
-    /// <summary>Archivos del paquete con su hash (SHA256SUMS.txt, generado por tools/package.sh).</summary>
-    private List<Entry> ReadPackageEntries() {
+    /// <summary>Archivos del paquete para esa versión del juego, con su hash (SHA256SUMS.txt, generado por tools/package.sh).</summary>
+    private List<Entry> ReadPackageEntries(GameEdition edition) {
         var sums = Path.Combine(_packageRoot, "SHA256SUMS.txt");
         if (!File.Exists(sums)) {
             throw new SetupException(L("Falta SHA256SUMS.txt: el paquete está incompleto. Vuelve a descomprimirlo.",
@@ -78,8 +78,9 @@ internal sealed class Installer {
         }
 
         var entries = new List<Entry>();
+        var pattern = @"^([0-9a-f]{64})\s+\*?\./" + Regex.Escape(edition.Folder) + "/(.+)$";
         foreach (var line in File.ReadAllLines(sums)) {
-            var match = Regex.Match(line, @"^([0-9a-f]{64})\s+\*?\./files/(.+)$");
+            var match = Regex.Match(line, pattern);
             if (match.Success) {
                 entries.Add(new Entry { Hash = match.Groups[1].Value, Path = match.Groups[2].Value });
             }
@@ -94,37 +95,43 @@ internal sealed class Installer {
     }
 
     /// <summary>
-    /// La Modding API del paquete es para Hollow Knight 1.5.12620 (Unity 6, con los ensamblados TeamCherry.*). En otra
-    /// versión del juego dejaría el juego sin arrancar.
+    /// La versión del juego de esa carpeta, con sus archivos en el paquete. Si no hay mod para ella, no se instala: la Modding
+    /// API de otra versión dejaría el juego sin arrancar.
     /// </summary>
-    private static void AssertCompatibleGame(string game) {
-        var managed = Join(game, "hollow_knight_Data/Managed");
-        if (!Directory.Exists(managed)) {
+    private GameEdition RequireEdition(string game) {
+        if (!Directory.Exists(Join(game, "hollow_knight_Data/Managed"))) {
             throw new SetupException(L($"En '{game}' no está hollow_knight_Data\\Managed: no parece la carpeta del juego.",
                 $"'{game}' has no hollow_knight_Data\\Managed: it doesn't look like the game folder."));
         }
 
-        var player = Path.Combine(game, "UnityPlayer.dll");
-        var unity = File.Exists(player) ? FileVersionInfo.GetVersionInfo(player).FileVersion ?? string.Empty : string.Empty;
-        // La versión del juego va en su Assembly-CSharp.dll (Constants.GAME_VERSION, en UTF-16): un parche futuro con el
-        // mismo Unity pasaba la comprobación y se le copiaba un Assembly-CSharp.dll hecho para otra versión
-        var assembly = Path.Combine(managed, "Assembly-CSharp.dll");
-        if (File.Exists(assembly) && !IsGameVersion(assembly)) {
-            throw new SetupException(L(
-                $"Este mod es para Hollow Knight {GameVersion} y tu juego es de otra versión. Actualízalo en Steam " +
-                "(Propiedades > Betas: ninguna) o, si Steam ya tiene otra más nueva, espera a una versión del mod para ella.",
-                $"This mod is for Hollow Knight {GameVersion} and your game is a different version. Update it in Steam " +
-                "(Properties > Betas: none) or, if Steam already has a newer one, wait for a mod version for it."));
-        }
-
-        if (!unity.StartsWith("6000.", StringComparison.Ordinal) || !File.Exists(Path.Combine(managed, "TeamCherry.TK2D.dll"))) {
+        var edition = GameEdition.Of(game);
+        if (edition == null) {
             throw new SetupException(L(
                 $"Este mod es para Hollow Knight {GameVersion} (la versión actual de Steam). Tu juego es de otra versión " +
-                $"(motor Unity '{unity}'). Actualízalo en Steam (Propiedades > Betas: ninguna) y vuelve a instalar.",
+                $"(motor Unity '{GameEdition.UnityVersion(game)}'). Actualízalo en Steam (Propiedades > Betas: ninguna) o, si Steam " +
+                "ya tiene otra más nueva, espera a una versión del mod para ella.",
                 $"This mod is for Hollow Knight {GameVersion} (the current Steam version). Your game is a different version " +
-                $"(Unity engine '{unity}'). Update it in Steam (Properties > Betas: none) and install again."));
+                $"(Unity engine '{GameEdition.UnityVersion(game)}'). Update it in Steam (Properties > Betas: none) or, if Steam " +
+                "already has a newer one, wait for a mod version for it."));
         }
+
+        if (!edition.InPackage(_packageRoot)) {
+            throw new SetupException(L(
+                $"Tu juego es Hollow Knight {edition.Version} y este paquete no lleva los archivos para esa versión. Actualízalo en " +
+                $"Steam a la {GameVersion} (Propiedades > Betas: ninguna) y vuelve a instalar.",
+                $"Your game is Hollow Knight {edition.Version} and this package doesn't have the files for that version. Update it in " +
+                $"Steam to {GameVersion} (Properties > Betas: none) and install again."));
+        }
+
+        return edition;
     }
+
+    /// <summary>Lo que hay que saber al jugar con la versión experimental.</summary>
+    internal static string ExperimentalNote(GameEdition edition) => L(
+        $"Es la versión experimental, para Hollow Knight {edition.Version}: puede tener fallos. Tus compañeros necesitan la misma " +
+        "versión del juego, y los demás mods siguen donde estaban.",
+        $"This is the experimental version, for Hollow Knight {edition.Version}: it may have bugs. Your partners need the same " +
+        "game version, and your other mods stay where they were.");
 
     /// <summary>Otros mods que la instalación aparta a Mods\Disabled (carpetas y .dll sueltos de Mods, salvo este y Disabled).</summary>
     internal static List<string> OtherMods(string game) {
@@ -167,18 +174,21 @@ internal sealed class Installer {
         }
     }
 
-    /// <summary>Instala en la carpeta del juego (ya comprobada). Lanza una excepción si algo falla.</summary>
-    internal void Install(string game) {
-        var source = Source;
+    /// <summary>
+    /// Instala en la carpeta del juego (ya comprobada) y devuelve para qué versión del juego. Lanza una excepción si algo falla.
+    /// </summary>
+    internal GameEdition Install(string game) {
         Changing = false;
 
         Note(L("Carpeta del juego: ", "Game folder: ") + game);
-        AssertCompatibleGame(game);
+        var edition = RequireEdition(game);
+        var source = Path.Combine(_packageRoot, edition.Folder);
+        Note(L("Versión del juego: ", "Game version: ") + edition.Label);
         AssertGameClosed(game);
 
         // 1. El paquete está completo y sin cambios
         Step(L("Comprobando los archivos del paquete...", "Checking the package files..."));
-        var entries = ReadPackageEntries();
+        var entries = ReadPackageEntries(edition);
         foreach (var entry in entries) {
             var file = Path.Combine(source, entry.Path.Replace('/', '\\'));
             if (!File.Exists(file)) {
@@ -194,6 +204,11 @@ internal sealed class Installer {
 
         Note(L($"{entries.Count} archivos correctos", $"{entries.Count} files OK"));
         BackupWorlds();
+        if (edition.HasUsableApi(game, out var api)) {
+            // La que hay sirve y los demás mods se hicieron con ella: solo se pone el mod
+            entries = entries.Where(entry => entry.Path.StartsWith(ModsRelative + "/", StringComparison.Ordinal)).ToList();
+            Note(L($"Se deja la Modding API que ya tienes ({api})", $"Your Modding API ({api}) is kept"));
+        }
 
         // 2. Copia de lo que se va a cambiar. Si ya se instaló antes (actualización), se conserva la copia de entonces (la
         //    del juego como estaba) y solo se añade lo nuevo de este paquete
@@ -227,6 +242,8 @@ internal sealed class Installer {
             }, ManifestEncoding);
         }
 
+        var installed = new InstalledFiles(backupDir);
+
         void Record(string line) => File.AppendAllText(manifest, line + "\r\n", AppendEncoding);
 
         // Desde aquí sí se cambia el juego (la copia y el manifiesto ya están): un fallo antes no deja nada a medias
@@ -234,6 +251,7 @@ internal sealed class Installer {
 
         Step(L("Guardando una copia de lo que se va a cambiar...", "Backing up what will change..."));
         var replaced = 0;
+        var hadApi = false;
         var targets = entries.Select(entry => entry.Path).Concat(new[] { "steam_appid.txt" });
         foreach (var relative in targets) {
             // Carpetas que hay que crear, de fuera hacia dentro
@@ -260,6 +278,10 @@ internal sealed class Installer {
                     CopyFile(target, copy);
                     Warn(L($"El juego cambió {relative} desde la última instalación (¿se actualizó?): se guarda esa versión como la original.",
                         $"The game changed {relative} since the last install (was it updated?): that version is kept as the original."));
+                } else if (!patched && replacedBefore.Contains(relative) && installed.ChangedSince(relative, target)) {
+                    // Lo mismo con uno que no se reconoce por dentro (mscorlib): el que hay no es el que se instaló
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                    CopyFile(target, copy);
                 }
 
                 continue;
@@ -272,10 +294,7 @@ internal sealed class Installer {
                 }
 
                 // Ya había una Modding API (puesta a mano o con otro instalador): la copia no es el juego original
-                if (patched && IsModded(target)) {
-                    Warn(L($"{relative} ya tenía una Modding API: al desinstalar volverá esa, no el juego original. Para el original: Steam > Propiedades > Archivos instalados > Verificar integridad.",
-                        $"{relative} already had a Modding API: uninstalling will put that one back, not the original game. For the original: Steam > Properties > Installed Files > Verify integrity."));
-                }
+                hadApi |= patched && !relative.StartsWith(ModsRelative + "/", StringComparison.Ordinal) && IsModded(target);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 CopyFile(target, copy);
@@ -286,6 +305,11 @@ internal sealed class Installer {
             }
 
             known.Add(relative);
+        }
+
+        if (hadApi) {
+            Warn(L("El juego ya tenía una Modding API: al desinstalar volverá esa, no el juego original. Para el original: Steam > Propiedades > Archivos instalados > Verificar integridad.",
+                "The game already had a Modding API: uninstalling will put that one back, not the original game. For the original: Steam > Properties > Installed Files > Verify integrity."));
         }
 
         Note(update
@@ -318,7 +342,7 @@ internal sealed class Installer {
 
         // 4. Otros mods: los hechos para otra versión de la Modding API no cargan con esta y pueden romper el juego. Se
         //    apartan a Mods\Disabled (la Modding API no carga esa carpeta) y la desinstalación los devuelve
-        if (Directory.Exists(mods)) {
+        if (Directory.Exists(mods) && !edition.KeepsOtherMods) {
             var others = OtherMods(game);
             if (others.Count > 0) {
                 var disabled = Path.Combine(mods, "Disabled");
@@ -345,6 +369,16 @@ internal sealed class Installer {
         // 5. Copiar la Modding API y el mod
         Step(L("Copiando la Modding API y el mod...", "Copying the Modding API and the mod..."));
         foreach (var entry in entries) {
+            // Antes de copiarlo: si la copia falla a medias, la desinstalación ya sabe cuáles son
+            if (edition.Experimental && !entry.Path.StartsWith(ModsRelative + "/", StringComparison.Ordinal)) {
+                installed.Set(entry.Path, entry.Hash);
+            } else {
+                installed.Forget(entry.Path);
+            }
+        }
+
+        installed.Save();
+        foreach (var entry in entries) {
             CopyFile(Join(source, entry.Path), Join(game, entry.Path));
         }
 
@@ -363,6 +397,7 @@ internal sealed class Installer {
 
         Note(L("Copiado y comprobado", "Copied and verified"));
         Changing = false;
+        return edition;
     }
 
     /// <summary>Borra las subcarpetas vacías y luego la carpeta si quedó vacía. Devuelve true si la borró.</summary>
@@ -447,6 +482,7 @@ internal sealed class Installer {
         var keptSkins = false;
         var restoredOldMod = false;
         var restoredMods = 0;
+        var installed = new InstalledFiles(backupDir);
         foreach (var line in lines) {
             var parts = line.Split('|');
             var kind = parts[0];
@@ -458,14 +494,25 @@ internal sealed class Installer {
             var target = Join(game, parts[1]);
             switch (kind) {
                 case "added":
-                    DeleteFile(target);
-                    break;
                 case "replaced": {
+                    // Steam cambió de versión después de instalar: ese archivo ya es del juego
+                    if (installed.ChangedSince(parts[1], target) && !IsModded(target)) {
+                        Note(L($"Se deja {parts[1]}: el juego lo cambió después de instalar.",
+                            $"{parts[1]} is kept: the game changed it after the install."));
+                        break;
+                    }
+
+                    if (kind == "added") {
+                        DeleteFile(target);
+                        break;
+                    }
+
                     var copy = Path.Combine(backupDir, "files", parts[1].Replace('/', '\\'));
                     // Un ensamblado que ya no es el de la Modding API lo volvió a poner Steam (actualización o "Verificar
                     // integridad") y es más nuevo que la copia: se deja. Si no, volvía uno de una versión anterior del juego.
                     // Solo los archivos del juego: los de Mods (un mod puesto a mano antes de instalar) se devuelven siempre
-                    if (!parts[1].StartsWith(ModsRelative + "/", StringComparison.Ordinal) && File.Exists(target) &&
+                    if (!installed.IsOurs(parts[1], target) &&
+                        !parts[1].StartsWith(ModsRelative + "/", StringComparison.Ordinal) && File.Exists(target) &&
                         File.Exists(copy) && !IsModded(copy) && !IsModded(target) && Sha256(target) != Sha256(copy)) {
                         Note(L($"Se deja {parts[1]}: el juego lo cambió después de instalar (es su versión original más nueva).",
                             $"{parts[1]} is kept: the game changed it after the install (it's its newer original version)."));

@@ -8,12 +8,16 @@
 #   files/hollow_knight_Data/Managed/          la Modding API compilada (vendor/modding-api/OutputFinal) y
 #                                              Mods/HKMultiplayer (el mod y su cifrado, BouncyCastle, y
 #                                              HKMultiplayer.api: la revisión de la Modding API)
-#   SHA256SUMS.txt                             hashes de files/: el instalador comprueba el paquete y lo copiado
+#   files-1.5.78/hollow_knight_Data/Managed/   lo mismo para Hollow Knight 1.5.78 (experimental), solo si se da
+#                                              EXPERIMENTAL_DIR. El instalador elige según la versión del juego
+#   SHA256SUMS.txt                             hashes de los archivos: el instalador comprueba el paquete y lo copiado
 # Y al lado, out/package/HKMultiplayer-<versión>-update/: lo del botón «Actualizar» del juego (tools/make-update.py; el
 # manifiesto se firma antes de publicarlo).
 # Nada más del juego de Team Cherry: solo los dos ensamblados que parchea la Modding API (Assembly-CSharp.dll y
 # TeamCherry.Localization.dll), que forman parte de ella.
 # Uso: bash tools/package.sh   (compila el mod en Release antes de empaquetar)
+#   EXPERIMENTAL_DIR=<carpeta>   carpeta con hollow_knight_Data/Managed: la Modding API 77 y Mods/HKMultiplayer compilado para
+#                                la 1.5.78, de la misma versión que este
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -70,6 +74,19 @@ for file in "${MOD_FILES[@]}"; do
   cp "$BUILD_DIR/$file" "$MANAGED/Mods/$MOD_NAME/"
 done
 
+# La versión experimental, para otra versión del juego (ver tools/installer/launcher/GameEdition.cs)
+if [ -n "${EXPERIMENTAL_DIR:-}" ]; then
+  EXPERIMENTAL="$EXPERIMENTAL_DIR/hollow_knight_Data/Managed"
+  for file in "Assembly-CSharp.dll" "Mods/$MOD_NAME/$MOD_NAME.dll"; do
+    [ -f "$EXPERIMENTAL/$file" ] || fail "falta $file en EXPERIMENTAL_DIR"
+  done
+  mkdir -p "$STAGE/files-1.5.78/hollow_knight_Data"
+  cp -r "$EXPERIMENTAL" "$STAGE/files-1.5.78/hollow_knight_Data/"
+  # Las dos tienen que ser la misma versión del mod: el paquete y el instalador solo dicen una
+  versions="$(powershell.exe -NoProfile -Command "Get-ChildItem -LiteralPath '$(cygpath -w "$STAGE")' -Recurse -Filter '$MOD_NAME.dll' | ForEach-Object { \$_.VersionInfo.FileVersion } | Sort-Object -Unique" | tr -d '\r')"
+  [ "$(printf '%s\n' "$versions" | grep -c .)" = "1" ] || fail "la versión experimental del mod no es la misma: $(echo $versions)"
+fi
+
 # Instalador e instrucciones (en español y en inglés)
 cp "$SETUP_OUT/HKMultiplayer Setup.exe" "$STAGE/HKMultiplayer Setup.exe"
 for readme in LEEME.txt README.txt; do
@@ -89,7 +106,7 @@ API_REVISION="$(git -C "$ROOT" log -1 --format=%H -- modding-api)"
 printf '%s\n' "$API_REVISION" > "$MANAGED/Mods/$MOD_NAME/HKMultiplayer.api"
 
 # Inventario con hashes
-(cd "$STAGE" && find ./files -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+(cd "$STAGE" && find ./files* -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
 
 # Archivos para actualizar desde el juego (el mod suelto y la Modding API en uno) y su manifiesto, sin firmar: se firma
 # aparte, con la clave que no está en este repositorio. Son los mismos bytes que los del paquete completo

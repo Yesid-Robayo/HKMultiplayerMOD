@@ -50,7 +50,7 @@ internal static class GameFiles {
     internal const string ManifestName = "manifest.txt";
     internal const string ModsRelative = "hollow_knight_Data/Managed/Mods";
 
-    /// <summary>Versión del juego para la que es la Modding API del paquete.</summary>
+    /// <summary>La versión actual del juego (ver <see cref="GameEdition"/> para las demás). También la lee tools/make-update.py.</summary>
     internal const string GameVersion = "1.5.12620";
 
     internal static string Join(string gameDir, string relative) => Path.Combine(gameDir, relative.Replace('/', '\\'));
@@ -227,12 +227,8 @@ internal static class GameFiles {
         return text.Contains("ModHooks") || text.Contains("MonoMod");
     }
 
-    /// <summary>Si el Assembly-CSharp.dll es de la versión del juego para la que es la Modding API del paquete.</summary>
-    internal static bool IsGameVersion(string file) =>
-        ReadAsText(file).Contains(string.Join("\0", GameVersion.ToCharArray()));
-
     /// <summary>El archivo como texto, un carácter por byte, para buscar nombres dentro.</summary>
-    private static string ReadAsText(string file) => File.ReadAllText(file, Encoding.GetEncoding(28591));
+    internal static string ReadAsText(string file) => File.ReadAllText(file, Encoding.GetEncoding(28591));
 
     internal static string Sha256(string file) {
         using var sha = SHA256.Create();

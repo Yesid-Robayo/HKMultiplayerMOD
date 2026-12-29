@@ -164,7 +164,7 @@ internal static class Program {
         var run = new ConsoleRun(root, version, writer);
         var code = mode.EndsWith("-worlds", StringComparison.Ordinal)
             ? run.RunWorlds(mode, args)
-            : run.Run(mode, args.Length > 0 ? args[0] : string.Empty);
+            : run.Run(mode, args.Length > 0 ? args[0] : string.Empty, args.Length > 1 ? args[1] : null);
         writer.Flush();
 
         if (own) {
@@ -250,17 +250,21 @@ internal sealed partial class ConsoleRun {
         _console = console;
     }
 
-    internal int Run(string mode, string given) {
+    internal int Run(string mode, string given, string dataDir) {
         var install = mode == "install";
         _console.Write(LogKind.Step, $"=== HKMultiplayer {_version}: {(install ? L("instalación", "install") : L("desinstalación", "uninstall"))} ===");
         _console.Plain(string.Empty);
-        var installer = new Installer(_root, _console);
+        var installer = new Installer(_root, _console) { DataDir = dataDir };
         try {
             var game = ResolveGameDir(given);
             if (install) {
-                installer.Install(game);
+                var edition = installer.Install(game);
                 _console.Plain(string.Empty);
                 _console.Write(LogKind.Ok, L("Instalación completa.", "Installation complete."));
+                if (edition.Experimental) {
+                    _console.Plain(Installer.ExperimentalNote(edition));
+                }
+
                 _console.Plain(L("Abre Hollow Knight desde Steam: en el menú principal aparece \"Multijugador\".",
                     "Open Hollow Knight from Steam: \"Multiplayer\" appears in the main menu."));
                 _console.Plain(L("Cómo hostear, unirse y abrir el puerto: LEEME.txt.", "How to host, join and open the port: README.txt."));
