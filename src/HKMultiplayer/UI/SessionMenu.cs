@@ -176,6 +176,9 @@ internal sealed class SessionMenu : GameStyledMenu {
     private MenuButton _showSkinsButton;
     private MenuButton _reviveVolumeButton;
     private MenuButton _quickMessagesButton;
+
+    /// <summary>Qué avisos de conexión se ven en este PC (<see cref="ConnectionHud.Shown"/>).</summary>
+    private MenuButton _connectionButton;
     private Text _skinStatus;
     /// <summary>Skins para el botón: la primera vacía (el caballero normal) y luego las de la carpeta.</summary>
     private string[] _skinChoices = { string.Empty };
@@ -382,6 +385,10 @@ internal sealed class SessionMenu : GameStyledMenu {
             QuickChat.SetEnabled(!QuickChat.Enabled);
             Refresh();
         });
+        _connectionButton = AddButton(sound, string.Empty, () => {
+            ConnectionHud.NextShown();
+            Refresh();
+        });
     }
 
     private static Settings.KnightColor LocalCloak() => HKMultiplayerMod.Settings.CloakColor ?? new Settings.KnightColor();
@@ -469,6 +476,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             : Lang.T("Skins de los demás: No", "Others' skins: No"));
         SetButtonText(_reviveVolumeButton, Lang.F("Volumen de revivir: {0}", "Revive volume: {0}",
             ReviveAudio.VolumeLabels()[ReviveAudio.VolumeIndex()]));
+        SetButtonText(_connectionButton, ConnectionHud.ShownLabel());
         SetButtonText(_quickMessagesButton, QuickChat.Enabled ? Lang.T("Mensajes rápidos: Sí", "Quick messages: Yes")
             : Lang.T("Mensajes rápidos: No", "Quick messages: No"));
         _skinStatus.text = Skins.Current?.DescribeForPanel(session) ?? string.Empty;

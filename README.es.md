@@ -127,7 +127,7 @@ Modding API de Hollow Knight.
   en el menú principal lo cancela.
 - **Avisos** en pantalla: código de la partida, quién entra y sale, desconexiones y esperas de combate.
 - **Panel en pausa** (*Pausa › Multijugador*): jugadores conectados con su ping, código, IP y cerrar o salir de la
-  partida; *Compañeros*, *Tu caballero* (color de la capa, skin, volumen de revivir y mensajes rápidos) y *Ajustes de
+  partida; *Compañeros*, *Tu caballero* (color de la capa, skin, volumen de revivir, mensajes rápidos y avisos de conexión) y *Ajustes de
   la partida*. Cada ajuste es un botón con su valor que cambia al pulsarlo.
 
 </details>

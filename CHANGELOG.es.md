@@ -17,6 +17,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Copias de tus mundos coop desde el instalador.** El botón **Mundos coop** hace una copia de tus mundos y restaura los
   que marques sin tocar los demás. Antes de restaurar guarda lo que había, y al instalar o actualizar se hace una copia
   sola si algo cambió.
+- **El aviso de conexión ya no estorba en el centro.** Con un ping alto, el texto amarillo se quedaba arriba en el centro todo el rato.
+  Ahora sale abajo a la izquierda y más pequeño.
+- **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu caballero › Avisos de conexión* cada jugador elige:
+  *Todos*, *Solo cortes* (sin el del ping alto) o *Ninguno*.
 
 ## 0.63.0
 

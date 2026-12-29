@@ -87,6 +87,9 @@ public sealed class GlobalSettings {
     /// </summary>
     public bool QuickMessages { get; set; } = true;
 
+    /// <summary>Qué avisos de conexión se ven en este PC: 0 todos, 1 solo los cortes, 2 ninguno (<c>Game.Features.ConnectionHud</c>).</summary>
+    public int ConnectionWarnings { get; set; }
+
     /// <summary>
     /// Últimas partidas por IP en las que entró este jugador, la más reciente primero (como mucho
     /// <see cref="MaxRecentGames"/>): para volver con un clic sin escribir otra vez la dirección ni el código. Se guardan

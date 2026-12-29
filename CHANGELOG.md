@@ -16,6 +16,10 @@ release notes.
 - **Back up your coop worlds from the installer.** The **Coop worlds** button backs up your worlds and restores the ones
   you tick without touching the rest. What you had is saved before restoring, and installing or updating makes a backup
   on its own if something changed.
+- **The connection warning is no longer in the way at the center.** With a high ping, the yellow text stayed at the top center all the time.
+  Now it shows at the bottom left, and smaller.
+- **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your knight › Connection warnings* each player chooses *All*,
+  *Drops only* (without the high ping one) or *None*.
 
 ## 0.63.0
 

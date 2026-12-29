@@ -128,7 +128,7 @@ lower the limit under *Options › Players in your games*), written from scratch
   character. *Esc* in the main menu cancels it.
 - **On-screen notices**: the game code, who joins and leaves, disconnections and fight waits.
 - **Pause panel** (*Pause › Multiplayer*): connected players with their ping, the code, the IP and close or leave the
-  game; *Partners*, *Your knight* (cloak color, skin, revive volume and quick messages) and *Game settings*. Each
+  game; *Partners*, *Your knight* (cloak color, skin, revive volume, quick messages and connection warnings) and *Game settings*. Each
   setting is a button showing its value that changes when you press it.
 
 </details>

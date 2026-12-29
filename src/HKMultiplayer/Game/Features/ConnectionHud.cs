@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace HKMultiplayer.Game.Features;
 
 /// <summary>
-/// Aviso de conexión arriba en el centro, como en los juegos en línea: un icono de señal y un texto que solo salen cuando
+/// Aviso de conexión abajo a la izquierda, como en los juegos en línea: un icono de señal y un texto que solo salen cuando
 /// algo va mal. Ping alto en amarillo; sin datos del otro lado, en rojo con los segundos que lleva; y al volver, «Conexión
 /// recuperada» en verde un momento. Antes un microcorte no se veía y a los 10 s echaba al invitado (issue #29); ahora la
 /// conexión aguanta hasta <see cref="NetConstants.TimeoutSeconds"/> y el jugador sabe por qué su compañero se quedó quieto.
@@ -37,6 +37,37 @@ internal sealed class ConnectionHud {
     private static readonly Color Red = new(1f, 0.38f, 0.32f, 1f);
     private static readonly Color Green = new(0.55f, 1f, 0.6f, 1f);
     private static readonly Color Dim = new(1f, 1f, 1f, 0.25f);
+
+    /// <summary>Esquina en la que va (el centro del aviso en vertical), y su alto.</summary>
+    private static readonly Vector2 Corner = new(36f, 36f);
+
+    private const float BoxHeight = 36f;
+
+    /// <summary>Qué avisos se ven en este PC: todos, solo los cortes (sin el del ping alto) o ninguno.</summary>
+    public const int ShowAll = 0;
+    public const int ShowDrops = 1;
+    public const int ShowNone = 2;
+
+    /// <summary>Lo elegido por el jugador (un valor raro en el archivo de ajustes cuenta como «todos»).</summary>
+    public static int Shown => HKMultiplayerMod.Settings.ConnectionWarnings is ShowDrops or ShowNone ? HKMultiplayerMod.Settings.ConnectionWarnings : ShowAll;
+
+    /// <summary>Pasa a la opción siguiente y la guarda.</summary>
+    public static void NextShown() {
+        HKMultiplayerMod.Settings.ConnectionWarnings = (Shown + 1) % 3;
+        HKMultiplayerMod.SaveSettings();
+    }
+
+    public static string ShownLabel() => Shown switch {
+        ShowDrops => Lang.T("Avisos de conexión: Solo cortes", "Connection warnings: Drops only"),
+        ShowNone => Lang.T("Avisos de conexión: Ninguno", "Connection warnings: None"),
+        _ => Lang.T("Avisos de conexión: Todos", "Connection warnings: All")
+    };
+
+    private static bool Visible(Level level) => Shown switch {
+        ShowNone => false,
+        ShowDrops => level != Level.HighPing,
+        _ => true
+    };
 
     private enum Level {
         None,
@@ -71,47 +102,42 @@ internal sealed class ConnectionHud {
         SetVisible(false);
     }
 
-    private const float DefaultY = -150f;
-
-    /// <summary>Debajo del letrero de caído (<see cref="Revive.StatusShown"/>, a −150 y de 60 de alto).</summary>
-    private const float StatusShownY = -215f;
-
     private void Build() {
         _root = HudCanvas.NewGroup("Conexión");
-        _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 1f);
-        // Debajo de la fila de máscaras de los compañeros (que con mucha vida llega hasta el centro)
-        _root.anchoredPosition = new Vector2(0f, DefaultY);
+        // Abajo a la izquierda y en pequeño: arriba en el centro estorbaba, y con un ping alto se quedaba ahí todo el rato
+        _root.anchorMin = _root.anchorMax = Vector2.zero;
+        _root.anchoredPosition = Corner;
         // Fondo oscuro detrás del icono y el texto: sobre una sala clara no se leía
-        _background = HudCanvas.NewImage("Fondo", _root, null, new Vector2(400f, 52f), new Color(0f, 0f, 0f, 0.6f));
+        _background = HudCanvas.NewImage("Fondo", _root, null, new Vector2(300f, BoxHeight), new Color(0f, 0f, 0f, 0.6f));
         _background.rectTransform.anchorMin = _background.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         // Barras de señal de menos a más altas, a la izquierda del texto
         for (var i = 0; i < BarCount; i++) {
-            var height = 10f + i * 7f;
-            var bar = HudCanvas.NewImage($"Barra {i + 1}", _root, null, new Vector2(7f, height), Dim);
+            var height = 7f + i * 5f;
+            var bar = HudCanvas.NewImage($"Barra {i + 1}", _root, null, new Vector2(5f, height), Dim);
             bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             bar.rectTransform.pivot = new Vector2(0.5f, 0f);
             _bars[i] = bar;
         }
 
-        _text = HudCanvas.NewText("Texto", _root, 30, TextAnchor.MiddleLeft);
+        _text = HudCanvas.NewText("Texto", _root, 22, TextAnchor.MiddleLeft);
         _text.rectTransform.anchorMin = _text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         _text.rectTransform.pivot = new Vector2(0f, 0.5f);
         _root.gameObject.SetActive(false);
     }
 
-    /// <summary>Centra el icono y el texto (y ajusta el fondo) al ancho del texto que se acaba de poner.</summary>
+    /// <summary>Coloca el icono y el texto desde el borde izquierdo y ajusta el fondo al ancho del texto que se acaba de poner.</summary>
     private void Layout() {
-        const float icon = 38f;
-        const float gap = 14f;
-        const float padding = 22f;
-        var width = icon + gap + _text.preferredWidth;
-        var left = -width / 2f;
+        const float icon = 27f;
+        const float gap = 10f;
+        const float padding = 12f;
         for (var i = 0; i < BarCount; i++) {
-            _bars[i].rectTransform.anchoredPosition = new Vector2(left + 4f + i * 10f, -15f);
+            _bars[i].rectTransform.anchoredPosition = new Vector2(padding + 3f + i * 7f, -11f);
         }
 
-        _text.rectTransform.anchoredPosition = new Vector2(left + icon + gap, 0f);
-        _background.rectTransform.sizeDelta = new Vector2(width + padding * 2f, 52f);
+        _text.rectTransform.anchoredPosition = new Vector2(padding + icon + gap, 0f);
+        var width = padding * 2f + icon + gap + _text.preferredWidth;
+        _background.rectTransform.sizeDelta = new Vector2(width, BoxHeight);
+        _background.rectTransform.anchoredPosition = new Vector2(width / 2f, 0f);
     }
 
     private void SetVisible(bool visible) {
@@ -149,7 +175,7 @@ internal sealed class ConnectionHud {
             level = _highPing ? Level.HighPing : Level.Recovered;
         }
 
-        if (level == Level.None) {
+        if (level == Level.None || !Visible(level)) {
             SetVisible(false);
             return;
         }
@@ -159,12 +185,6 @@ internal sealed class ConnectionHud {
         }
 
         SetVisible(true);
-        // Con el letrero de caído arriba (mismo sitio), el aviso baja debajo de él: antes se pisaban y no se leía ninguno
-        var y = Revive.StatusShown ? StatusShownY : DefaultY;
-        if (_root.anchoredPosition.y != y) {
-            _root.anchoredPosition = new Vector2(0f, y);
-        }
-
         // El texto solo se rehace cuando cambia lo que dice (los segundos o el ping, de 10 en 10 ms)
         var value = level == Level.Lost ? (int) silent : level == Level.HighPing ? ping / 10 * 10 : 0;
         var name = player?.Name;
