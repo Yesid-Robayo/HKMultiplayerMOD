@@ -170,6 +170,15 @@ back up a world or move it to another PC, copy its folder.
 Coop worlds are separate from the game's 4 normal save slots, which are not touched. Guests'
 characters are saved inside the host's world.
 
+In the installer, the "Coop worlds" button (with Hollow Knight closed):
+  - "Back up now" copies all your worlds.
+  - "Restore selected" brings back the worlds you tick in the chosen backup. The others are not
+    touched, and what you had is backed up first.
+  - "Open folder" opens the backups, in HKMultiplayer\Copias de mundos, next to the Mundos folder.
+Installing or updating makes a backup on its own if a world changed. The backups you make are never
+deleted; of the automatic and before-restore ones, the last 5 are kept.
+From the console: /backup-worlds, /list-worlds and /restore-worlds <backup> [world|all].
+
 
 7. CLOAK COLOR AND SKINS
 ------------------------

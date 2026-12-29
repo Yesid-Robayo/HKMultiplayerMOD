@@ -14,6 +14,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Arreglado: las skins tardaban muchísimo en llegar al compañero al jugar por Steam.** Steam las mandaba mucho más despacio de lo que
   podía. El mundo del anfitrión también llega antes al unirse. Si tu internet va lento, la partida sigue yendo primero y las skins
   esperan.
+- **Copias de tus mundos coop desde el instalador.** El botón **Mundos coop** hace una copia de tus mundos y restaura los
+  que marques sin tocar los demás. Antes de restaurar guarda lo que había, y al instalar o actualizar se hace una copia
+  sola si algo cambió.
 
 ## 0.63.0
 

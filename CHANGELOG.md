@@ -13,6 +13,9 @@ release notes.
 
 - **Fixed: skins took far too long to reach your partner when playing through Steam.** Steam was sending them much slower than it
   could. The host's world also arrives sooner when joining. If your internet is slow, the game still comes first and skins wait.
+- **Back up your coop worlds from the installer.** The **Coop worlds** button backs up your worlds and restores the ones
+  you tick without touching the rest. What you had is saved before restoring, and installing or updating makes a backup
+  on its own if something changed.
 
 ## 0.63.0
 

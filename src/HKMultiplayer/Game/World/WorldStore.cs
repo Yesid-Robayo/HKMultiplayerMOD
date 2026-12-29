@@ -170,6 +170,12 @@ public static partial class WorldStore {
     private const string WorldFile = "world.json";
 
     /// <summary>
+    /// Marca que deja el instalador en un mundo que restauró, con el <c>Clock</c> del que había (ver
+    /// <see cref="ApplyRestored"/>). No va en las copias de seguridad.
+    /// </summary>
+    private const string RestoredFile = "restored.json";
+
+    /// <summary>
     /// Carpeta de los mundos. Se guarda la primera vez (siempre en el hilo del juego): Unity solo deja leer
     /// <c>persistentDataPath</c> ahí, y los hilos de las copias del mundo también la necesitan.
     /// </summary>
@@ -239,13 +245,52 @@ public static partial class WorldStore {
 
                 info.Id = id;
                 info.IsNew = !HasSave(dir);
+                ApplyRestored(info);
                 return info;
             } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
                 ReportOnce(id, $"No se pudo leer la ficha del mundo {id} ({Path.GetFileName(candidate)}): {e.Message}");
             }
         }
 
-        return RebuildInfo(id);
+        var rebuilt = RebuildInfo(id);
+        if (rebuilt != null) {
+            ApplyRestored(rebuilt);
+        }
+
+        return rebuilt;
+    }
+
+    private static readonly object RestoredLock = new();
+
+    /// <summary>
+    /// El mundo se restauró desde el instalador (<see cref="RestoredFile"/>): como al restaurar desde el menú
+    /// (<see cref="RestoreWorld"/>), cuenta como un guardado más que incluye los que tenía el mundo que había. Así la copia
+    /// de un invitado no se toma por más nueva y no deshace lo restaurado. La marca se borra después de guardar la ficha.
+    /// </summary>
+    private static void ApplyRestored(CoopWorldInfo info) {
+        var path = Path.Combine(Path.Combine(Root, info.Id), RestoredFile);
+        lock (RestoredLock) {
+            if (!File.Exists(path)) {
+                return;
+            }
+
+            Dictionary<string, long> previous = null;
+            try {
+                previous = WorldClock.FromJson(Newtonsoft.Json.Linq.JObject.Parse(SafeFile.ReadAllText(path))["Clock"]);
+            } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {
+                Log.Warn($"Mundo {info.Id}: no se pudo leer la marca de restaurado: {e.Message}");
+            }
+
+            info.Clock = WorldClock.Tick(WorldClock.Union(info.Clock, previous), OwnKeyHash());
+            info.Revision++;
+            try {
+                WriteInfo(info);
+                File.Delete(path);
+                Log.Info($"Mundo {info.Name}: restaurado desde el instalador");
+            } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+                Log.Warn($"Mundo {info.Id}: no se pudo guardar que se restauró: {e.Message}");
+            }
+        }
     }
 
     /// <summary>
@@ -390,7 +435,8 @@ public static partial class WorldStore {
 
             Directory.CreateDirectory(target);
             // La partida y la ficha, por su nombre: a mitad de un guardado en otro hilo la lista podía no traerlas
-            foreach (var file in Directory.GetFiles(dir, "*.json").Select(Path.GetFileName).Union(new[] { WorldFile, InfoFile })) {
+            foreach (var file in Directory.GetFiles(dir, "*.json").Select(Path.GetFileName).Union(new[] { WorldFile, InfoFile })
+                         .Where(file => file != RestoredFile)) {
                 SafeFile.Copy(Path.Combine(dir, file), Path.Combine(target, file));
             }
 
@@ -590,7 +636,7 @@ public static partial class WorldStore {
             foreach (var file in Directory.GetFiles(source, "*.json")) {
                 var fileName = Path.GetFileName(file);
                 // La ficha y la partida van juntas abajo: la ficha conserva el nombre, el código y el modo de ahora
-                if (fileName != InfoFile && fileName != WorldFile) {
+                if (fileName != InfoFile && fileName != WorldFile && fileName != RestoredFile) {
                     SafeFile.Write(Path.Combine(dir, fileName), SafeFile.ReadAllText(file));
                 }
             }

@@ -173,6 +173,15 @@ mundos". Para hacer una copia de seguridad o pasar un mundo a otro PC, copia su 
 Los mundos coop van aparte de las 4 partidas normales del juego, que no se tocan. Los personajes
 de los invitados se guardan dentro del mundo del host.
 
+Desde el instalador, el botón "Mundos coop" (con Hollow Knight cerrado):
+  - "Hacer copia ahora" copia todos tus mundos.
+  - "Restaurar lo marcado" devuelve los mundos que marques en la copia elegida. Los demás no se
+    tocan, y antes se copia lo que había.
+  - "Abrir carpeta" abre las copias, en HKMultiplayer\Copias de mundos, junto a la carpeta Mundos.
+Al instalar o actualizar se hace una copia sola si algún mundo cambió. Las copias que haces tú no
+se borran nunca; de las automáticas y las de antes de restaurar quedan las 5 últimas.
+En la consola: /backup-worlds, /list-worlds y /restore-worlds <copia> [mundo|all].
+
 
 7. COLOR DE LA CAPA Y SKINS
 ---------------------------

@@ -370,10 +370,14 @@ Si prefieres no usarlo, instálalo a mano (más abajo).
 - Al abrirse mira en GitHub: si hay una versión más nueva que el paquete, un cartel arriba ofrece descargarla.
   **Novedades** (abajo a la derecha) enseña lo que trae esa versión, o la del paquete si no hay otra más nueva.
 - **Desinstalar** deshace todo al revés: el juego queda como estaba. Tus mundos coop, partidas y skins no se tocan.
+- **Mundos coop** hace copias de tus mundos y restaura los que elijas (con Hollow Knight cerrado); los demás no se
+  tocan, y antes de restaurar se copia lo que había. Al instalar o actualizar se hace una copia sola si algún mundo
+  cambió. Se guardan en `HKMultiplayer\Copias de mundos`, junto a la carpeta de los mundos: las que haces tú no se
+  borran nunca; de las automáticas y las de antes de restaurar quedan las 5 últimas.
 - No lo mezcles con Lumafly ni Scarab en la misma carpeta: su interruptor de "vanilla" mueve los mismos archivos, y
   entonces desinstalar puede no dejar el juego exactamente como estaba (lo arregla *Verificar integridad* de Steam).
 - También funciona en la consola: `start /wait "" "HKMultiplayer Setup.exe" /install "D:\Juegos\Hollow Knight"` (o
-  `/uninstall`).
+  `/uninstall`). Para los mundos: `/backup-worlds`, `/list-worlds` y `/restore-worlds <copia> [mundo|all]`.
 
 </details>
 

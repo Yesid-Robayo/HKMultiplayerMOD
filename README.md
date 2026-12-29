@@ -368,10 +368,14 @@ it, install by hand (below).
   it. **What's new** (bottom right) shows what that version brings, or this package's one if there is none newer.
 - **Uninstall** undoes everything in reverse: the game is left as it was. Your coop worlds, saves and skins are not
   touched.
+- **Coop worlds** backs up your worlds and restores the ones you pick (with Hollow Knight closed); the others are not
+  touched, and what you had is backed up before restoring. Installing or updating makes a backup on its own if a world
+  changed. They are kept in `HKMultiplayer\Copias de mundos`, next to the worlds folder: the ones you make are never
+  deleted; of the automatic and before-restore ones, the last 5 are kept.
 - Don't mix it with Lumafly or Scarab on the same folder: their "vanilla" switch moves the same files, and uninstalling
   may then not leave the game exactly as it was (Steam's *Verify integrity* fixes it).
 - It also works from the console: `start /wait "" "HKMultiplayer Setup.exe" /install "D:\Games\Hollow Knight"` (or
-  `/uninstall`).
+  `/uninstall`). For worlds: `/backup-worlds`, `/list-worlds` and `/restore-worlds <backup> [world|all]`.
 
 </details>
 

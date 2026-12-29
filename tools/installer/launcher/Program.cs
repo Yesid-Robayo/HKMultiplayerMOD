@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -11,7 +12,9 @@ namespace HKMultiplayer.Setup;
 /// <summary>
 /// Instalador de HKMultiplayer: con doble clic, la ventana para instalar, actualizar o desinstalar (se puede arrastrar la
 /// carpeta del juego encima del .exe). En la consola, <c>/install</c> o <c>/uninstall</c> y la ruta del juego hacen el
-/// trabajo ahí mismo y devuelven el código de salida (0 bien, 1 error, 2 desinstalado con algo sin devolver).
+/// trabajo ahí mismo y devuelven el código de salida (0 bien, 1 error, 2 desinstalado con algo sin devolver). Para los
+/// mundos coop: <c>/backup-worlds</c>, <c>/list-worlds</c> y <c>/restore-worlds &lt;copia&gt; [mundo|all]</c>, todos con
+/// la carpeta de datos del juego al final si no es la de siempre (salida 2: algún mundo no se pudo restaurar).
 /// <para>
 /// Todo el trabajo lo hace este programa, sin scripts por debajo. No lleva dentro la versión del mod (la lee del
 /// paquete): así es el mismo archivo en todas las versiones del mod mientras no cambie su código.
@@ -86,7 +89,7 @@ internal static class Program {
     private static int Main(string[] args) {
         var root = AppDomain.CurrentDomain.BaseDirectory;
         var mode = args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty;
-        var console = mode is "/install" or "/uninstall";
+        var console = mode is "/install" or "/uninstall" or "/backup-worlds" or "/list-worlds" or "/restore-worlds";
 
         if (!Installer.PackagePresent(root)) {
             // Abierto desde dentro del .zip (Windows solo saca este archivo) o con el paquete incompleto
@@ -104,7 +107,7 @@ internal static class Program {
 
         var version = Installer.PackageVersion(root);
         if (console) {
-            return RunInConsole(root, version, mode.Substring(1), args.Length > 1 ? args[1] : string.Empty);
+            return RunInConsole(root, version, mode.Substring(1), args.Skip(1).ToArray());
         }
 
         Application.EnableVisualStyles();
@@ -136,7 +139,7 @@ internal static class Program {
     /// En la consola desde la que se llamó (o en una nueva, con una pausa al final para leerla): el instalador escribe ahí y
     /// su código de salida es el de este proceso.
     /// </summary>
-    private static int RunInConsole(string root, string version, string mode, string given) {
+    private static int RunInConsole(string root, string version, string mode, string[] args) {
         // Si la salida va a un archivo o a una tubería ("> registro.txt"), se escribe ahí: un
         // programa de ventana unido a la consola escribiría en la consola y el archivo se quedaba vacío
         var output = Redirected(StdOutput);
@@ -158,7 +161,10 @@ internal static class Program {
         SetConsoleOutputCP(Utf8CodePage);
         Console.OutputEncoding = new UTF8Encoding(false);
         var writer = new ConsoleOutput(output ?? Console.Out, error ?? output ?? Console.Error, output == null);
-        var code = new ConsoleRun(root, version, writer).Run(mode, given);
+        var run = new ConsoleRun(root, version, writer);
+        var code = mode.EndsWith("-worlds", StringComparison.Ordinal)
+            ? run.RunWorlds(mode, args)
+            : run.Run(mode, args.Length > 0 ? args[0] : string.Empty);
         writer.Flush();
 
         if (own) {
@@ -232,8 +238,8 @@ internal sealed class ConsoleOutput : IOutput {
     }
 }
 
-/// <summary>Instalar o desinstalar desde la consola, sin ventana (para quien lo prefiera).</summary>
-internal sealed class ConsoleRun {
+/// <summary>Instalar, desinstalar y copiar los mundos desde la consola, sin ventana (para quien lo prefiera).</summary>
+internal sealed partial class ConsoleRun {
     private readonly string _root;
     private readonly string _version;
     private readonly ConsoleOutput _console;

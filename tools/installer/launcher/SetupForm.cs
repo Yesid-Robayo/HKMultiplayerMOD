@@ -15,7 +15,7 @@ namespace HKMultiplayer.Setup;
 /// Ventana del instalador: elegir la carpeta del juego, instalar o actualizar, desinstalar, abrir las instrucciones y ver
 /// las novedades. En español o en inglés según el idioma de Windows, con los colores de los menús del juego.
 /// </summary>
-internal sealed class SetupForm : Form, IOutput {
+internal sealed partial class SetupForm : Form, IOutput {
     // Colores de los menús del juego: fondo casi negro azulado, texto blanco, el azul del alma para lo importante
     private static readonly Color Back = ColorTranslator.FromHtml("#0f121a");
     private static readonly Color Panel = ColorTranslator.FromHtml("#181d29");
@@ -48,6 +48,7 @@ internal sealed class SetupForm : Form, IOutput {
     private readonly Button _install;
     private readonly Button _uninstall;
     private readonly Button _readme;
+    private readonly Button _worlds;
     private readonly ProgressBar _progress;
     private readonly RichTextBox _log;
 
@@ -117,10 +118,11 @@ internal sealed class SetupForm : Form, IOutput {
         Controls.Add(_status);
 
         // Botones
-        _install = NewButton(L("Instalar", "Install"), 24, 212, 220, true);
-        _uninstall = NewButton(L("Desinstalar", "Uninstall"), 256, 212, 200, false);
-        _readme = NewButton(L("Instrucciones", "Instructions"), 468, 212, 228, false);
-        Controls.AddRange(new Control[] { _install, _uninstall, _readme });
+        _install = NewButton(L("Instalar", "Install"), 24, 212, 180, true);
+        _uninstall = NewButton(L("Desinstalar", "Uninstall"), 214, 212, 152, false);
+        _worlds = NewButton(L("Mundos coop", "Coop worlds"), 376, 212, 152, false);
+        _readme = NewButton(L("Instrucciones", "Instructions"), 538, 212, 158, false);
+        Controls.AddRange(new Control[] { _install, _uninstall, _worlds, _readme });
 
         _progress = new ProgressBar {
             Location = new Point(24, 266), Size = new Size(672, 4), Style = ProgressBarStyle.Marquee,
@@ -168,6 +170,7 @@ internal sealed class SetupForm : Form, IOutput {
         _install.Click += async (_, _) => await RunInstall();
         _uninstall.Click += async (_, _) => await RunUninstall();
         _readme.Click += (_, _) => OpenReadme();
+        _worlds.Click += (_, _) => ShowWorlds();
         notes.Click += async (_, _) => await ShowNotes();
         Shown += (_, _) => OnFirstShown();
     }
@@ -291,7 +294,7 @@ internal sealed class SetupForm : Form, IOutput {
 
     private void SetBusy(bool busy) {
         _progress.Visible = busy;
-        foreach (var control in new Control[] { _install, _uninstall, _readme, _browse, _folder }) {
+        foreach (var control in new Control[] { _install, _uninstall, _worlds, _readme, _browse, _folder }) {
             control.Enabled = !busy;
         }
 
@@ -339,7 +342,7 @@ internal sealed class SetupForm : Form, IOutput {
 
         _log.Clear();
         SetBusy(true);
-        var installer = new Installer(_packageRoot, this);
+        var installer = new Installer(_packageRoot, this) { DataDir = DataDir };
         try {
             await Task.Run(() => installer.Install(game));
             Write(LogKind.Ok, L("Instalación completa.", "Installation complete."));

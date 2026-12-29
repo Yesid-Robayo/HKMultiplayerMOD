@@ -15,7 +15,8 @@ namespace HKMultiplayer.Setup;
 /// copia de lo que va a cambiar y lo apunta en HKMultiplayer-backup\manifest.txt (así la desinstalación deja el juego como
 /// estaba), quita el mod anterior HollowKnightCoop, aparta los demás mods a Mods\Disabled y copia la Modding API y el mod.
 /// La desinstalación deshace, en orden inverso, lo que apuntó la instalación. Los mundos coop y las partidas (en
-/// AppData\LocalLow) no se tocan; las skins que haya en Mods\HKMultiplayer\Skins se quedan.
+/// la carpeta de datos del juego) no se cambian (al instalar solo se hace una copia de los mundos coop, ver
+/// <see cref="WorldBackups"/>); las skins que haya en Mods\HKMultiplayer\Skins se quedan.
 /// <para>
 /// Líneas del manifiesto (una por cambio, en el orden en que se hicieron; el mismo formato que el instalador de PowerShell
 /// de las versiones anteriores, así que una instalación de entonces se desinstala con este):
@@ -42,6 +43,9 @@ internal sealed class Installer {
 
     /// <summary>Si ya se había empezado a cambiar el juego cuando falló la instalación (entonces la desinstalación lo deshace).</summary>
     internal bool Changing { get; private set; }
+
+    /// <summary>Carpeta de datos del juego, para copiar los mundos coop antes de instalar; null, la del usuario.</summary>
+    internal string DataDir { get; set; }
 
     private string Source => Path.Combine(_packageRoot, "files");
 
@@ -150,6 +154,19 @@ internal sealed class Installer {
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Copia de los mundos coop antes de instalar o actualizar. Un fallo no para la instalación, que no los toca.</summary>
+    private void BackupWorlds() {
+        try {
+            var name = new WorldBackups(DataDir ?? WorldBackups.DefaultDataDir(), _output).AutoBackup();
+            if (name != null) {
+                Note(L($"Copia de tus mundos coop: {name}", $"Coop worlds backed up: {name}"));
+            }
+        } catch (Exception e) {
+            Warn(L($"No se pudo hacer la copia de tus mundos coop ({WorldBackups.ErrorText(e)}). La instalación sigue: no los toca.",
+                $"Could not back up your coop worlds ({WorldBackups.ErrorText(e)}). The install goes on: it does not touch them."));
+        }
+    }
+
     /// <summary>Instala en la carpeta del juego (ya comprobada). Lanza una excepción si algo falla.</summary>
     internal void Install(string game) {
         var source = Source;
@@ -176,6 +193,7 @@ internal sealed class Installer {
         }
 
         Note(L($"{entries.Count} archivos correctos", $"{entries.Count} files OK"));
+        BackupWorlds();
 
         // 2. Copia de lo que se va a cambiar. Si ya se instaló antes (actualización), se conserva la copia de entonces (la
         //    del juego como estaba) y solo se añade lo nuevo de este paquete
