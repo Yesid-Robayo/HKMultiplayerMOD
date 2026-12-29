@@ -3496,6 +3496,11 @@ internal sealed partial class EnemySync {
         writer.WriteByte((byte) objectCount);
         for (var i = 0; i < objectCount; i++) {
             var reference = Reference(sound.Enemy, objects[i].Value);
+            // Nadie más lo tiene: buscarlo allí recorría la sala entera en cada ataque para no encontrar nada
+            if (reference.Kind == ObjectKind.Scene && ScenePaths.IsLoose(objects[i].Value.transform)) {
+                reference = default;
+            }
+
             // También los de la sala (por su ruta): la marioneta solo los busca si los tiene vacíos, con una tabla de la
             // sala que se hace una vez. Sin ellos, la Radiancia Absoluta (su lógica nunca arrancó en las marionetas) no
             // tenía a quién avisar y sus plataformas solo aparecían y desaparecían en el PC que la movía
@@ -6579,12 +6584,9 @@ internal sealed partial class EnemySync {
         _scenePathsOf = scene;
         _scenePathsAt = now;
         ScenePathTable.Clear();
-        foreach (var candidate in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,
-                     FindObjectsSortMode.None)) {
-            if (candidate.gameObject.scene.buildIndex >= 0) {
-                ScenePathTable[ScenePaths.StableHash(candidate)] = candidate.gameObject;
-            }
-        }
+        var step = FrameCost.Now;
+        ScenePaths.Fill(ScenePathTable);
+        FrameCost.Step("tabla de objetos de la sala", step);
 
         return ScenePathTable.TryGetValue(path, out var found) ? found : null;
     }

@@ -26,6 +26,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **El texto para revivir a alguien se cortaba** si había caído junto al borde de la pantalla. Ahora sale siempre entero.
 - **Tres o más jugadores comprando lo mismo a la vez con «Compartir objetos».** Uno podía quedarse sin la devolución. Ahora recuperan
   el geo todos menos el que paga.
+- **Menos trabajo para los invitados en las peleas de jefes.** Repetir algunos ataques, como el teletransporte del Tirano de Almas,
+  recorría la sala entera cada vez.
 
 ## 0.63.0
 
