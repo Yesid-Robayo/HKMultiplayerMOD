@@ -1009,6 +1009,10 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         ? string.Empty
         : "  ·  " + Lang.F("Copia de {0}", "Copy of {0}", world.CopyFrom);
 
+    /// <summary>Si el mundo es de otra versión del juego, de cuál: en esta no se abre (ver <see cref="GameBuild"/>).</summary>
+    private static string GameLabel(CoopWorldInfo world) =>
+        GameBuild.CanOpen(world) ? string.Empty : $"  ·  Hollow Knight {GameBuild.Of(world)}";
+
     private void RefreshWorlds() {
         foreach (Transform child in _worldList.transform) {
             child.gameObject.SetActive(false);
@@ -1019,13 +1023,13 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
         foreach (var world in worlds) {
             var label = (world.IsNew
                 ? Lang.F("{0}  ·  nuevo", "{0}  ·  new", world.Name)
-                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world) + CopyLabel(world);
+                : $"{world.Name}  ·  {FormatTime(world.PlayTime)}  ·  {AreaName(world.Area)}") + ModeLabel(world) + CopyLabel(world) + GameLabel(world);
             var target = world;
             var row = AddRow(_worldList, world.Name, 84, 10);
             var host = AddButton(row, label, () => UIManager.instance.StartCoroutine(HostRoutine(target)), 40, 1080);
             ShrinkToWidth(host, 1080);
-            // Un mundo de Alma de Acero perdido ya no se juega: solo se puede borrar
-            host.interactable = !world.Lost;
+            // Un mundo de Alma de Acero perdido ya no se juega: solo se puede borrar. El de otra versión del juego se abre en esa
+            host.interactable = !world.Lost && GameBuild.CanOpen(world);
             // Las copias de seguridad: ver quién hay en cada una y restaurar el mundo o un personaje
             var backups = AddButton(row, Lang.T("Copias", "Backups"), () => OpenBackups(target), 32, 180);
             backups.interactable = !world.IsNew;

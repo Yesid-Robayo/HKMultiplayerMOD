@@ -754,6 +754,12 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             return false;
         }
 
+        if (!GameBuild.CanOpen(world)) {
+            SetStatus(Lang.F("El mundo {0} se jugó con Hollow Knight {1}: ábrelo con esa versión del juego",
+                "The world {0} was played on Hollow Knight {1}: open it with that game version", world.Name, GameBuild.Of(world)));
+            return false;
+        }
+
         if (!Host(name, port, WorldCode(world))) {
             return false;
         }
@@ -1401,6 +1407,8 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         DisconnectReason.VersionMismatch => Updater.Available
             ? Lang.F("El host tiene otra versión del mod. Si es la {0}, pulsa «Actualizar a la {0}» en Multijugador", "The host has a different version of the mod. If it's {0}, press \"Update to {0}\" in Multiplayer", UpdateCheck.Latest)
             : Lang.T("El host tiene otra versión del mod", "The host has a different version of the mod"),
+        DisconnectReason.GameMismatch => Lang.T("El host juega en otra versión de Hollow Knight: los dos necesitan la misma",
+            "The host is playing on another version of Hollow Knight: you both need the same one"),
         DisconnectReason.Full => Lang.T("La partida está llena", "The game is full"),
         DisconnectReason.Kicked => Lang.T("El host te expulsó de la partida", "The host kicked you from the game"),
         _ => Lang.T("El host rechazó la conexión", "The host refused the connection")

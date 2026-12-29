@@ -378,6 +378,8 @@
  "Connection warnings: All": "连接警告：全部",
  "Connection warnings: Drops only": "连接警告：仅断线",
  "Connection warnings: None": "连接警告：无",
+ "The world {0} was played on Hollow Knight {1}: open it with that game version": "世界 {0} 是在 Hollow Knight {1} 中游玩的：请用该版本的游戏打开",
+ "The host is playing on another version of Hollow Knight: you both need the same one": "房主使用的是其他版本的 Hollow Knight：双方需要相同版本",
  "Quick messages: No": "快捷消息: 否",
  "Others' skins: Yes": "其他人的皮肤: 是",
  "Others' skins: No": "其他人的皮肤: 否",

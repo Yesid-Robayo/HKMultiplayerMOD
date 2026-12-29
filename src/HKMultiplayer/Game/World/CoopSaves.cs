@@ -155,6 +155,11 @@ internal static class CoopSaves {
             return false;
         }
 
+        if (!GameBuild.CanOpen(world)) {
+            Log.Warn($"El mundo {world.Name} es de Hollow Knight {GameBuild.Of(world)} y este es {GameBuild.Current}: no se abre");
+            return false;
+        }
+
         // Una copia de este mundo puede estar guardándose aún (se acaba de salir de la partida de otro)
         if (!WorldStore.Settle(world)) {
             return false;
@@ -303,7 +308,7 @@ internal static class CoopSaves {
                 return;
             }
 
-            playerData.SetString("version", "1.5.12620");
+            playerData.SetString("version", GameBuild.Current);
             playerData.CountGameCompletion();
             WorldStore.Save(world, new SaveGameData(playerData, self.sceneData), background: true);
             step = Util.FrameCost.Step("copiar para guardar", step);

@@ -33,6 +33,7 @@ public static partial class Program {
         Run("ChaCha20-Poly1305: rechaza datos o etiqueta alterados", AeadRejectsTampering);
         Run("Conexión con el código correcto", ConnectsWithRightCode);
         Run("Código incorrecto: rechazado", RejectsWrongCode);
+        Run("Versión: otro mod y otro juego se distinguen", TellsGameFromModVersion);
         Run("Fiable: todo llega, una vez y en orden (20% de pérdida y desorden)", ReliableInOrderUnderLoss);
         Run("Fiable: un fallo al procesar un mensaje no detiene los siguientes", ReliableSurvivesHandlerError);
         Run("No fiable: llega lo que no se pierde, sin duplicados", UnreliableArrives);
@@ -210,6 +211,42 @@ public static partial class Program {
         Assert(pair.ClientListener.Disconnects.Contains(DisconnectReason.WrongCode),
             $"se esperaba WrongCode, llegó: {string.Join(",", pair.ClientListener.Disconnects)}");
         Assert(pair.ServerListener.Connected.Count == 0, "el servidor aceptó un código incorrecto");
+    }
+
+    /// <summary>
+    /// Un host con otro protocolo: de la misma versión del juego, «otra versión del mod»; de otra, «otra versión del juego».
+    /// </summary>
+    private static void TellsGameFromModVersion() {
+        var other = NetConstants.GameLine == 0 ? 1 : 0;
+        Expect((NetConstants.GameLine << 8) | 5, DisconnectReason.VersionMismatch);
+        Expect((other << 8) | 6, DisconnectReason.GameMismatch);
+
+        static void Expect(int protocol, DisconnectReason expected) {
+            var network = new SimulatedNetwork();
+            var host = network.Create(1000);
+            var listener = new Listener("cliente");
+            using var client = new NetClient(network.Create(2000), listener);
+            client.Connect(host.EndPoint, "ABCD-EFGH", "Ana", "1.0");
+            var end = NetPeer.Now + 5;
+            while (NetPeer.Now < end && listener.Disconnects.Count == 0) {
+                client.Update();
+                while (host.TryReceive(out var hello)) {
+                    // El Challenge de ese host: firma, tipo, su protocolo y lo demás sin sentido (no se llega a mirar)
+                    var challenge = new byte[128];
+                    System.Buffer.BlockCopy(hello.Buffer, 0, challenge, 0, 4);
+                    challenge[4] = (byte) DatagramType.Challenge;
+                    challenge[5] = (byte) protocol;
+                    challenge[6] = (byte) (protocol >> 8);
+                    host.Send(challenge, 0, challenge.Length, hello.From);
+                    host.Return(hello.Buffer);
+                }
+
+                Thread.Sleep(1);
+            }
+
+            Assert(listener.Disconnects.Count == 1 && listener.Disconnects[0] == expected,
+                $"con el protocolo {protocol} se esperaba {expected} y llegó: {string.Join(",", listener.Disconnects)}");
+        }
     }
 
     private static void ReliableInOrderUnderLoss() {

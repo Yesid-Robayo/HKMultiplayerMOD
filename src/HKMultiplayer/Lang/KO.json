@@ -378,6 +378,8 @@
  "Connection warnings: All": "연결 경고: 모두",
  "Connection warnings: Drops only": "연결 경고: 끊김만",
  "Connection warnings: None": "연결 경고: 없음",
+ "The world {0} was played on Hollow Knight {1}: open it with that game version": "{0} 월드는 Hollow Knight {1}에서 플레이했습니다. 해당 게임 버전으로 여세요",
+ "The host is playing on another version of Hollow Knight: you both need the same one": "호스트가 다른 버전의 Hollow Knight로 플레이 중입니다. 둘 다 같은 버전이어야 합니다",
  "Quick messages: No": "빠른 메시지: 아니요",
  "Others' skins: Yes": "다른 플레이어 스킨: 예",
  "Others' skins: No": "다른 플레이어 스킨: 아니요",

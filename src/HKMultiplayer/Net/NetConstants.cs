@@ -7,8 +7,20 @@ public static class NetConstants {
     /// <summary>Firma al principio de cada datagrama ("HKMU"): descarta tráfico que no es del mod.</summary>
     public const uint Magic = 0x554D4B48;
 
-    /// <summary>Versión del protocolo: si no coincide, no se puede conectar.</summary>
-    public const ushort ProtocolVersion = 6;
+    /// <summary>
+    /// Para qué versión de Hollow Knight es esta compilación del mod: 0, la 1.5.12620; 1, la 1.5.78. Las salas y los
+    /// enemigos no son los mismos, así que solo se juntan partidas de la misma.
+    /// </summary>
+    public const int GameLine = 0;
+
+    /// <summary>
+    /// Versión del protocolo: si no coincide, no se puede conectar. El byte alto es <see cref="GameLine"/>: así también las
+    /// versiones del mod que no lo conocen rechazan a quien juega en otra versión del juego.
+    /// </summary>
+    public const ushort ProtocolVersion = (GameLine << 8) | 6;
+
+    /// <summary>Si ese protocolo es de una compilación para la misma versión del juego.</summary>
+    public static bool SameGame(ushort protocol) => protocol >> 8 == GameLine;
 
     /// <summary>
     /// Tamaño máximo de un datagrama. 1200 bytes caben sin fragmentarse en casi cualquier red (también por VPN).
@@ -82,5 +94,8 @@ public enum DisconnectReason : byte {
     Rejected = 5,
 
     /// <summary>El host expulsó a este jugador de la partida.</summary>
-    Kicked = 6
+    Kicked = 6,
+
+    /// <summary>El otro juega en otra versión de Hollow Knight. Lo decide cada PC; no viaja.</summary>
+    GameMismatch = 7
 }

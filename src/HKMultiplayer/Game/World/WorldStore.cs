@@ -88,6 +88,12 @@ public sealed class CoopWorldInfo {
     /// </summary>
     public string CopyFrom { get; set; }
 
+    /// <summary>
+    /// Versión de Hollow Knight con la que se guardó por última vez; null en los mundos de antes de la 0.64.0 (ver
+    /// <see cref="GameBuild"/>).
+    /// </summary>
+    public string GameVersion { get; set; }
+
     /// <summary>Si aún no se ha guardado nunca (mundo recién creado: se empieza partida nueva).</summary>
     [JsonIgnore]
     public bool IsNew { get; set; }
@@ -317,7 +323,8 @@ public static partial class WorldStore {
             Name = id,
             PlayTime = data.playerData.playTime,
             Area = data.playerData.mapZone.ToString(),
-            LastSaved = lastSaved
+            LastSaved = lastSaved,
+            GameVersion = GameBuild.FromSave(data.playerData.version)
         };
 
         try {
@@ -632,6 +639,8 @@ public static partial class WorldStore {
 
             info.OwnerKeyHash = stored?.OwnerKeyHash;
             info.OwnerName = stored?.OwnerName;
+            // La partida vuelve a ser la de entonces, con la versión del juego en la que se guardó
+            info.GameVersion = stored?.GameVersion;
             var worldText = SafeFile.ReadAllText(Path.Combine(source, WorldFile));
             foreach (var file in Directory.GetFiles(source, "*.json")) {
                 var fileName = Path.GetFileName(file);
@@ -862,6 +871,7 @@ public static partial class WorldStore {
         info.PlayTime = data.playerData.playTime;
         info.Area = data.playerData.mapZone.ToString();
         info.LastSaved = DateTime.UtcNow;
+        info.GameVersion = GameBuild.Current;
         info.IsNew = false;
         info.Revision++;
         info.Clock = WorldClock.Tick(WorldClock.Union(info.Clock, info.MergedClock), OwnKeyHash());

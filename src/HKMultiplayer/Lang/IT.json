@@ -378,6 +378,8 @@
  "Connection warnings: All": "Avvisi di connessione: Tutti",
  "Connection warnings: Drops only": "Avvisi di connessione: Solo interruzioni",
  "Connection warnings: None": "Avvisi di connessione: Nessuno",
+ "The world {0} was played on Hollow Knight {1}: open it with that game version": "Il mondo {0} è stato giocato su Hollow Knight {1}: aprilo con quella versione del gioco",
+ "The host is playing on another version of Hollow Knight: you both need the same one": "L'host gioca su un'altra versione di Hollow Knight: serve la stessa a entrambi",
  "Quick messages: No": "Messaggi rapidi: No",
  "Others' skins: Yes": "Skin degli altri: Sì",
  "Others' skins: No": "Skin degli altri: No",

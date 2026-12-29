@@ -378,6 +378,8 @@
  "Connection warnings: All": "接続の警告：すべて",
  "Connection warnings: Drops only": "接続の警告：切断のみ",
  "Connection warnings: None": "接続の警告：なし",
+ "The world {0} was played on Hollow Knight {1}: open it with that game version": "ワールド「{0}」は Hollow Knight {1} でプレイされたものです。そのバージョンのゲームで開いてください",
+ "The host is playing on another version of Hollow Knight: you both need the same one": "ホストは別のバージョンの Hollow Knight でプレイしています。同じバージョンが必要です",
  "Quick messages: No": "クイックメッセージ: いいえ",
  "Others' skins: Yes": "他のプレイヤーのスキン: はい",
  "Others' skins: No": "他のプレイヤーのスキン: いいえ",

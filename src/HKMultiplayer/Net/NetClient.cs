@@ -127,7 +127,7 @@ public sealed class NetClient : NetPeer {
         reader.Reset(buffer, 5, length);
         var version = reader.ReadUShort();
         if (version != NetConstants.ProtocolVersion) {
-            Fail(DisconnectReason.VersionMismatch, now);
+            Fail(NetConstants.SameGame(version) ? DisconnectReason.VersionMismatch : DisconnectReason.GameMismatch, now);
             return;
         }
 

@@ -153,6 +153,8 @@ public static partial class WorldStore {
             }
 
             info.Uid = packet.Uid;
+            // Solo se entra en partidas de la misma versión del juego (NetConstants.ProtocolVersion)
+            info.GameVersion = GameBuild.Current;
             info.Lost = false;
             info.IsNew = false;
             CommitWorld(info, worldText);
@@ -412,6 +414,7 @@ public static partial class WorldStore {
             info.OwnerKeyHash = stored.OwnerKeyHash;
             info.OwnerName = stored.OwnerName;
             info.CopyFrom = stored.CopyFrom;
+            info.GameVersion = stored.GameVersion;
             info.IsNew = stored.IsNew;
         }
 
