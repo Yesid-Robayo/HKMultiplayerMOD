@@ -528,5 +528,6 @@
  "You can't return to the bench right now": "지금은 의자로 돌아갈 수 없습니다",
  "You can't return to the bench from here": "여기서는 의자로 돌아갈 수 없습니다",
  "You're already sitting on a bench": "이미 의자에 앉아 있습니다",
- "Your last bench is somewhere you can't go this way": "마지막 의자는 이 방법으로 갈 수 없는 곳에 있습니다"
+ "Your last bench is somewhere you can't go this way": "마지막 의자는 이 방법으로 갈 수 없는 곳에 있습니다",
+ "Watching {0}. Left or right: watch someone else": "{0} 관전 중. 왼쪽 또는 오른쪽: 다른 사람 보기"
 }

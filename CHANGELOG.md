@@ -20,6 +20,9 @@ release notes.
   Now it shows at the bottom left, and smaller.
 - **New: connection warnings can be hidden.** In *Pause › Multiplayer › Your knight › Connection warnings* each player chooses *All*,
   *Drops only* (without the high ping one) or *None*.
+- **New: choose who to watch while you're down.** Left and right switch between partners who are still standing, even in other rooms.
+  Your body stays where you fell and can be revived as always.
+- **The text for reviving someone was cut off** if they had fallen next to the edge of the screen. Now it always fits.
 
 ## 0.63.0
 

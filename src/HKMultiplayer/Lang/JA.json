@@ -528,5 +528,6 @@
  "You can't return to the bench right now": "今はベンチに戻れません",
  "You can't return to the bench from here": "ここからはベンチに戻れません",
  "You're already sitting on a bench": "すでにベンチに座っています",
- "Your last bench is somewhere you can't go this way": "最後のベンチはこの方法では行けない場所にあります"
+ "Your last bench is somewhere you can't go this way": "最後のベンチはこの方法では行けない場所にあります",
+ "Watching {0}. Left or right: watch someone else": "{0}を観戦中。左右：ほかの人を観戦"
 }

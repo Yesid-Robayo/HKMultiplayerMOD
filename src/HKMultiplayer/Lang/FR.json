@@ -528,5 +528,6 @@
  "You can't return to the bench right now": "Vous ne pouvez pas retourner au banc pour le moment",
  "You can't return to the bench from here": "Vous ne pouvez pas retourner au banc d'ici",
  "You're already sitting on a bench": "Vous êtes déjà assis sur un banc",
- "Your last bench is somewhere you can't go this way": "Votre dernier banc est dans un lieu inaccessible de cette façon"
+ "Your last bench is somewhere you can't go this way": "Votre dernier banc est dans un lieu inaccessible de cette façon",
+ "Watching {0}. Left or right: watch someone else": "Vous regardez {0}. Gauche ou droite : regarder quelqu'un d'autre"
 }

@@ -528,5 +528,6 @@
  "You can't return to the bench right now": "现在无法返回长椅",
  "You can't return to the bench from here": "无法从这里返回长椅",
  "You're already sitting on a bench": "你已经坐在长椅上了",
- "Your last bench is somewhere you can't go this way": "你的上一个长椅在无法这样前往的地方"
+ "Your last bench is somewhere you can't go this way": "你的上一个长椅在无法这样前往的地方",
+ "Watching {0}. Left or right: watch someone else": "正在观看{0}。左或右：观看其他人"
 }

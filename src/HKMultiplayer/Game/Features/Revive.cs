@@ -26,7 +26,7 @@ namespace HKMultiplayer.Game.Features;
 /// llegan a él; responde con <see cref="Revived"/> o <see cref="Wipe"/> al caído y reparte el estado con
 /// <see cref="PartyState"/>. El progreso de quien revive va a la sala con <see cref="ReviveProgress"/> (no fiable).</para>
 /// </summary>
-internal sealed class Revive {
+internal sealed partial class Revive {
     /// <summary>El jugador cayó: sala y posición de su cuerpo (jugador → host).</summary>
     public const MessageType Downed = (MessageType) 75;
 
@@ -237,8 +237,16 @@ internal sealed class Revive {
     // ---- Pantalla ----
     private Text _status;
 
+    /// <summary>Debajo: a quién se mira y cómo pasar a otro.</summary>
+    private Text _watchHint;
+
+    private int _watchHintKey;
+
     private RectTransform _prompt;
     private Text _promptText;
+
+    /// <summary>La mitad del ancho del cartel, con aire, para no sacarlo de la pantalla.</summary>
+    private float _promptHalfWidth;
     private Image _promptBar;
     private RectTransform _promptBarRoot;
     private int _statusKey = -1;
@@ -511,6 +519,7 @@ internal sealed class Revive {
         var position = BodyPosition(hero, _lastHazardType);
         Log.Info($"Caído en {scene} ({position.x:0.0}, {position.y:0.0})");
         CancelActions(hero);
+        _chosen = 0;
         EnterDowned(scene, position);
         SendDowned(scene, position, hero.cState.facingRight);
         return EmptyRoutine();
@@ -1618,8 +1627,8 @@ internal sealed class Revive {
             return;
         }
 
-        var local = _party?.Local;
-        var partner = local != null ? _party.Get(local.Partner) : null;
+        ReadWatchInput();
+        var partner = Watched();
         if (partner?.Player == null) {
             return;
         }
@@ -1641,8 +1650,7 @@ internal sealed class Revive {
 
     private void OnPlayerSceneChanged(SessionPlayer player) {
         // Si el compañero al que sigue se va, el caído lo sigue enseguida (sin esperar al intervalo)
-        var local = _party?.Local;
-        if (_downed && local != null && local.Partner == player.Id) {
+        if (_downed && Watched()?.Id == player.Id) {
             _travelStartedAt = -100f;
         }
     }
@@ -2308,6 +2316,12 @@ internal sealed class Revive {
         statusRect.anchoredPosition = new Vector2(0f, -150f);
         statusRect.sizeDelta = new Vector2(1600f, 60f);
 
+        _watchHint = HudCanvas.NewText("Ver a otro", root, 28, TextAnchor.MiddleCenter);
+        var hintRect = _watchHint.rectTransform;
+        hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 1f);
+        hintRect.anchoredPosition = new Vector2(0f, -196f);
+        hintRect.sizeDelta = new Vector2(1600f, 44f);
+
         _prompt = HudCanvas.NewGroup("Revivir");
         _promptText = HudCanvas.NewText("Texto", _prompt, 30, TextAnchor.MiddleCenter);
         _promptText.rectTransform.anchoredPosition = new Vector2(0f, 30f);
@@ -2320,6 +2334,8 @@ internal sealed class Revive {
     private void SetUiVisible(bool visible) {
         if (_status != null && !visible) {
             _status.gameObject.SetActive(false);
+            _watchHint.gameObject.SetActive(false);
+            _watchHintKey = 0;
             _prompt.gameObject.SetActive(false);
             _statusKey = 0;
             _promptKey = 0;
@@ -2349,6 +2365,8 @@ internal sealed class Revive {
                     : Lang.T("Caído…", "Down…");
             }
         }
+
+        UpdateWatchHint((statusKey & 0x10000) != 0);
 
         // Junto a un cuerpo: qué hacer y cuánto lleva (el propio o el que llega de quien revive)
         var camera = GameCameras.instance != null ? GameCameras.instance.mainCamera : null;
@@ -2388,8 +2406,13 @@ internal sealed class Revive {
                 3 => Lang.F("{0} está reviviendo a {1}", "{0} is reviving {1}", Reviver(promptKey), target),
                 _ => Lang.F("Mantén Focus para revivir a {0}", "Hold Focus to revive {0}", target)
             };
+            _promptHalfWidth = _promptText.preferredWidth / 2f + 24f;
         }
 
+        // Entero dentro de la pantalla: con el cuerpo junto a un borde, el texto se cortaba
+        var screen = HudCanvas.Size;
+        point.x = Mathf.Clamp(point.x, _promptHalfWidth, Mathf.Max(_promptHalfWidth, screen.x - _promptHalfWidth));
+        point.y = Mathf.Clamp(point.y, 60f, Mathf.Max(60f, screen.y - 80f));
         _prompt.anchoredPosition = point;
         var showBar = fraction > 0f;
         if (_promptBarRoot.gameObject.activeSelf != showBar) {

@@ -528,5 +528,6 @@
  "You can't return to the bench right now": "Сейчас нельзя вернуться к скамейке",
  "You can't return to the bench from here": "Отсюда нельзя вернуться к скамейке",
  "You're already sitting on a bench": "Вы уже сидите на скамейке",
- "Your last bench is somewhere you can't go this way": "Ваша последняя скамейка там, куда так не попасть"
+ "Your last bench is somewhere you can't go this way": "Ваша последняя скамейка там, куда так не попасть",
+ "Watching {0}. Left or right: watch someone else": "Вы наблюдаете за {0}. Влево или вправо: смотреть за другим"
 }

@@ -21,6 +21,9 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   Ahora sale abajo a la izquierda y más pequeño.
 - **Nuevo: se pueden ocultar los avisos de conexión.** En *Pausa › Multijugador › Tu caballero › Avisos de conexión* cada jugador elige:
   *Todos*, *Solo cortes* (sin el del ping alto) o *Ninguno*.
+- **Nuevo: elige a quién mirar mientras estás caído.** Izquierda y derecha cambian entre los compañeros que siguen en pie, también
+  los de otras salas. Tu cuerpo se queda donde caíste y te pueden revivir como siempre.
+- **El texto para revivir a alguien se cortaba** si había caído junto al borde de la pantalla. Ahora sale siempre entero.
 
 ## 0.63.0
 
