@@ -146,13 +146,14 @@ internal sealed partial class SharedItems {
                     continue;
                 }
 
-                _purchases.RemoveAt(i);
                 if (_session == null || from.Id > _session.LocalId) {
-                    // Paga este jugador: al otro se le devuelve en su PC
+                    // Paga este jugador: al otro se le devuelve en su PC. La compra sigue apuntada: con tres o más, puede
+                    // llegar después la de uno de id más bajo
                     Log.Info($"Tienda: {from.Name} compró {purchase.Flag} a la vez; paga este jugador (id más bajo)");
                     continue;
                 }
 
+                _purchases.RemoveAt(i);
                 var hero = HeroController.instance;
                 if (hero != null && purchase.Cost > 0) {
                     hero.AddGeo(purchase.Cost);

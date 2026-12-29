@@ -24,6 +24,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Nuevo: elige a quién mirar mientras estás caído.** Izquierda y derecha cambian entre los compañeros que siguen en pie, también
   los de otras salas. Tu cuerpo se queda donde caíste y te pueden revivir como siempre.
 - **El texto para revivir a alguien se cortaba** si había caído junto al borde de la pantalla. Ahora sale siempre entero.
+- **Tres o más jugadores comprando lo mismo a la vez con «Compartir objetos».** Uno podía quedarse sin la devolución. Ahora recuperan
+  el geo todos menos el que paga.
 
 ## 0.63.0
 
