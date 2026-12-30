@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using HKMultiplayer.Net;
 using HKMultiplayer.UI;
 using HKMultiplayer.Util;
 using Newtonsoft.Json;
@@ -26,6 +27,8 @@ namespace HKMultiplayer.Game;
 /// descarga o colado en una versión no se instala.</item>
 /// <item>Solo se cambian archivos <c>.dll</c>, <c>.pdb</c> y <c>.xml</c> de la carpeta <c>Managed</c> del juego (la Modding
 /// API) y de la del mod; nada fuera de ellas ni de otros mods.</item>
+/// <item>La compilación para Hollow Knight 1.5.78 tiene su propio manifiesto (<c>HKMultiplayer-update-windows-1.5.78.json</c>), que
+/// solo lleva la carpeta del mod: la Modding API de ahí es de todos los mods del jugador y no se cambia.</item>
 /// <item>Si la versión nueva es para otra versión de Hollow Knight, no se toca nada: se ofrece el instalador.</item>
 /// <item>Nada se ejecuta: los archivos nuevos se dejan en su sitio (el actual se aparta con otro nombre, que el sistema deja
 /// aunque esté cargado) y el juego los carga al abrirse otra vez. Lo apartado se borra en el siguiente arranque.</item>
@@ -97,13 +100,21 @@ internal static class Updater {
 
     public static event Action Changed;
 
-    /// <summary>Nombre del sistema en los archivos publicados; null si no hay paquete para este sistema.</summary>
-    private static string Platform => Application.platform switch {
+    /// <summary>
+    /// Nombre del sistema en los archivos publicados, con la versión del juego si no es la de siempre; null si no hay paquete
+    /// para este sistema.
+    /// </summary>
+    private static string Platform => SystemName is { } system ? system + EditionSuffix(NetConstants.GameLine) : null;
+
+    private static string SystemName => Application.platform switch {
         RuntimePlatform.WindowsPlayer => "windows",
         RuntimePlatform.OSXPlayer => "macos",
         RuntimePlatform.LinuxPlayer => "linux",
         _ => null
     };
+
+    /// <summary>Lo que se añade al sistema según para qué versión del juego es la compilación (<see cref="NetConstants.GameLine"/>).</summary>
+    private static string EditionSuffix(int gameLine) => gameLine == 0 ? string.Empty : "-1.5.78";
 
     private static string ManifestName => $"HKMultiplayer-update-{Platform}.json";
 

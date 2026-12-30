@@ -9,6 +9,12 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
+## 0.65.0 (sin publicar todavía)
+
+- **Nuevo: la versión para Hollow Knight 1.5.78 se puede actualizar desde el juego.** El botón **Actualizar** cambia solo HKMultiplayer y
+  deja como están la Modding API y tus otros mods. En la 1.5.78, pasar de la 0.64.0 a la 0.65.0 todavía necesita el
+  instalador; desde ahí basta con el botón.
+
 ## 0.64.0
 
 - **Nuevo: juega con otros mods, como Randomizer (experimental).** El paquete de Windows trae también una versión para Hollow Knight
