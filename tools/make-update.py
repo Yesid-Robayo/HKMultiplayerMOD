@@ -11,7 +11,10 @@ armada de un paquete.
 - HKMultiplayer-update-<sistema>.json: el manifiesto, sin firmar (se firma aparte, con la clave que no está en este
   repositorio). Lleva la versión del juego para la que es la Modding API (la del instalador) y su revisión.
 
-Uso: python -I tools/make-update.py <carpeta Managed> <carpeta de salida> <windows|macos|linux> <versión del mod>
+Con windows-1.5.78, la compilación para esa versión de Hollow Knight: solo la carpeta del mod, sin la Modding API, que ahí es
+de todos los mods del jugador (el instalador también deja la que haya).
+
+Uso: python -I tools/make-update.py <carpeta Managed> <carpeta de salida> <windows|macos|linux|windows-1.5.78> <versión del mod>
 """
 import hashlib
 import json
@@ -27,12 +30,22 @@ GAME_PREFIXES = ("unityengine", "unity.", "mscorlib", "netstandard", "system.", 
                  "assembly-csharp-firstpass", "teamcherry.")
 API_EXCEPTIONS = {"System.ValueTuple.dll", "TeamCherry.Localization.dll", "TeamCherry.Localization.xml"}
 MAX_API_FILES = 40
+PLATFORMS = ("windows", "macos", "linux", "windows-1.5.78")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def fail(message):
     print(f"make-update: {message}", file=sys.stderr)
     sys.exit(1)
+
+
+def modded_game_version(edition):
+    """La versión completa de Hollow Knight de esa edición, la que comprueba el instalador (1.5.78 → 1.5.78.11833)."""
+    with open(os.path.join(ROOT, "tools", "installer", "launcher", "GameEdition.cs"), encoding="utf-8") as f:
+        match = re.search(r'Version\s*=\s*"(' + re.escape(edition) + r'\.\d+)"', f.read())
+    if not match:
+        fail(f"no encontré la versión {edition} en tools/installer/launcher/GameEdition.cs")
+    return match.group(1)
 
 
 def game_version():
@@ -65,10 +78,11 @@ def files_in(folder):
 
 
 def main():
-    if len(sys.argv) != 5 or sys.argv[3] not in ("windows", "macos", "linux"):
-        fail("uso: make-update.py <carpeta Managed> <carpeta de salida> <windows|macos|linux> <versión del mod>")
+    if len(sys.argv) != 5 or sys.argv[3] not in PLATFORMS:
+        fail(f"uso: make-update.py <carpeta Managed> <carpeta de salida> <{'|'.join(PLATFORMS)}> <versión del mod>")
     managed, out, platform, version = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
+    edition = platform.partition("-")[2]
     assets, files = [], []
 
     def pack(blob_name, entries):
@@ -96,8 +110,8 @@ def main():
     mod_size = pack(f"{MOD}-{platform}.bin", [(f"Mods/{MOD}/{name}", read(mod_folder, name)) for name in own])
 
     # La Modding API, con las dependencias del mod
-    api_files = files_in(managed)
-    if "Assembly-CSharp.dll" not in api_files:
+    api_files = [] if edition else files_in(managed)
+    if not edition and "Assembly-CSharp.dll" not in api_files:
         fail(f"falta Assembly-CSharp.dll en {managed}")
     # Solo la Modding API (vendor/modding-api/OutputFinal), nunca la Managed completa de un juego: sus ensamblados no se
     # publican
@@ -113,8 +127,9 @@ def main():
         "mod": MOD,
         "version": version,
         "platform": platform,
-        "game": game_version(),
-        "apiRevision": api_revision(),
+        "game": modded_game_version(edition) if edition else game_version(),
+        # Con edición no se cambia la Modding API: solo se dice para cuál es
+        "apiRevision": edition or api_revision(),
         "assets": assets,
         "files": files,
     }

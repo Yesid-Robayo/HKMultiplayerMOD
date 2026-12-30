@@ -4,7 +4,7 @@
 
 **Mod cooperativo para Hollow Knight: juega el mundo entero con tus amigos, en red local o por internet.**
 
-![Versión](https://img.shields.io/badge/versión-0.64.0-7fb2ff)
+![Versión](https://img.shields.io/badge/versión-0.65.0-7fb2ff)
 ![Estado](https://img.shields.io/badge/estado-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -403,9 +403,11 @@ paquete de Windows trae también una versión experimental de HKMultiplayer para
   mundos coop de una versión no se abren en la otra.
 - **Randomizer 4 funciona en cooperativo:** lo que encuentra uno lo reciben todos, también con las puertas sorteadas.
   Todos necesitan la misma versión de Randomizer y de ItemChanger.
+- **También se actualiza desde el juego,** desde la 0.65.0: solo cambia HKMultiplayer, nunca la Modding API ni tus otros mods.
+  Para pasar de la 0.64.0 a la 0.65.0, usa el instalador.
 - **Los demás mods funcionan, pero no se sincronizan:** lo que añaden puede no verse igual para todos.
-- **Aún sin probar:** jugar por Steam entre dos cuentas, actualizar desde el juego, la vibración del mando, macOS y los
-  mods que amplían Randomizer.
+- **Aún sin probar:** jugar por Steam entre dos cuentas, la vibración del mando, macOS y los mods que amplían
+  Randomizer.
 
 Si no usas otros mods, quédate en la versión actual del juego: es la más probada.
 

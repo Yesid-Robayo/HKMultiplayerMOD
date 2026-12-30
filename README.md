@@ -4,7 +4,7 @@
 
 **A co-op mod for Hollow Knight: play the whole world with your friends, on your local network or over the internet.**
 
-![Version](https://img.shields.io/badge/version-0.64.0-7fb2ff)
+![Version](https://img.shields.io/badge/version-0.65.0-7fb2ff)
 ![Status](https://img.shields.io/badge/status-beta-f0c86a)
 ![Hollow Knight](https://img.shields.io/badge/Hollow%20Knight-1.5.12620-e8ecf3)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28experimental%29-2f5fb3)
@@ -400,9 +400,11 @@ has an experimental version of HKMultiplayer for it, so you can play co-op with 
   version don't open in the other.
 - **Randomizer 4 works in co-op:** what one player finds, everyone gets, and room randomizer is supported. Everyone needs
   the same version of Randomizer and ItemChanger.
+- **It updates from the game too,** since 0.65.0: only HKMultiplayer changes, never the Modding API or your other mods. To go
+  from 0.64.0 to 0.65.0, use the installer.
 - **Other mods run, but they aren't synced:** what they add may not look the same for everyone.
-- **Not tested yet:** playing through Steam between two accounts, updating from the game, controller vibration, macOS, and
-  mods that extend Randomizer.
+- **Not tested yet:** playing through Steam between two accounts, controller vibration, macOS, and mods that extend
+  Randomizer.
 
 If you don't use other mods, stay on the current version of the game: it's the one with the most testing.
 

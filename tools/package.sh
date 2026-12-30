@@ -113,6 +113,12 @@ printf '%s\n' "$API_REVISION" > "$MANAGED/Mods/$MOD_NAME/HKMultiplayer.api"
 UPDATE_DIR="$PACKAGE_DIR/$NAME-update"
 rm -rf "$UPDATE_DIR"
 python -I "$ROOT/tools/make-update.py" "$MANAGED" "$UPDATE_DIR" windows "$VERSION" || fail "no se armó la actualización"
+UPDATES="$MOD_NAME-update-windows.json"
+if [ -n "${EXPERIMENTAL_DIR:-}" ]; then
+  python -I "$ROOT/tools/make-update.py" "$STAGE/files-1.5.78/hollow_knight_Data/Managed" "$UPDATE_DIR" windows-1.5.78 "$VERSION" ||
+    fail "no se armó la actualización de la versión experimental"
+  UPDATES="$UPDATES y $MOD_NAME-update-windows-1.5.78.json"
+fi
 
 # Zip con la carpeta del paquete dentro (tar.exe de Windows: rutas con "/", las lee cualquier descompresor)
 WIN_TAR="/c/Windows/System32/tar.exe"
@@ -124,4 +130,4 @@ fi
 rm -rf "$STAGE"
 [ -f "$ZIP" ] || fail "no se creó el zip"
 echo "out/package/$NAME.zip ($(( $(stat -c %s "$ZIP") / 1024 )) KB)"
-echo "out/package/$NAME-update/ (para actualizar desde el juego; falta firmar $MOD_NAME-update-windows.json)"
+echo "out/package/$NAME-update/ (para actualizar desde el juego; falta firmar $UPDATES)"
