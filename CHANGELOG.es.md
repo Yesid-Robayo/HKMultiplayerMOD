@@ -28,6 +28,7 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   el geo todos menos el que paga.
 - **Menos trabajo para los invitados en las peleas de jefes.** Repetir algunos ataques, como el teletransporte del Tirano de Almas,
   recorría la sala entera cada vez.
+- **Tus amigos ya no ven «Coop (0) · None» en Steam** mientras te unes o reconectas.
 
 ## 0.63.0
 

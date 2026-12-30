@@ -26,6 +26,7 @@ release notes.
 - **Three or more players buying the same thing at once with "Shared items".** One of them could miss the refund. Now everyone but the
   one who pays gets their geo back.
 - **Less work for guests in boss fights.** Replaying some attacks, like Soul Tyrant's teleport, went over the whole room each time.
+- **Your friends no longer see "Co-op (0) · None" on Steam** while you're joining or reconnecting.
 
 ## 0.63.0
 

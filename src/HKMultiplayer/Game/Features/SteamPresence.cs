@@ -49,7 +49,14 @@ internal sealed class SteamPresence {
             count++;
         }
 
-        var zone = Zones.Name(Vitals.CurrentZone());
+        // Uniéndose o reconectando: todavía no hay nadie en la partida y saldría «Coop (0)»
+        if (count == 0) {
+            return;
+        }
+
+        // En el menú principal no hay zona
+        var current = Vitals.CurrentZone();
+        var zone = current == (byte) GlobalEnums.MapZone.NONE ? string.Empty : Zones.Name(current);
         var text = Lang.F("Coop ({0})", "Co-op ({0})", count) + (string.IsNullOrEmpty(zone) ? string.Empty : $" · {zone}");
         if (text == _sent) {
             return;
