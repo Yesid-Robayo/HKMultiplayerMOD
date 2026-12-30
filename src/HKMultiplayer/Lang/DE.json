@@ -515,6 +515,7 @@
  "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "Kein Platz für eine Kopie der Welt: Du hast schon {0}. Lösche eine, wenn du sie hosten können willst.",
  "World copy for guests": "Weltkopie für Gäste",
  "You already had it: your partner bought it. You weren't charged": "Das hattest du schon: Dein Mitspieler hat es gekauft. Dir wurde nichts berechnet",
+ "Your partner already paid. You weren't charged": "Dein Mitspieler hat schon bezahlt. Dir wurde nichts berechnet",
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} hat gleichzeitig dasselbe gekauft: {1} Geo zurückerstattet",
  "{0} brought progress from this world played without you: it was merged.": "{0} brachte Fortschritt aus dieser Welt mit, der ohne dich gespielt wurde: Er wurde zusammengeführt.",
  "Heal partners with Focus": "Mitspieler mit Fokus heilen",

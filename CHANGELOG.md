@@ -9,8 +9,11 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.64.0 (not released yet)
+## 0.64.0
 
+- **New: play with other mods, like Randomizer (experimental).** The Windows package also has a version for Hollow Knight 1.5.78.11833,
+  the one most mods are made for. With Randomizer 4, what one player finds, everyone gets. It hasn't been tested between real PCs yet and
+  may have bugs; the README explains how to install it. If you don't use other mods, nothing changes for you.
 - **Fixed: skins took far too long to reach your partner when playing through Steam.** Steam was sending them much slower than it
   could. The host's world also arrives sooner when joining. If your internet is slow, the game still comes first and skins wait.
 - **Back up your coop worlds from the installer.** The **Coop worlds** button backs up your worlds and restores the ones
@@ -25,6 +28,10 @@ release notes.
 - **The text for reviving someone was cut off** if they had fallen next to the edge of the screen. Now it always fits.
 - **Three or more players buying the same thing at once with "Shared items".** One of them could miss the refund. Now everyone but the
   one who pays gets their geo back.
+- **Fixed: stag stations could charge two players.** If your partner paid while you had the question open, saying yes charged you too.
+  Now the question closes and you keep your geo.
+- **Fixed: two players using the same toll at the same moment** could both get stuck, with no question on screen. Now one of them gets
+  the question and the other keeps moving. You can also use it right after your partner says no.
 - **Less work for guests in boss fights.** Replaying some attacks, like Soul Tyrant's teleport, went over the whole room each time.
 - **Your friends no longer see "Co-op (0) · None" on Steam** while you're joining or reconnecting.
 

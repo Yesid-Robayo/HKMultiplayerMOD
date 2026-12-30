@@ -358,6 +358,9 @@ internal sealed partial class FsmStateSync {
         public bool LocalChain;
         public float RemoteChainUntil;
 
+        /// <summary>Peaje que está usando el caballero de este PC (desde que pulsa hasta que contesta).</summary>
+        public bool TollInUse;
+
         /// <summary>Ya le llegó algún estado de otro PC (si no, lo que haga es de la lógica de este).</summary>
         public bool GotRemote;
 
@@ -1695,7 +1698,7 @@ internal sealed partial class FsmStateSync {
                 UnmuteSelfStep(item);
                 if (_applying == null) {
                     if (item.CopyTransitions) {
-                        if (!_executing && FollowsRemoteChain(item, self.ActiveStateName)) {
+                        if (!_executing && !IsTollPress(item, toState.Name) && FollowsRemoteChain(item, self.ActiveStateName)) {
                             MuteSelfStep(item, toState);
                         }
 
@@ -3884,6 +3887,13 @@ internal sealed partial class FsmStateSync {
         if (ApplyingSavedState) {
             // Puesto como ya activado por lo que llegó de otro PC: no es un golpe de aquí
             item.LocalChain = false;
+        } else if (!_executing && IsTollPress(item, state)) {
+            // Pulsado por el caballero de aquí, aunque el compañero acabara de contestar que no: sin esto la pulsación no
+            // hacía nada durante unos segundos (la copia comprobaba al caballero con sus acciones apagadas)
+            item.RemoteChainUntil = 0f;
+            item.LocalChain = true;
+            send = true;
+            Log.Info($"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}: lo usa este jugador ({from} → {state}), se copia la cadena");
         } else if (now < item.RemoteChainUntil && (_executing || from == null || from != item.RestState)) {
             // Cadena que llegó de otro PC: no se devuelve. Un golpe de este jugador desde el reposo sí cuenta aunque acabe
             // de llegar la cadena de otro: el farol de la Compañía se enciende con golpes seguidos de los dos
@@ -3899,6 +3909,10 @@ internal sealed partial class FsmStateSync {
 
         if (state == item.RestState) {
             item.LocalChain = false;
+        }
+
+        if (IsTollMachine(item)) {
+            item.TollInUse = Array.IndexOf(TollAskingStates, state) >= 0 && (item.TollInUse || send && state == TollPressedState);
         }
 
         // Lo que solo vale para el caballero de este PC no se copia (ver IsQuakeFloorToggle); la rotura que siga, sí
@@ -3953,6 +3967,10 @@ internal sealed partial class FsmStateSync {
             }
         }
 
+        if (item.TollInUse && !YieldToll(item, from, state)) {
+            return;
+        }
+
         // Se sigue la cadena del otro PC paso a paso (también si aquí ya volvió al reposo o va por otro paso). Un estado
         // que vuelve a sí mismo (un segundo golpe aún en "Hit") también: antes se saltaba y los contadores se desviaban
         item.RemoteChainUntil = Time.unscaledTime + 3f;
@@ -3982,6 +4000,48 @@ internal sealed partial class FsmStateSync {
         }
 
         ApplyRemoteState(item, state);
+    }
+
+    /// <summary>Un peaje (puerta, ascensor o banco): su máquina le quita el control al caballero que la usa y le pregunta.</summary>
+    private static bool IsTollMachine(Tracked item) => item.Fsm.FsmName is "Toll Machine" or "Toll Machine Bench";
+
+    /// <summary>El caballero de este PC pulsa para usar un peaje (a ese estado solo se llega con su botón).</summary>
+    private static bool IsTollPress(Tracked item, string state) => state == TollPressedState && IsTollMachine(item);
+
+    private const string TollPressedState = "Can Inspect?";
+    private const string TollPaidState = "Yes";
+
+    /// <summary>Estados de un peaje desde que se pulsa hasta que se contesta.</summary>
+    private static readonly string[] TollAskingStates = {
+        TollPressedState, "Take Control", "Check Proximity", "Move Hero Right", "Move Hero Left", "Turn Hero Left",
+        "Turn Hero Right", "Box Up", "Send Text"
+    };
+
+    /// <summary>
+    /// Dos jugadores usan el mismo peaje a la vez (los dos pulsaron antes de que llegara el paso del otro). Se lo queda el
+    /// de id más bajo y el otro lo suelta y recupera el control. Antes cada máquina se ponía a seguir a la del otro: nadie
+    /// veía la pregunta y los dos caballeros se quedaban quietos. Si el otro ya pagó, siempre se sigue lo suyo.
+    /// Devuelve si se sigue el paso del otro.
+    /// </summary>
+    private bool YieldToll(Tracked item, SessionPlayer from, string state) {
+        var name = $"{item.Fsm.gameObject.name}/{item.Fsm.FsmName}";
+        if (_session != null && from.Id > _session.LocalId && state != TollPaidState) {
+            Log.Info($"{name}: {from.Name} lo usa a la vez ({state}); se lo queda este jugador (id más bajo)");
+            return false;
+        }
+
+        item.TollInUse = false;
+        Log.Info($"{name}: {from.Name} lo usa a la vez ({state}); este jugador lo suelta ({item.Fsm.ActiveStateName})");
+        if (state == TollPaidState) {
+            // La pregunta la cierra TollOnce, con su aviso
+            return true;
+        }
+
+        if (!Features.PartnerConversations.CloseOpenBoxes()) {
+            Features.PartnerConversations.GiveControlBack(_session);
+        }
+
+        return true;
     }
 
     /// <summary>

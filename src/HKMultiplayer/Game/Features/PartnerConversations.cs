@@ -398,6 +398,11 @@ internal sealed class PartnerConversations {
             }
         }
 
+        GiveControlBack(session);
+    }
+
+    /// <summary>Devuelve la pausa y el control al caballero (si no está caído).</summary>
+    internal static void GiveControlBack(GameSession session) {
         if (PlayerData.instance != null) {
             PlayerData.instance.disablePause = false;
         }
@@ -410,13 +415,13 @@ internal sealed class PartnerConversations {
     }
 
     /// <summary>"Dialogue Page Control" del texto del sí/no (<c>DialogueManager/Text YN</c>).</summary>
-    private static PlayMakerFSM YesNoPageControl() {
+    internal static PlayMakerFSM YesNoPageControl() {
         var text = HutongGames.PlayMaker.FsmVariables.GlobalVariables.FindFsmGameObject("DialogueTextYN")?.Value;
         return text != null ? PlayMakerFSM.FindFsmOnGameObject(text, "Dialogue Page Control") : null;
     }
 
     /// <summary>Si la pregunta del sí/no está en pantalla: su control salió del reposo ("Idle", o "Init" al empezar).</summary>
-    private static bool YesNoOpen(PlayMakerFSM pageControl) =>
+    internal static bool YesNoOpen(PlayMakerFSM pageControl) =>
         pageControl != null && pageControl.ActiveStateName is not ("Idle" or "Init" or "" or null);
 
     private PlayMakerFSM[] BoxFsmsOf() {

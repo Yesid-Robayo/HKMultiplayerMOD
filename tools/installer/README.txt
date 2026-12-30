@@ -11,7 +11,10 @@ You need:
     installer with Wine (it needs Wine Mono, see the README on GitHub) or install by hand
     (section 2).
     The Xbox/Game Pass version is not tested and the installer doesn't look for it.
-  - Every player must have the SAME version of HKMultiplayer installed.
+    To play with other mods, like Randomizer, there is an EXPERIMENTAL version for Hollow Knight
+    1.5.78.11833 (Steam > Properties > Betas). It comes in this same package: the installer
+    detects the game version and leaves your other mods in place. It may have bugs.
+  - Every player must have the SAME version of HKMultiplayer and of Hollow Knight.
 
 The mod uses the game's language (the same 11 languages as the game).
 
@@ -39,6 +42,7 @@ The installer:
     and can't be installed together.
   - Moves any other mods to the Mods\Disabled folder (mods built for another Modding API version
     can break the game); before installing it tells you which ones. Uninstalling puts them back.
+    On Hollow Knight 1.5.78 it leaves them where they are.
 
 Then open Hollow Knight from Steam: "Multiplayer" appears in the main menu.
 
@@ -76,6 +80,8 @@ If you'd rather not use the installer, or it doesn't work on your PC:
   5. Copy the contents of the package's "files\hollow_knight_Data\Managed" folder into
      <game folder>\hollow_knight_Data\Managed. When Windows asks, choose "Replace the files in the
      destination".
+     On Hollow Knight 1.5.78.11833, use the "files-1.5.78" folder instead and leave your other
+     mods in place (step 4 is only for "HollowKnightCoop").
   6. Open the game: "Multiplayer" appears in the main menu.
 
 If you already have the Modding API for this game version (for example from Lumafly or Scarab),

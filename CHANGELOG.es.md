@@ -9,8 +9,11 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.64.0 (sin publicar todavía)
+## 0.64.0
 
+- **Nuevo: juega con otros mods, como Randomizer (experimental).** El paquete de Windows trae también una versión para Hollow Knight
+  1.5.78.11833, para la que están hechos la mayoría de los mods. Con Randomizer 4, lo que encuentra uno lo reciben todos. Aún no se ha
+  probado entre PCs de verdad y puede tener fallos; el README explica cómo instalarla. Si no usas otros mods, para ti no cambia nada.
 - **Arreglado: las skins tardaban muchísimo en llegar al compañero al jugar por Steam.** Steam las mandaba mucho más despacio de lo que
   podía. El mundo del anfitrión también llega antes al unirse. Si tu internet va lento, la partida sigue yendo primero y las skins
   esperan.
@@ -26,6 +29,10 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **El texto para revivir a alguien se cortaba** si había caído junto al borde de la pantalla. Ahora sale siempre entero.
 - **Tres o más jugadores comprando lo mismo a la vez con «Compartir objetos».** Uno podía quedarse sin la devolución. Ahora recuperan
   el geo todos menos el que paga.
+- **Arreglado: las estaciones de ciervo podían cobrar a dos jugadores.** Si tu compañero pagaba mientras tenías la pregunta abierta, al
+  decir que sí también se te cobraba. Ahora la pregunta se cierra y conservas tu geo.
+- **Arreglado: dos jugadores usando el mismo peaje a la vez** podían quedarse los dos sin moverse y sin ver la pregunta. Ahora le sale a
+  uno y el otro sigue moviéndose. También puedes usarlo justo después de que tu compañero diga que no.
 - **Menos trabajo para los invitados en las peleas de jefes.** Repetir algunos ataques, como el teletransporte del Tirano de Almas,
   recorría la sala entera cada vez.
 - **Tus amigos ya no ven «Coop (0) · None» en Steam** mientras te unes o reconectas.

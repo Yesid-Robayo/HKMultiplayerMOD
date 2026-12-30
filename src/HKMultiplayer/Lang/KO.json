@@ -515,6 +515,7 @@
  "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "월드 사본을 저장할 공간이 없습니다. 이미 {0}개가 있습니다. 호스트하려면 하나를 삭제하세요.",
  "World copy for guests": "게스트용 월드 사본",
  "You already had it: your partner bought it. You weren't charged": "이미 가지고 있었습니다. 동료가 샀습니다. 비용이 청구되지 않았습니다",
+ "Your partner already paid. You weren't charged": "동료가 이미 지불했습니다. 비용이 청구되지 않았습니다",
  "{0} bought the same thing at the same time: {1} geo refunded": "{0}이(가) 같은 것을 동시에 샀습니다. {1} 지오를 돌려받았습니다",
  "{0} brought progress from this world played without you: it was merged.": "{0}이(가) 당신 없이 진행한 이 월드의 진행 상황을 가져왔습니다. 합쳤습니다.",
  "Heal partners with Focus": "집중으로 동료 회복",

@@ -35,6 +35,15 @@ BouncyCastle.Cryptography       2.5.1     MIT       https://www.bouncycastle.org
 Newtonsoft.Json                 11.0.1    MIT       https://www.newtonsoft.com/json
 System.ValueTuple               4.5.0     MIT       https://github.com/dotnet/runtime
 
+The Windows package also includes, in "files-1.5.78", the official Modding API
+77 for Hollow Knight 1.5.78.11833, unmodified, with the game's
+Assembly-CSharp.dll patched by it and the libraries it ships with: MonoMod
+21.4.29.1, Mono.Cecil 0.11.3, unityscenerepacker 2.4.0, Newtonsoft.Json and
+the mscorlib.dll of Mono (MIT, https://www.mono-project.com).
+El paquete de Windows incluye también, en "files-1.5.78", la Modding API 77
+oficial para Hollow Knight 1.5.78.11833, sin modificar, con el
+Assembly-CSharp.dll del juego ya parcheado por ella y sus bibliotecas.
+
 
 -------------------------------------------------------------------------------
 Hollow Knight Modding API

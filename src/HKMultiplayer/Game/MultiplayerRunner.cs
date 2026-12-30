@@ -101,6 +101,9 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
     /// <summary>Saca al Forjador de su sala a quien tiene las 4 mejoras sin su última charla.</summary>
     public Features.NailsmithDeparture Nailsmith { get; } = new();
 
+    /// <summary>Estaciones y peajes: si paga un compañero, a quien tenía la pregunta abierta no se le cobra.</summary>
+    public Features.TollOnce Tolls { get; } = new();
+
     /// <summary>Viajar juntos en ciervo desde la misma estación.</summary>
     public Features.StagTogether Stag { get; } = new();
 
@@ -558,6 +561,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             Grimmchild.Update(scene);
             ShamanQuest.Update(scene);
             Nailsmith.Update(scene);
+            Tolls.Update();
             Stag.Update(scene);
             DreamGateTravel.Update(scene);
             Colosseum.Update(scene);

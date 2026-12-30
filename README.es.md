@@ -320,6 +320,8 @@ Modding API de Hollow Knight.
 - Una partida con 4 jugadores entre PCs de verdad.
 - Jugar entre un Mac y un PC con Windows, y en los Mac con Intel.
 - Linux nativo (el paquete y su instalador están listos, pero nadie los ha probado aún).
+- La versión experimental para Hollow Knight 1.5.78 entre PCs de verdad (ver
+  [Con otros mods](#con-otros-mods-hollow-knight-1578-experimental)).
 
 Limitaciones conocidas:
 
@@ -336,7 +338,8 @@ Más detalle en [docs/arquitectura.md](docs/arquitectura.md#limitaciones-conocid
 
 > [!NOTE]
 > Necesitas **Hollow Knight 1.5.12620 en Windows** (la versión actual de Steam; la de GOG también vale), **en macOS**
-> (Steam, probado por la comunidad) **o en Linux** (con Proton, o nativo de forma experimental). Todos los jugadores
+> (Steam, probado por la comunidad) **o en Linux** (con Proton, o nativo de forma experimental). Para jugar con otros
+> mods hay una [versión experimental para la 1.5.78](#con-otros-mods-hollow-knight-1578-experimental). Todos los jugadores
 > tienen que tener **la misma versión** de HKMultiplayer, y los de sistemas distintos pueden jugar juntos. La versión de
 > Xbox/Game Pass no está probada.
 
@@ -362,10 +365,11 @@ Si prefieres no usarlo, instálalo a mano (más abajo).
 
 - Busca la carpeta del juego (Steam, sus bibliotecas y las rutas típicas); si hay varias, la eliges en la lista, y si
   no la encuentra, con *Buscar…*.
-- Comprueba que el juego es la versión 1.5.12620 y que está cerrado, y que el paquete está completo (`SHA256SUMS.txt`).
+- Comprueba que el juego es la versión 1.5.12620 (o la 1.5.78.11833, experimental) y que está cerrado, y que el paquete está completo (`SHA256SUMS.txt`).
 - Guarda en `<juego>\HKMultiplayer-backup` una copia de cada archivo que cambia y lo apunta todo en `manifest.txt`.
 - Quita el mod anterior **HollowKnightCoop** si está y aparta los demás mods a `Mods\Disabled`, diciéndote cuáles
-  antes de instalar (los hechos para otra versión de la Modding API pueden romper el juego).
+  antes de instalar (los hechos para otra versión de la Modding API pueden romper el juego). En la 1.5.78 los deja en su
+  sitio.
 - Copia la Modding API y el mod, y comprueba lo copiado. Instalar una versión nueva encima es una actualización.
 - Al abrirse mira en GitHub: si hay una versión más nueva que el paquete, un cartel arriba ofrece descargarla.
   **Novedades** (abajo a la derecha) enseña lo que trae esa versión, o la del paquete si no hay otra más nueva.
@@ -383,6 +387,27 @@ Si prefieres no usarlo, instálalo a mano (más abajo).
 
 ¿Prefieres no usar el instalador? El `LEEME.txt` (español) y el `README.txt` (inglés) del paquete explican la
 **instalación a mano**, cómo abrir el puerto y qué hacer si algo falla.
+
+### Con otros mods: Hollow Knight 1.5.78 (experimental)
+
+La mayoría de los mods, como Randomizer, están hechos para una versión anterior del juego, la **1.5.78.11833**. El mismo
+paquete de Windows trae también una versión experimental de HKMultiplayer para ella, para jugar en cooperativo con ellos.
+
+1. En Steam, abre *Propiedades › Betas* de Hollow Knight y elige **1.5.78.11833**. Antes, apaga *Steam Cloud* o haz una
+   copia de tus partidas.
+2. Instala tus mods como siempre, por ejemplo con Lumafly o Scarab.
+3. Abre **`HKMultiplayer Setup.exe`** y pulsa **Instalar**. Detecta la versión del juego y deja tus otros mods en su
+   sitio.
+
+- **Todos necesitan la versión 1.5.78.11833 del juego.** No se puede jugar con alguien que tenga la 1.5.12620, y los
+  mundos coop de una versión no se abren en la otra.
+- **Randomizer 4 funciona en cooperativo:** lo que encuentra uno lo reciben todos, también con las puertas sorteadas.
+  Todos necesitan la misma versión de Randomizer y de ItemChanger.
+- **Los demás mods funcionan, pero no se sincronizan:** lo que añaden puede no verse igual para todos.
+- **Aún sin probar:** jugar por Steam entre dos cuentas, actualizar desde el juego, la vibración del mando, macOS y los
+  mods que amplían Randomizer.
+
+Si no usas otros mods, quédate en la versión actual del juego: es la más probada.
 
 ### macOS (probado por la comunidad)
 
@@ -536,7 +561,7 @@ aturdidos cuando pegan varios a la vez.
 
 | Componente | Para qué se usa |
 |---|---|
-| **Hollow Knight Modding API** (Unity 6) | Carga del mod y ganchos del juego. Versión modificada para 1.5.12620, incluida en [`modding-api/`](modding-api). |
+| **Hollow Knight Modding API** (Unity 6) | Carga del mod y ganchos del juego. Versión modificada para 1.5.12620, incluida en [`modding-api/`](modding-api). La versión experimental para la 1.5.78 usa la API 77 oficial; su código está en la rama [`hk-1.5.78`](https://github.com/Yesid-Robayo/HKMultiplayerMOD/tree/hk-1.5.78). |
 | **MonoMod** | Ganchos sobre el código del juego (`MMHOOK_*.dll`, `MonoMod.RuntimeDetour`). |
 | **PlayMaker** | Lectura y control de las máquinas de estados del juego: enemigos, jefes, ascensores, rejas, arenas, diálogos. |
 | **BouncyCastle** | Cifrado: X25519, HKDF-SHA256 con el código de la partida y ChaCha20-Poly1305 en cada paquete. |

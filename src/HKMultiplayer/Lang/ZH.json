@@ -515,6 +515,7 @@
  "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "没有空间保存世界副本：你已有 {0} 个。如果想主持它，请删除一个。",
  "World copy for guests": "为客人保存世界副本",
  "You already had it: your partner bought it. You weren't charged": "你已经有了：同伴买下了它。没有向你收费",
+ "Your partner already paid. You weren't charged": "同伴已经付过了。没有向你收费",
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} 同时买了同样的东西：已退还 {1} 吉欧",
  "{0} brought progress from this world played without you: it was merged.": "{0} 带来了在你不在时这个世界的进度：已合并。",
  "Heal partners with Focus": "用凝聚治疗同伴",

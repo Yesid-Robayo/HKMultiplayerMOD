@@ -515,6 +515,7 @@
  "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "ワールドのコピーを保存する空きがありません（すでに {0} 個）。ホストしたい場合は1つ削除してください。",
  "World copy for guests": "ゲスト用のワールドコピー",
  "You already had it: your partner bought it. You weren't charged": "すでに持っています。仲間が買いました。料金はかかりませんでした",
+ "Your partner already paid. You weren't charged": "仲間がすでに支払いました。料金はかかりませんでした",
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} が同時に同じものを買いました。{1} ジオを返金しました",
  "{0} brought progress from this world played without you: it was merged.": "{0} があなた抜きで進めたこのワールドの進行を持ってきました。統合しました。",
  "Heal partners with Focus": "集中で仲間を回復",

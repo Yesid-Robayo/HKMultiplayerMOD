@@ -318,6 +318,8 @@ lower the limit under *Options › Players in your games*), written from scratch
 - A game with 4 players between real PCs.
 - Playing between a Mac and a Windows PC, and on Intel Macs.
 - Native Linux (the package and its installer are ready but nobody has tried them yet).
+- The experimental version for Hollow Knight 1.5.78 between real PCs (see
+  [With other mods](#with-other-mods-hollow-knight-1578-experimental)).
 
 Known limitations:
 
@@ -334,7 +336,8 @@ More detail (in Spanish) in [docs/arquitectura.md](docs/arquitectura.md#limitaci
 
 > [!NOTE]
 > You need **Hollow Knight 1.5.12620 on Windows** (the current Steam version; GOG works too), **on macOS** (Steam,
-> tested by the community) **or on Linux** (with Proton, or native as an experiment). All players must have **the same
+> tested by the community) **or on Linux** (with Proton, or native as an experiment). To play with other mods there is
+> an [experimental version for 1.5.78](#with-other-mods-hollow-knight-1578-experimental). All players must have **the same
 > version** of HKMultiplayer, and players on different systems can play together. The Xbox/Game Pass version is not
 > tested.
 
@@ -359,10 +362,10 @@ it, install by hand (below).
 
 - Finds the game folder (Steam, its libraries and the usual paths); if there are several, you pick one from the list,
   and if none is found, you use *Browse…*.
-- Checks that the game is version 1.5.12620 and closed, and that the package is complete (`SHA256SUMS.txt`).
+- Checks that the game is version 1.5.12620 (or 1.5.78.11833, experimental) and closed, and that the package is complete (`SHA256SUMS.txt`).
 - Saves a copy of every file it changes in `<game>\HKMultiplayer-backup` and records everything in `manifest.txt`.
 - Removes the old **HollowKnightCoop** mod if present and moves other mods to `Mods\Disabled`, telling you which ones
-  before installing (mods built for another Modding API version can break the game).
+  before installing (mods built for another Modding API version can break the game). On 1.5.78 it leaves them in place.
 - Copies the Modding API and the mod, and verifies the copy. Installing a new version on top is an update.
 - When it opens it checks GitHub: if there is a newer version than the package, a notice at the top offers to download
   it. **What's new** (bottom right) shows what that version brings, or this package's one if there is none newer.
@@ -381,6 +384,27 @@ it, install by hand (below).
 
 Rather not use the installer? The package's `README.txt` (English) and `LEEME.txt` (Spanish) explain the **manual
 installation**, how to open the port and what to do if something fails.
+
+### With other mods: Hollow Knight 1.5.78 (experimental)
+
+Most mods, like Randomizer, are made for an older version of the game, **1.5.78.11833**. The same Windows package also
+has an experimental version of HKMultiplayer for it, so you can play co-op with them.
+
+1. In Steam, open Hollow Knight's *Properties › Betas* and choose **1.5.78.11833**. Turn off *Steam Cloud* or back up
+   your saves first.
+2. Install your mods as usual, for example with Lumafly or Scarab.
+3. Open **`HKMultiplayer Setup.exe`** and click **Install**. It detects the game version and leaves your other mods
+   where they are.
+
+- **Everyone needs game version 1.5.78.11833.** You can't play with someone on 1.5.12620, and co-op worlds from one
+  version don't open in the other.
+- **Randomizer 4 works in co-op:** what one player finds, everyone gets, and room randomizer is supported. Everyone needs
+  the same version of Randomizer and ItemChanger.
+- **Other mods run, but they aren't synced:** what they add may not look the same for everyone.
+- **Not tested yet:** playing through Steam between two accounts, updating from the game, controller vibration, macOS, and
+  mods that extend Randomizer.
+
+If you don't use other mods, stay on the current version of the game: it's the one with the most testing.
 
 ### macOS (tested by the community)
 
@@ -531,7 +555,7 @@ stunned when several players hit them at once.
 
 | Component | Used for |
 |---|---|
-| **Hollow Knight Modding API** (Unity 6) | Loading the mod and hooking the game. A modified version for 1.5.12620, included in [`modding-api/`](modding-api). |
+| **Hollow Knight Modding API** (Unity 6) | Loading the mod and hooking the game. A modified version for 1.5.12620, included in [`modding-api/`](modding-api). The experimental version for 1.5.78 uses the official API 77; its code is in the [`hk-1.5.78`](https://github.com/Yesid-Robayo/HKMultiplayerMOD/tree/hk-1.5.78) branch. |
 | **MonoMod** | Hooks into the game's code (`MMHOOK_*.dll`, `MonoMod.RuntimeDetour`). |
 | **PlayMaker** | Reading and driving the game's state machines: enemies, bosses, elevators, gates, arenas, dialogues. |
 | **BouncyCastle** | Encryption: X25519, HKDF-SHA256 with the game code and ChaCha20-Poly1305 on every packet. |

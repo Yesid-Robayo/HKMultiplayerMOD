@@ -515,6 +515,7 @@
  "There's no room for a copy of the world: you have {0}. Delete one if you want to be able to host it.": "Нет места для копии мира: у вас уже {0}. Удалите один, если хотите иметь возможность его открыть.",
  "World copy for guests": "Копия мира для гостей",
  "You already had it: your partner bought it. You weren't charged": "У вас это уже было: купил напарник. С вас ничего не списано",
+ "Your partner already paid. You weren't charged": "Напарник уже заплатил. С вас ничего не списано",
  "{0} bought the same thing at the same time: {1} geo refunded": "{0} купил то же самое в тот же момент: возвращено {1} гео",
  "{0} brought progress from this world played without you: it was merged.": "{0} принёс прогресс этого мира, сыгранный без вас: он объединён.",
  "Heal partners with Focus": "Лечить напарников фокусом",
