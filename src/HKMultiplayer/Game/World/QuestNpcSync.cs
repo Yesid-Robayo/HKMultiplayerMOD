@@ -643,7 +643,7 @@ internal sealed class QuestNpcSync {
     }
 
     private void AddToggles<T>(Func<T, string> field) where T : MonoBehaviour {
-        foreach (var toggle in UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (var toggle in HKMultiplayer.Util.Compat.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             AddToggle(field(toggle), toggle);
         }
     }

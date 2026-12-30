@@ -186,9 +186,9 @@ internal sealed class PartnerGrass {
         }
 
         var layers = 0;
-        layers |= Add(Object.FindObjectsByType<GrassBehaviour>(FindObjectsSortMode.None));
-        layers |= Add(Object.FindObjectsByType<GrassSpriteBehaviour>(FindObjectsSortMode.None));
-        layers |= Add(Object.FindObjectsByType<Grass>(FindObjectsSortMode.None));
+        layers |= Add(HKMultiplayer.Util.Compat.FindObjectsByType<GrassBehaviour>(FindObjectsSortMode.None));
+        layers |= Add(HKMultiplayer.Util.Compat.FindObjectsByType<GrassSpriteBehaviour>(FindObjectsSortMode.None));
+        layers |= Add(HKMultiplayer.Util.Compat.FindObjectsByType<Grass>(FindObjectsSortMode.None));
         _filter = new ContactFilter2D { useTriggers = true, useLayerMask = true, layerMask = layers };
     }
 

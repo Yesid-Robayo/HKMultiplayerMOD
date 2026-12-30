@@ -228,7 +228,7 @@ internal sealed class BenchReturn {
         var hero = Knight.Instance;
         var body = hero.GetComponent<Rigidbody2D>();
         if (body != null) {
-            body.linearVelocity = Vector2.zero;
+            body.velocity = Vector2.zero;
         }
 
         hero.SetHazardRespawn(position, hero.cState.facingRight);
@@ -248,7 +248,7 @@ internal sealed class BenchReturn {
             return Ground(other.position);
         }
 
-        foreach (var gate in Object.FindObjectsByType<TransitionPoint>(FindObjectsSortMode.None)) {
+        foreach (var gate in HKMultiplayer.Util.Compat.FindObjectsByType<TransitionPoint>(FindObjectsSortMode.None)) {
             if (gate.respawnMarker != null && InActiveScene(gate.gameObject)) {
                 return Ground(gate.respawnMarker.transform.position);
             }

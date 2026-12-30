@@ -387,7 +387,7 @@ internal sealed class BreakableSync {
     }
 
     private void ScanKind(Kind kind) {
-        foreach (var found in UnityEngine.Object.FindObjectsByType(kind.Type, FindObjectsInactive.Include,
+        foreach (var found in HKMultiplayer.Util.Compat.FindObjectsByType(kind.Type, FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             var component = (MonoBehaviour) found;
             // Un componente derivado (p. ej. de Breakable) se apunta una sola vez, con el primer tipo que encaje

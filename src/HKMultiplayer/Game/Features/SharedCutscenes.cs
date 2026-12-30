@@ -121,12 +121,6 @@ internal sealed class SharedCutscenes {
 
     private float _nextVideoCheck;
 
-    /// <summary>Coloca el vídeo delante de la cámara y a su escala (privado en el juego).</summary>
-    private static readonly System.Reflection.MethodInfo PlaceVideoMethod = typeof(CinematicPlayer).GetMethod(
-        "OnCameraAspectChanged", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-    private readonly object[] _placeVideoArgs = new object[1];
-
     // ---- Host ----
 
     private sealed class Watch {
@@ -304,7 +298,7 @@ internal sealed class SharedCutscenes {
             _watchers = 1;
             _waitingFor = string.Empty;
             _pendingPull = null;
-            _videoPlayers = UnityEngine.Object.FindObjectsByType<CinematicPlayer>(FindObjectsSortMode.None);
+            _videoPlayers = HKMultiplayer.Util.Compat.FindObjectsByType<CinematicPlayer>(FindObjectsSortMode.None);
             _nextVideoCheck = 0f;
             Log.Info($"Cinemática compartida: {name}{(_pulled ? " (llevado por un compañero)" : string.Empty)}");
             Report(ReportKind.Started, name, _pulled);
@@ -478,15 +472,7 @@ internal sealed class SharedCutscenes {
             }
 
             Log.Info($"Vídeo de {player.name} fuera de la cámara ({position.x:0.0}, {position.y:0.0}): se coloca delante");
-            if (PlaceVideoMethod != null) {
-                _placeVideoArgs[0] = ForceCameraAspect.CurrentViewportAspect;
-                PlaceVideoMethod.Invoke(player, _placeVideoArgs);
-            }
-
-            position = player.transform.position;
-            if (Mathf.Abs(position.x - cameraPosition.x) >= 0.01f || Mathf.Abs(position.y - cameraPosition.y) >= 0.01f) {
-                player.transform.position = new Vector3(cameraPosition.x, cameraPosition.y, position.z);
-            }
+            player.transform.position = new Vector3(cameraPosition.x, cameraPosition.y, position.z);
         }
     }
 

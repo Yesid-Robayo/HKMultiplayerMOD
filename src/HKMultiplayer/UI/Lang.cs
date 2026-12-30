@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using HKMultiplayer.Util;
 using Newtonsoft.Json;
-using TeamCherry.Localization;
+using global::Language;
 
 namespace HKMultiplayer.UI;
 
@@ -61,7 +61,7 @@ internal static class Lang {
     public static LanguageCode Current {
         get {
             try {
-                return TeamCherry.Localization.Language.CurrentLanguage();
+                return global::Language.Language.CurrentLanguage();
             } catch (Exception) {
                 return LanguageCode.EN;
             }
@@ -156,8 +156,8 @@ internal static class Lang {
     /// </summary>
     public static string GameText(string sheet, string key, string spanish, string english) {
         try {
-            if (TeamCherry.Localization.Language.Has(key, sheet)) {
-                var text = TeamCherry.Localization.Language.Get(key, sheet);
+            if (global::Language.Language.Has(key, sheet)) {
+                var text = global::Language.Language.Get(key, sheet);
                 if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith("#!#")) {
                     return text.Trim();
                 }

@@ -19,6 +19,18 @@ internal static class CharacterData {
     /// <summary>Propiedad del JSON del personaje con sus objetos de sala individuales.</summary>
     private const string SceneItemsProperty = "_sceneItems";
 
+    /// <summary>Lo que ya recibió en un mundo de ItemChanger (<see cref="ItemChangerSync"/>).</summary>
+    private const string FoundItemsProperty = "_foundItems";
+
+    public static JArray FoundItems(JObject character) => character?[FoundItemsProperty] as JArray;
+
+    /// <summary>Apunta en el personaje lo que ya recibió (nada si es null).</summary>
+    public static void SetFoundItems(JObject character, JArray items) {
+        if (items != null) {
+            character[FoundItemsProperty] = items;
+        }
+    }
+
     /// <summary>Máximo de objetos de sala individuales aceptados de otro PC.</summary>
     private const int MaxSceneItems = 4000;
 
@@ -511,6 +523,10 @@ internal static class CharacterData {
         }
 
         clean[SceneItemsProperty] = items;
+        if (FoundItems(character) is { } found) {
+            clean[FoundItemsProperty] = ModWorldData.CleanItems(found);
+        }
+
         if (OwnsGhosts(character)) {
             clean[OwnGhostsProperty] = true;
         }

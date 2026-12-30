@@ -2099,7 +2099,7 @@ internal sealed partial class EnemySync {
         }
 
         Transform top = null;
-        foreach (var marker in UnityEngine.Object.FindObjectsByType<HazardRespawnMarker>(FindObjectsInactive.Include,
+        foreach (var marker in HKMultiplayer.Util.Compat.FindObjectsByType<HazardRespawnMarker>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             var parent = marker.transform.parent;
             if (parent != null && parent.parent != null && parent.parent.name == AscendRespawns &&
@@ -2325,7 +2325,7 @@ internal sealed partial class EnemySync {
         // soltarlo quedaba apuntado dos veces y en el otro PC se encendía también el suyo, en el mismo sitio que la copia
         _spawnerHeld.Clear();
         if (SpawnerEnemyField != null) {
-            foreach (var spawner in UnityEngine.Object.FindObjectsByType<EnemySpawner>(FindObjectsInactive.Include,
+            foreach (var spawner in HKMultiplayer.Util.Compat.FindObjectsByType<EnemySpawner>(FindObjectsInactive.Include,
                          FindObjectsSortMode.None)) {
                 if (SpawnerEnemyField.GetValue(spawner) is GameObject held && held != null) {
                     _spawnerHeld.Add(held);
@@ -2395,7 +2395,7 @@ internal sealed partial class EnemySync {
     private uint? CreatorId(GameObject clone) {
         if (_creatorIds == null) {
             _creatorIds = new Dictionary<GameObject, uint>();
-            foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
+            foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                          FindObjectsSortMode.None)) {
                 if (fsm.gameObject.scene.buildIndex < 0 || IsEnemyObject(fsm.transform)) {
                     continue;
@@ -3217,7 +3217,7 @@ internal sealed partial class EnemySync {
                 return MovesSceneObject(enemy, action.Fsm.GetOwnerDefaultTarget(moveTo.gameObject));
             case HutongGames.PlayMaker.Actions.iTweenMoveBy moveBy:
                 return MovesSceneObject(enemy, action.Fsm.GetOwnerDefaultTarget(moveBy.gameObject));
-            case HutongGames.PlayMaker.Actions.SendEventToRegister register:
+            case global::SendEventToRegister register:
                 return register.eventName?.Value != null && EffectRegisterEvents.Contains(register.eventName.Value);
             // Un efecto que su lógica pone en un punto (la carga del orbe del Maestro de Almas, en el punto al azar donde
             // saldrá): el punto llega con las variables del efecto. Sin esto la carga salía donde estuviera y el orbe en otro
@@ -5850,7 +5850,7 @@ internal sealed partial class EnemySync {
 
     /// <summary>Las zonas de despertar de la sala que avisan a la lógica de ese enemigo (la suya o la de un hijo).</summary>
     private List<EnemyWakeRegion> FindWakeRegions(Enemy enemy) {
-        _wakeRegionCache ??= UnityEngine.Object.FindObjectsByType<EnemyWakeRegion>(FindObjectsInactive.Include,
+        _wakeRegionCache ??= HKMultiplayer.Util.Compat.FindObjectsByType<EnemyWakeRegion>(FindObjectsInactive.Include,
             FindObjectsSortMode.None);
         var found = new List<EnemyWakeRegion>();
         foreach (var region in _wakeRegionCache) {
@@ -8491,7 +8491,7 @@ internal sealed partial class EnemySync {
                     // (`Jellyfish Spawner`) con SPAWN así. Sin esto la fábrica funcionaba solo en el PC que lo movía y sus
                     // medusas no llegaban a los demás (las veía y las sufría uno solo). Solo cuentan los que crean cosas
                     // (ver abajo): las burbujas del Recipiente Puro escuchan BLAST y van como efecto (EffectRegisterEvents)
-                    if (action is HutongGames.PlayMaker.Actions.SendEventToRegister register &&
+                    if (action is global::SendEventToRegister register &&
                         !string.IsNullOrEmpty(register.eventName?.Value)) {
                         (registered ??= new HashSet<string>()).Add(register.eventName.Value);
                         continue;

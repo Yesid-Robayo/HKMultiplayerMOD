@@ -140,7 +140,7 @@ internal sealed class PartnerDreamThoughts {
         var key = reader.ReadString(128);
         var gm = GameManager.instance;
         if (from.IsLocal || _display == null || gm == null || gm.sceneName != scene ||
-            !TeamCherry.Localization.Language.Has(key, sheet)) {
+            !global::Language.Language.Has(key, sheet)) {
             return;
         }
 

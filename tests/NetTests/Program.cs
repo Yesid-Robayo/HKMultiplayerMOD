@@ -56,6 +56,7 @@ public static partial class Program {
         RunSafeFileTests();
         RunBackupRetentionTests();
         RunWorldCopyTests();
+        RunModWorldDataTests();
         RunWorldMergeTests();
         RunLogSummaryTests();
         RunOutageTests();

@@ -43,7 +43,8 @@ public static partial class WorldStore {
             Clock = WorldClock.Copy(info.Clock),
             OwnerKeyHash = info.OwnerKeyHash,
             OwnerName = info.OwnerName ?? string.Empty,
-            WorldJson = world
+            WorldJson = world,
+            ModsText = ModData.ReadSharedText(info.Id)
         };
         if (withBase && ReadBase(info) is { } origin) {
             packet.BaseJson = origin;
@@ -138,6 +139,10 @@ public static partial class WorldStore {
                 DropTwin(info.Id, pair.Key);
             }
 
+            if (packet.ModsText != null) {
+                ModData.WriteSharedText(info.Id, packet.ModsText);
+            }
+
             info.PlayTime = packet.PlayTime;
             info.Area = packet.Area;
             info.LastSaved = packet.LastSaved;
@@ -184,6 +189,7 @@ public static partial class WorldStore {
         if (existing.OwnerKeyHash == mine && Load(existing.Id) is { } data) {
             var inside = CharacterData.Extract(data.playerData, data.sceneData);
             CharacterData.SetSavedName(inside, OwnName());
+            CharacterData.SetFoundItems(inside, ModData.ReadOwnerItems(existing.Id));
             best = WorldMerge.MostPlayed(best, inside);
         }
 

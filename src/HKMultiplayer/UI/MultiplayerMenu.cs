@@ -967,7 +967,7 @@ internal sealed partial class MultiplayerMenu : GameStyledMenu {
                     $"  ·  {FormatTime(pd.playTime)}  ·  {AreaName(pd.mapZone.ToString())}{mode}";
         var button = AddButton(_saveList, label, () => {
             var name = _newWorldName.text.Trim().Length > 0 ? _newWorldName.text : Lang.F("Partida {0}", "Save {0}", slot);
-            var world = WorldStore.CreateFromSave(name, data);
+            var world = WorldStore.CreateFromSave(name, data, slot);
             if (world == null) {
                 ShowPage(HostPage);
                 return;

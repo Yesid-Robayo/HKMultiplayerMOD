@@ -170,6 +170,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
 
     public PartyAbilities PartyAbilities { get; } = new();
     public SharedItems SharedItems { get; } = new();
+    public ItemChangerSync ItemChangerSync { get; } = new();
 
     /// <summary>El jugador salió de un mundo ajeno: al llegar al menú se deja la partida.</summary>
     private bool _leaveOnMenu;
@@ -308,6 +309,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Scene.SceneLoads.Install();
         HKMultiplayer.Game.World.PartyAbilities.InstallHooks();
         HKMultiplayer.Game.World.SharedItems.InstallHooks();
+        HKMultiplayer.Game.World.ModData.Install();
         Features.SharedCutscenes.InstallHooks();
         Features.BossPresentation.InstallHooks();
         Features.DreamSync.InstallHooks();
@@ -328,6 +330,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
                 Leave();
             }
         };
+        World.FoundItems = ItemChangerSync.Merge;
         World.WorldRejected += reason => {
             Log.Warn($"No se pudo entrar en el mundo del host: {reason}");
             Notice.Show(reason, 6f);
@@ -335,8 +338,10 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         };
 
         // El host vuelve al menú: antes recoge el personaje de cada invitado
-        On.GameManager.ReturnToMainMenu += (orig, self, saveMode, callback) =>
-            CollectGuestsThen(orig(self, saveMode, callback));
+        On.GameManager.ReturnToMainMenu += (orig, self, saveMode, callback) => {
+            ModData.Leaving = true;
+            return CollectGuestsThen(orig(self, saveMode, callback));
+        };
 
         // Cerrar el juego siendo host con invitados: se recogen sus personajes, se guarda el mundo y entonces se cierra
         Application.wantsToQuit += () => {
@@ -585,6 +590,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
             DreamGates.Update(scene);
             PartyAbilities.Update();
             SharedItems.Update();
+            ItemChangerSync.Update();
             Party.ReportLocal(Cutscenes.Watching ? Features.PlayerStatus.Cutscene
                 : Dreams.InDream ? Features.PlayerStatus.Dream
                 : InStagTravel() ? Features.PlayerStatus.StagTravel
@@ -1119,6 +1125,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         Safely(() => { DreamGates.Detach(); }, "DreamGates.Detach");
         Safely(() => { PartyAbilities.Detach(); }, "PartyAbilities.Detach");
         Safely(() => { SharedItems.Detach(); }, "SharedItems.Detach");
+        Safely(() => { ItemChangerSync.Detach(); }, "ItemChangerSync.Detach");
         Safely(() => { Skins.Detach(); }, "Skins.Detach");
         Safely(() => { Colors.Detach(); }, "Colors.Detach");
         Safely(() => { Duel.Detach(); }, "Duel.Detach");
@@ -1317,6 +1324,7 @@ internal sealed class MultiplayerRunner : MonoBehaviour {
         DreamGates.Attach(session);
         PartyAbilities.Attach(session);
         SharedItems.Attach(session);
+        ItemChangerSync.Attach(session);
         var connected = false;
         session.Connected += () => {
             connected = true;

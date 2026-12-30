@@ -1333,7 +1333,7 @@ internal sealed partial class FsmStateSync {
         }
 
         var hero = Knight.Instance;
-        foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             if (_byFsm.ContainsKey(fsm.Fsm) || fsm.gameObject.scene.buildIndex < 0 ||
                 EnemySync.IsEnemyObject(fsm.transform) ||
@@ -3324,7 +3324,7 @@ internal sealed partial class FsmStateSync {
 
         Vector3? boss = null, hiddenBoss = null;
         float best = 40f, hiddenBest = 40f;
-        foreach (var health in UnityEngine.Object.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
+        foreach (var health in HKMultiplayer.Util.Compat.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
             if (health == null || health.isDead || health.hp < 150 || !health.gameObject.activeInHierarchy) {
                 continue;
             }

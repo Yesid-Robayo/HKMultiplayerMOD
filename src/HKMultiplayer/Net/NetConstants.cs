@@ -11,7 +11,7 @@ public static class NetConstants {
     /// Para qué versión de Hollow Knight es esta compilación del mod: 0, la 1.5.12620; 1, la 1.5.78. Las salas y los
     /// enemigos no son los mismos, así que solo se juntan partidas de la misma.
     /// </summary>
-    public const int GameLine = 0;
+    public const int GameLine = 1;
 
     /// <summary>
     /// Versión del protocolo: si no coincide, no se puede conectar. El byte alto es <see cref="GameLine"/>: así también las

@@ -104,7 +104,6 @@ internal static class CoopSaves {
         cameras.DisableImageEffects();
         PlayMakerFSM.BroadcastEvent("START FADE OUT");
         gm.ui.SetState(UIState.CUTSCENE);
-        gm.RegisterSkippable(opening);
         if (chain != null) {
             chain.Begin();
             while (chain.IsPlaying) {
@@ -118,7 +117,6 @@ internal static class CoopSaves {
         }
 
         gm.inputHandler.SetSkipMode(SkipPromptMode.NOT_SKIPPABLE);
-        gm.DeregisterSkippable(opening);
         _introPlaying = false;
         Log.Info("Introducción terminada: entrando en el mundo del host");
         gm.ContinueGame();
@@ -179,6 +177,7 @@ internal static class CoopSaves {
             gm.playerData.Reset();
             gm.sceneData.Reset();
             gm.profileID = CoopSlot;
+            ModData.StartNew();
             Log.Info($"Mundo coop nuevo: {world.Name} ({world.Mode})");
             gm.StartNewGame(world.Mode == CoopWorldMode.SteelSoul, world.Mode == CoopWorldMode.Godseeker);
             return true;
@@ -191,8 +190,19 @@ internal static class CoopSaves {
             return false;
         }
 
+        ModData.Pending mods;
+        try {
+            mods = ModData.Read(world.Id);
+        } catch (Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException or Newtonsoft.Json.JsonException
+                                        or UnauthorizedAccessException) {
+            // Abrirlo sin ellos dejaría el mundo sin su reparto, y al guardar se perdería
+            Log.Error($"No se abre el mundo {world.Name}: {e.Message}");
+            return false;
+        }
+
         ActiveWorld = world;
         _pendingLoad = data;
+        PendingMods = mods;
         Log.Info($"Cargando el mundo coop {world.Name}");
         // El juego hace su recorrido normal de "continuar partida"; la lectura de la ranura se cambia por el mundo
         gm.LoadGameFromUI(1);
@@ -200,7 +210,7 @@ internal static class CoopSaves {
     }
 
     /// <summary>Juega el mundo de otro (recibido del host) desde el menú principal. Aquí no se guarda nada.</summary>
-    public static bool StartGuest(SaveGameData world) {
+    public static bool StartGuest(SaveGameData world, ModData.Pending mods = null) {
         if (!CanStart) {
             Log.Warn("El mundo del host llegó fuera del menú principal");
             return false;
@@ -210,6 +220,7 @@ internal static class CoopSaves {
         IsHostWorld = false;
         ActiveWorld = new CoopWorldInfo { Id = string.Empty, Name = "Mundo del host" };
         _pendingLoad = world;
+        PendingMods = mods;
         // Un personaje nuevo empieza sin tiempo jugado (el tiempo es de cada personaje)
         _introPending = world.playerData.playTime < 1f;
         GuestIsNew = _introPending;
@@ -218,6 +229,9 @@ internal static class CoopSaves {
         GameManager.instance.LoadGameFromUI(1);
         return true;
     }
+
+    /// <summary>Datos de otros mods que van con la partida que se está cargando.</summary>
+    private static ModData.Pending PendingMods;
 
     /// <summary>Si ya se llegó a jugar en el mundo activo (antes de eso el juego aún está en estado de menú).</summary>
     private static bool _enteredGame;
@@ -269,6 +283,8 @@ internal static class CoopSaves {
             self.sceneData = data.sceneData;
             self.profileID = CoopSlot;
             self.inputHandler.RefreshPlayerData();
+            ModData.Apply(PendingMods, data, IsHostWorld);
+            PendingMods = null;
             callback?.Invoke(true);
         } catch (Exception e) {
             Log.Error($"Error al cargar el mundo coop: {e}");
@@ -287,7 +303,7 @@ internal static class CoopSaves {
 
         // Nunca se llama al guardado original durante un mundo coop. Volviendo al menú, la partida ya está vacía: guardarla
         // así dejaría el mundo (o el personaje del invitado) en blanco
-        if (QuitToMenu.IsQuitting) {
+        if (Util.Compat.IsQuitting) {
             Log.Warn("Guardado pedido volviendo al menú: no se guarda la partida vacía");
             callback?.Invoke(false);
             return;
@@ -312,6 +328,8 @@ internal static class CoopSaves {
             playerData.CountGameCompletion();
             WorldStore.Save(world, new SaveGameData(playerData, self.sceneData), background: true);
             step = Util.FrameCost.Step("copiar para guardar", step);
+            ModData.SaveHost(world.Id);
+            step = Util.FrameCost.Step("datos de otros mods", step);
             Saved?.Invoke(world);
             Util.FrameCost.Step("avisar del guardado", step);
             callback?.Invoke(true);

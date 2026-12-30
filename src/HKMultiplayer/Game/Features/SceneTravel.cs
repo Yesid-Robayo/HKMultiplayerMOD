@@ -24,8 +24,6 @@ internal sealed class SceneTravel {
         "FinishedEnteringScene", BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(bool), typeof(bool) },
         null);
 
-    private static readonly MethodInfo SendHeroInPositionMethod =
-        typeof(HeroController).GetMethod("SendHeroInPosition", BindingFlags.NonPublic | BindingFlags.Instance);
 
     private string _target;
     private Vector3 _position;
@@ -164,7 +162,7 @@ internal sealed class SceneTravel {
         }
 
         try {
-            SendHeroInPositionMethod?.Invoke(hero, new object[] { true });
+            Util.Compat.SendHeroInPosition(hero, true);
         } catch (Exception e) {
             Log.Warn($"SendHeroInPosition falló: {e.Message}");
         }

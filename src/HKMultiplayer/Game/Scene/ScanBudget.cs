@@ -49,7 +49,7 @@ internal static class ScanBudget {
         var frame = Time.frameCount;
         if (_fsms == null || _fsmFrame != frame) {
             var step = Util.FrameCost.Now;
-            _fsms = Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            _fsms = HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             Util.FrameCost.Step("buscar FSM", step);
             _fsmFrame = frame;
         }

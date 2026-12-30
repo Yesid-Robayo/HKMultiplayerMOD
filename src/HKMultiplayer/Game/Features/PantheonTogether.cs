@@ -123,15 +123,14 @@ internal sealed class PantheonTogether {
         // vuelta) si el Panteón está desbloqueado o si se entra por ella, y lo mira antes del cambio. Jugando solo siempre
         // lo está; aquí se entra con el compañero que lo empezó, y quien no lo tenía desbloqueado no encontraba la puerta:
         // se quedaba tumbado entrando en la sala para siempre y el juego lo seguía dando por dentro del Panteón
-        On.BossSequenceDoor.IsEnteringFromGate += (orig, self) => {
-            if (orig(self)) {
-                return true;
-            }
-
+        On.BossSequenceDoor.Start += (orig, self) => {
+            orig(self);
             var gm = GameManager.instance;
             var pd = PlayerData.instance;
-            return _active != null && gm != null && pd != null && self.dreamReturnGate != null &&
-                   gm.GetEntryGateName() == "door_dreamReturn" && pd.GetString("bossReturnEntryGate") == self.dreamReturnGate.name;
+            if (_active != null && gm != null && pd != null && self.dreamReturnGate != null &&
+                gm.GetEntryGateName() == "door_dreamReturn" && pd.GetString("bossReturnEntryGate") == self.dreamReturnGate.name) {
+                Util.Compat.OpenPantheonDoor(self);
+            }
         };
 
         // El botón de empezar del cuadro de la puerta: la secuencia ya está preparada al volver
@@ -380,7 +379,7 @@ internal sealed class PantheonTogether {
         sceneName == bossScene.Tier3Scene;
 
     private static BossStatue FindStatue(string scene, string statueName) {
-        foreach (var candidate in Object.FindObjectsByType<BossStatue>(FindObjectsSortMode.None)) {
+        foreach (var candidate in HKMultiplayer.Util.Compat.FindObjectsByType<BossStatue>(FindObjectsSortMode.None)) {
             if (candidate.name == statueName && candidate.gameObject.scene.name == scene) {
                 return candidate;
             }
@@ -575,7 +574,7 @@ internal sealed class PantheonTogether {
     }
 
     private static BossSequenceDoor FindDoor(string scene, string doorName) {
-        foreach (var candidate in Object.FindObjectsByType<BossSequenceDoor>(FindObjectsSortMode.None)) {
+        foreach (var candidate in HKMultiplayer.Util.Compat.FindObjectsByType<BossSequenceDoor>(FindObjectsSortMode.None)) {
             if (candidate.name == doorName && candidate.gameObject.scene.name == scene) {
                 return candidate;
             }

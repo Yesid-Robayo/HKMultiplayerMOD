@@ -66,6 +66,9 @@ internal sealed class WorldCopyPacket {
     /// <summary>La partida del mundo (<c>world.json</c>) tal como estaba guardada, en texto.</summary>
     public string WorldJson;
 
+    /// <summary>Lo de los mods que cambian el mundo, en texto (<see cref="ModWorldData"/>); null si no hay.</summary>
+    public string ModsText;
+
     /// <summary>Personajes de los invitados, con el nombre <c>h-&lt;hash&gt;</c> (nunca una clave).</summary>
     public readonly Dictionary<string, JObject> Players = new(StringComparer.Ordinal);
 
@@ -131,6 +134,10 @@ internal sealed class WorldCopyPacket {
             ["world"] = WorldJson,
             ["players"] = players
         };
+        if (ModsText != null) {
+            json["mods"] = ModsText;
+        }
+
         if (BaseJson != null) {
             json["base"] = BaseJson;
             json["baseClock"] = WorldClock.ToJson(BaseClock);
@@ -197,6 +204,7 @@ internal sealed class WorldCopyPacket {
 
         packet.Revision = (long) revision;
         packet.Clock = WorldClock.FromJson(json["clock"]) ?? throw new InvalidDataException("guardados no válidos");
+        packet.ModsText = OptionalText(json, "mods");
         packet.BaseJson = OptionalText(json, "base");
         if (packet.BaseJson != null) {
             packet.BaseClock = WorldClock.FromJson(json["baseClock"]) ?? throw new InvalidDataException("guardados de la base no válidos");

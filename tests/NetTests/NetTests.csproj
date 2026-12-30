@@ -19,6 +19,7 @@
         <Compile Include="..\..\src\HKMultiplayer\Util\LogSummary.cs" Link="Util\LogSummary.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\Features\RoomFrame.cs" Link="Game\RoomFrame.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldCopyPacket.cs" Link="Game\WorldCopyPacket.cs" />
+        <Compile Include="..\..\src\HKMultiplayer\Game\World\ModWorldData.cs" Link="Game\ModWorldData.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldMerge.cs" Link="Game\WorldMerge.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\World\WorldClock.cs" Link="Game\WorldClock.cs" />
         <Compile Include="..\..\src\HKMultiplayer\Game\Features\SkinImage.cs" Link="Game\SkinImage.cs" />

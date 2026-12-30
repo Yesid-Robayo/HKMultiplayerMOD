@@ -94,7 +94,6 @@ internal sealed class SceneObjectSync {
     private static readonly System.Reflection.MethodInfo FlipMethod = typeof(FlipPlatform).GetMethod("Flip", Private);
     private static readonly System.Reflection.FieldInfo DropRoutineField = typeof(DropPlatform).GetField("flipRoutine", Private);
     private static readonly System.Reflection.MethodInfo DropMethod = typeof(DropPlatform).GetMethod("Flip", Private);
-    private static readonly System.Reflection.FieldInfo EggColliderField = typeof(JellyEgg).GetField("circleCollider", Private);
     private static readonly System.Reflection.MethodInfo EggBurstMethod = typeof(JellyEgg).GetMethod("Burst", Private);
     private readonly MessageHandler _onBridgeLever;
 
@@ -410,35 +409,35 @@ internal sealed class SceneObjectSync {
                 ScanRocks();
                 return true;
             case 3:
-                foreach (var stalactite in Object.FindObjectsByType<StalactiteControl>(FindObjectsInactive.Include,
+                foreach (var stalactite in HKMultiplayer.Util.Compat.FindObjectsByType<StalactiteControl>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     _stalactites[ScenePaths.StableHash(stalactite.transform)] = stalactite;
                 }
 
                 return true;
             case 4:
-                foreach (var lever in Object.FindObjectsByType<BridgeLever>(FindObjectsInactive.Include,
+                foreach (var lever in HKMultiplayer.Util.Compat.FindObjectsByType<BridgeLever>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     _levers[ScenePaths.StableHash(lever.transform)] = lever;
                 }
 
                 return true;
             case 5:
-                foreach (var trigger in Object.FindObjectsByType<FlipPlatform>(FindObjectsInactive.Include,
+                foreach (var trigger in HKMultiplayer.Util.Compat.FindObjectsByType<FlipPlatform>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
                 }
 
                 return true;
             case 6:
-                foreach (var trigger in Object.FindObjectsByType<DropPlatform>(FindObjectsInactive.Include,
+                foreach (var trigger in HKMultiplayer.Util.Compat.FindObjectsByType<DropPlatform>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
                 }
 
                 return true;
             default:
-                foreach (var trigger in Object.FindObjectsByType<JellyEgg>(FindObjectsInactive.Include,
+                foreach (var trigger in HKMultiplayer.Util.Compat.FindObjectsByType<JellyEgg>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     _triggers[ScenePaths.StableHash(trigger.transform)] = trigger;
                 }
@@ -449,7 +448,7 @@ internal sealed class SceneObjectSync {
 
     /// <summary>Los objetos guardables de la sala.</summary>
     private void ScanPersistent() {
-        foreach (var persistent in Object.FindObjectsByType<PersistentBoolItem>(FindObjectsInactive.Include,
+        foreach (var persistent in HKMultiplayer.Util.Compat.FindObjectsByType<PersistentBoolItem>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             var id = persistent.persistentBoolData?.id;
             if (string.IsNullOrEmpty(id)) {
@@ -518,7 +517,7 @@ internal sealed class SceneObjectSync {
     }
 
     private void ScanRocks() {
-        foreach (var geoRock in Object.FindObjectsByType<GeoRock>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (var geoRock in HKMultiplayer.Util.Compat.FindObjectsByType<GeoRock>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             var id = geoRock.geoRockData?.id;
             if (string.IsNullOrEmpty(id)) {
                 id = geoRock.name;
@@ -786,7 +785,7 @@ internal sealed class SceneObjectSync {
                     Log.Info($"{component.name}: cae como en el PC de {from.Name}");
                     break;
                 case TriggerKind.JellyEgg when component is JellyEgg egg && EggBurstMethod != null &&
-                                               EggColliderField?.GetValue(egg) is Collider2D { enabled: true }:
+                                               egg.circleCollider is { enabled: true }:
                     EggBurstMethod.Invoke(egg, null);
                     Log.Info($"{component.name}: se rompe como en el PC de {from.Name}");
                     break;

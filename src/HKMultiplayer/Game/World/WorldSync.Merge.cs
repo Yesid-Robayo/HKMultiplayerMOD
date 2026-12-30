@@ -64,6 +64,9 @@ internal sealed partial class WorldSync {
 
         /// <summary>Personajes que hay que guardar: resumen de la clave, la clave si el host la conoce, y el personaje.</summary>
         public readonly List<(string Hash, string RawKey, JObject Character)> Characters = new();
+
+        /// <summary>Lo encontrado en la rama del invitado en un mundo de ItemChanger; null si no lo es.</summary>
+        public (List<string> Items, List<string> Transitions)? Found;
     }
 
     /// <summary>Mundos que dijo tener cada invitado al identificarse (identificador y revisión).</summary>
@@ -313,6 +316,8 @@ internal sealed partial class WorldSync {
             throw new InvalidDataException("la copia es de otro mundo");
         }
 
+        var mods = packet.ModsText == null ? null : ModWorldData.ParseReceived(packet.ModsText, ModData.IsAddon);
+
         var guest = JsonConvert.DeserializeObject<SaveGameData>(packet.WorldJson, WorldStore.NetworkSettings);
         if (guest?.playerData == null || guest.sceneData == null) {
             throw new InvalidDataException("la partida del invitado no se puede leer");
@@ -327,6 +332,10 @@ internal sealed partial class WorldSync {
         var origin = OriginOf(host, savedText, savedClock, packet, out var exact);
         var plan = WorldMerge.Plan(own, JObject.Parse(packet.WorldJson), origin, rules, exact);
         var outcome = new MergeOutcome { Plan = plan, GuestClock = packet.Clock };
+        if (mods != null) {
+            outcome.Found = mods.Found();
+        }
+
 
         // El personaje del invitado: dentro de su partida si era suyo, o guardado con el resumen de su clave
         var guestHash = WorldStore.KeyHash(key);
@@ -334,6 +343,7 @@ internal sealed partial class WorldSync {
         if (packet.OwnerKeyHash == guestHash) {
             theirs = CharacterData.Extract(guest.playerData, guest.sceneData);
             CharacterData.SetSavedName(theirs, guestName);
+            CharacterData.SetFoundItems(theirs, mods?.OwnerItems);
         } else {
             packet.Players.TryGetValue(WorldCopyPacket.HashedName(guestHash), out theirs);
         }
@@ -358,6 +368,7 @@ internal sealed partial class WorldSync {
         if (packet.OwnerKeyHash != null) {
             var ownerCharacter = CharacterData.Extract(guest.playerData, guest.sceneData);
             CharacterData.SetSavedName(ownerCharacter, packet.OwnerName);
+            CharacterData.SetFoundItems(ownerCharacter, mods?.OwnerItems);
             candidates[packet.OwnerKeyHash] = WorldMerge.MostPlayed(
                 candidates.TryGetValue(packet.OwnerKeyHash, out var listed) ? listed : null, ownerCharacter);
         }
@@ -477,11 +488,18 @@ internal sealed partial class WorldSync {
         });
     }
 
+    /// <summary>Lo encontrado en la rama de un invitado que se está juntando (<see cref="ItemChangerSync.Merge"/>).</summary>
+    public Action<List<string>, List<string>> FoundItems;
+
     private void StartApplying(MergeWait wait) {
         if (wait.SaveTask.IsFaulted) {
             Log.Warn($"La copia del mundo de {wait.Target.Name} no se pudo juntar ({wait.SaveTask.Exception?.GetBaseException().Message}): se sigue sin ella");
             FinishMerge(wait);
             return;
+        }
+
+        if (wait.Task.Result.Found is { } found) {
+            FoundItems?.Invoke(found.Items, found.Transitions);
         }
 
         wait.Applier = new PlanApplier(wait.Task.Result.Plan);

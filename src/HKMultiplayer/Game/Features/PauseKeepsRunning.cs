@@ -34,11 +34,11 @@ internal static class PauseKeepsRunning {
         }
 
         _hooked = true;
-        On.GameManager.SetPausedState += (orig, self, value) => {
-            orig(self, value);
-            if (!value) {
+        On.GameManager.SetTimeScale_float += (orig, self, scale) => {
+            orig(self, scale);
+            if (!self.isPaused) {
                 _closingForGate = false;
-            } else if (Active) {
+            } else if (scale <= 0f && Active) {
                 TimeController.GenericTimeScale = 1f;
             }
         };
@@ -59,7 +59,7 @@ internal static class PauseKeepsRunning {
             HoldStillWhilePaused(self);
         };
 
-        On.TransitionPoint.TryDoTransition += (orig, self, heroCollider) => {
+        On.TransitionPoint.OnTriggerEnter2D += (orig, self, heroCollider) => {
             ClosePauseAtGate(self, heroCollider);
             orig(self, heroCollider);
         };
@@ -101,11 +101,11 @@ internal static class PauseKeepsRunning {
                 return;
             }
 
-            var velocity = body.linearVelocity;
+            var velocity = body.velocity;
             if (_closingForGate) {
-                body.linearVelocity = Vector2.zero;
+                body.velocity = Vector2.zero;
             } else if (velocity.x != 0f) {
-                body.linearVelocity = new Vector2(0f, velocity.y);
+                body.velocity = new Vector2(0f, velocity.y);
             }
         } catch (Exception e) {
             Log.Error($"Parar al caballero con la pausa o el chat abiertos: {e}");

@@ -230,7 +230,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "uiselect":
                 // uiselect <nombre>: resalta en el menú el primer objeto activo con ese nombre (como llegar a él con el mando)
                 var uiName = string.Join(" ", args.Skip(1));
-                var uiTarget = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Selectable>(FindObjectsSortMode.None)
+                var uiTarget = HKMultiplayer.Util.Compat.FindObjectsByType<UnityEngine.UI.Selectable>(FindObjectsSortMode.None)
                     .FirstOrDefault(sel => sel.gameObject.activeInHierarchy && sel.name == uiName);
                 if (uiTarget == null) {
                     Log.Warn($"{Tag}no hay '{uiName}' en el menú");
@@ -291,7 +291,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 // límite, ordenados por ruta)
                 var stateLines = new List<string>();
                 var stateText = string.Join(" ", args.Skip(1));
-                foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     if (fsm.gameObject.scene.buildIndex < 0 ||
                         fsm.gameObject.name.IndexOf(stateText, StringComparison.OrdinalIgnoreCase) < 0) {
                         continue;
@@ -372,7 +372,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "pantheonbegin":
                 // pantheonbegin: pulsa "empezar" en el cuadro abierto de la puerta de un Panteón (antes, up junto a ella)
-                var challengeUi = FindObjectsByType<BossDoorChallengeUI>(FindObjectsSortMode.None).FirstOrDefault();
+                var challengeUi = HKMultiplayer.Util.Compat.FindObjectsByType<BossDoorChallengeUI>(FindObjectsSortMode.None).FirstOrDefault();
                 if (challengeUi == null) {
                     Log.Warn($"{Tag}no hay cuadro de Panteón abierto");
                 } else {
@@ -398,7 +398,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "unlockset":
                 // unlockset <clave> <entero>: cambia un desbloqueo del menú (p. ej. RecPermadeathMode) solo en los datos nuevos
                 // del juego, sin tocar los antiguos
-                var sharedData = Platform.Current.RoamingSharedData;
+                var sharedData = Platform.Current.SharedData;
                 var newShared = sharedData.GetType().GetField("newSharedData",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(sharedData) as Platform.ISharedData;
                 newShared?.SetInt(args[1], int.Parse(args[2]));
@@ -416,7 +416,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 // teclado directamente, no los botones del caballero)
                 var waitingField = typeof(BossDoorChallengeCompleteUI).GetField("waitingForInput",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                foreach (var completeUi in FindObjectsByType<BossDoorChallengeCompleteUI>(FindObjectsSortMode.None)) {
+                foreach (var completeUi in HKMultiplayer.Util.Compat.FindObjectsByType<BossDoorChallengeCompleteUI>(FindObjectsSortMode.None)) {
                     waitingField?.SetValue(completeUi, false);
                     Log.Info($"{Tag}resultados del Panteón cerrados");
                 }
@@ -521,7 +521,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "wake":
                 // wake <inicio del nombre>: enciende el primer enemigo apagado con ese nombre (los de las jaulas del
                 // Coliseo) y lo pone junto al caballero
-                var sleeping = FindObjectsByType<HealthManager>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                var sleeping = HKMultiplayer.Util.Compat.FindObjectsByType<HealthManager>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                     .FirstOrDefault(h => !h.gameObject.activeInHierarchy && !h.isDead &&
                                          h.name.StartsWith(string.Join(" ", args.Skip(1)), StringComparison.Ordinal));
                 if (sleeping == null) {
@@ -539,7 +539,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "healthlist":
                 // healthlist: todos los objetos con vida de la sala, con su padre y su huella (para ver repetidos)
-                foreach (var hm in FindObjectsByType<HealthManager>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var hm in HKMultiplayer.Util.Compat.FindObjectsByType<HealthManager>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     var t = hm.transform;
                     var hmFlags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                     Log.Info($"{Tag}vida {hm.name} padre={(t.parent != null ? t.parent.name : "-")} " +
@@ -596,7 +596,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 // defecto NAIL HIT), como si lo golpeara de verdad
                 var hitArgs = string.Join(" ", args.Skip(1)).Split('|');
                 var hitEvent = hitArgs.Length > 1 ? hitArgs[1] : "NAIL HIT";
-                var nearest = FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)
+                var nearest = HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)
                     .Where(f => f.gameObject.name == hitArgs[0])
                     .OrderBy(f => (f.transform.position - hero.transform.position).sqrMagnitude)
                     .FirstOrDefault();
@@ -626,7 +626,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 // findobj <texto>: objetos de la sala cuyo nombre lo contiene, con sus componentes
                 var needle = string.Join(" ", args.Skip(1));
                 var shown = 0;
-                foreach (var found in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var found in HKMultiplayer.Util.Compat.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     if (found.name.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0 || shown++ >= 15) {
                         continue;
                     }
@@ -642,7 +642,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "findactive":
                 // findactive <texto>: solo los objetos activos cuyo nombre lo contiene, con su posición
                 var activeNeedle = string.Join(" ", args.Skip(1));
-                foreach (var found in FindObjectsByType<Transform>(FindObjectsSortMode.None)) {
+                foreach (var found in HKMultiplayer.Util.Compat.FindObjectsByType<Transform>(FindObjectsSortMode.None)) {
                     if (found.name.IndexOf(activeNeedle, StringComparison.OrdinalIgnoreCase) >= 0) {
                         var fsms = string.Join(",", found.GetComponents<PlayMakerFSM>().Select(f => f.FsmName + ":" + f.ActiveStateName));
                         Log.Info($"{Tag}activo {found.name} padre={(found.parent != null ? found.parent.name : "-")} " +
@@ -673,7 +673,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "fsmnames":
                 // Nombres de FSM de la sala y cuántas hay de cada uno
-                foreach (var group in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                foreach (var group in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                              .GroupBy(f => f.FsmName).OrderByDescending(g => g.Count())) {
                     Log.Info($"{Tag}fsmname {group.Key} x{group.Count()} ej={group.First().gameObject.name}");
                 }
@@ -719,7 +719,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 Log.Info($"{Tag}rotos {runner.Breakables.TestBreakNearest(int.Parse(args[1]))}");
                 break;
             case "gates":
-                foreach (var gate in FindObjectsByType<TransitionPoint>(FindObjectsSortMode.None)) {
+                foreach (var gate in HKMultiplayer.Util.Compat.FindObjectsByType<TransitionPoint>(FindObjectsSortMode.None)) {
                     Log.Info($"{Tag}puerta {gate.name} pos=({gate.transform.position.x:0.0},{gate.transform.position.y:0.0})");
                 }
 
@@ -834,7 +834,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "bossloaders":
                 // bossloaders: las partes de la sala que se cargan con condiciones (la sala de un jefe: Ruins2_03_boss) y
                 // de qué dependen: el dato del jugador, las pruebas extra y la puerta por la que hay que entrar
-                foreach (var loader in FindObjectsByType<SceneAdditiveLoadConditional>(FindObjectsInactive.Include,
+                foreach (var loader in HKMultiplayer.Util.Compat.FindObjectsByType<SceneAdditiveLoadConditional>(FindObjectsInactive.Include,
                              FindObjectsSortMode.None)) {
                     var bools = loader.extraBoolTests == null ? "-"
                         : string.Join(",", loader.extraBoolTests.Select(t => $"{t.playerDataBool}={t.value}"));
@@ -910,7 +910,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 var groundBelow = typeof(HKMultiplayer.Game.Features.Revive).GetMethod("GroundBelow",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
                 Log.Info($"{Tag}rayos desde dentro de un colisionador: {Physics2D.queriesStartInColliders}");
-                foreach (var marker in UnityEngine.Object.FindObjectsByType<HazardRespawnMarker>(FindObjectsSortMode.None)) {
+                foreach (var marker in HKMultiplayer.Util.Compat.FindObjectsByType<HazardRespawnMarker>(FindObjectsSortMode.None)) {
                     var at = marker.transform.position;
                     var callArgs = new object[] { hero, at, null, 10f };
                     var found = groundBelow != null && (bool) groundBelow.Invoke(null, callArgs);
@@ -936,11 +936,11 @@ internal sealed class TestDriver : MonoBehaviour {
                 }
 
                 var activatedField = typeof(FSMActivator).GetField("activated", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                var touching = UnityEngine.Object.FindObjectsByType<ActiveRegion>(FindObjectsSortMode.None)
+                var touching = HKMultiplayer.Util.Compat.FindObjectsByType<ActiveRegion>(FindObjectsSortMode.None)
                     .Where(region => region.GetComponent<Collider2D>() != null && activatorObject.GetComponent<Collider2D>() != null &&
                                      region.GetComponent<Collider2D>().IsTouching(activatorObject.GetComponent<Collider2D>()))
                     .Select(region => PathOf(region.transform));
-                var regions = UnityEngine.Object.FindObjectsByType<ActiveRegion>(FindObjectsSortMode.None)
+                var regions = HKMultiplayer.Util.Compat.FindObjectsByType<ActiveRegion>(FindObjectsSortMode.None)
                     .Select(region => $"{PathOf(region.transform)} activo={region.isActiveAndEnabled} cuerpo={region.GetComponent<Rigidbody2D>()?.bodyType.ToString() ?? "-"}");
                 Log.Info($"{Tag}activator {activatorObject.name} activado={activatedField?.GetValue(activator)} " +
                          $"encendido={activator.enabled} tocan=[{string.Join(", ", touching)}] zonas=[{string.Join("; ", regions)}]");
@@ -966,7 +966,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "moveenemy":
                 // moveenemy <inicio del nombre>|<x>|<y>: lleva ese enemigo (vivo y encendido) a ese punto, p. ej. bajo una liana
                 var moveArgs = string.Join(" ", args.Skip(1)).Split('|');
-                var moved = FindObjectsByType<HealthManager>(FindObjectsSortMode.None)
+                var moved = HKMultiplayer.Util.Compat.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)
                     .FirstOrDefault(h => h.name.StartsWith(moveArgs[0]) && !h.GetIsDead());
                 if (moved == null) {
                     Log.Warn($"{Tag}no hay ningún enemigo vivo '{moveArgs[0]}'");
@@ -1209,7 +1209,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "stagtravel":
                 // stagtravel <sala> <número de estación>: como elegir ese destino en el ciervo de esta sala
-                var stag = UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)
+                var stag = HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)
                     .FirstOrDefault(f => f.FsmName == "Stag Control");
                 if (stag == null) {
                     Log.Warn($"{Tag}no hay ciervo en esta sala");
@@ -1433,7 +1433,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "cinematic":
                 // Reproductores de vídeo de la escena: si su vídeo va, dónde se dibuja y cómo está el fundido de la cámara
                 var flagsAll = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                foreach (var player in FindObjectsByType<CinematicPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var player in HKMultiplayer.Util.Compat.FindObjectsByType<CinematicPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     var video = player.GetComponents<Component>().FirstOrDefault(c => c.GetType().Name == "VideoPlayer");
                     var meshRenderer = player.GetComponent<MeshRenderer>();
                     Log.Info($"{Tag}vídeo {player.name} tipo={player.videoType} activo={player.isActiveAndEnabled} " +
@@ -1470,7 +1470,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "senders":
                 // senders <evento>: FSM de la sala (también inactivas) que mandan ese aviso, con su estado y su destino
                 var wanted = string.Join(" ", args.Skip(1));
-                foreach (var fsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     foreach (var state in fsm.FsmStates) {
                         foreach (var action in state.Actions) {
                             var sent = action switch {
@@ -1490,7 +1490,7 @@ internal sealed class TestDriver : MonoBehaviour {
             case "listeners":
                 // listeners <evento>: FSM de la sala (también inactivas) que cambian de estado con ese aviso, con su estado
                 var heard = string.Join(" ", args.Skip(1));
-                foreach (var fsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     var where = fsm.FsmGlobalTransitions.Any(t => t.EventName == heard)
                         ? "global"
                         : fsm.FsmStates.FirstOrDefault(s => s.Transitions.Any(t => t.EventName == heard))?.Name;
@@ -1515,9 +1515,9 @@ internal sealed class TestDriver : MonoBehaviour {
                 // langfind <texto>: claves del juego (hoja/clave) cuyo texto, en el idioma actual, es ese (sin mayúsculas)
                 var langText = string.Join(" ", args.Skip(1)).Trim();
                 var langFound = 0;
-                foreach (var sheet in TeamCherry.Localization.Language.GetSheets()) {
-                    foreach (var key in TeamCherry.Localization.Language.GetKeys(sheet)) {
-                        var text = TeamCherry.Localization.Language.Get(key, sheet);
+                foreach (var sheet in Array.Empty<string>()) {
+                    foreach (var key in Array.Empty<string>()) {
+                        var text = global::Language.Language.Get(key, sheet);
                         if (text != null && string.Equals(text.Trim(), langText, StringComparison.OrdinalIgnoreCase) && langFound++ < 12) {
                             Log.Info($"{Tag}clave {sheet} {key}");
                         }
@@ -1528,26 +1528,26 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "statuenames":
                 // statuenames: cada estatua de la sala con su sala de jefe, la clave y la hoja de su nombre y el texto en el idioma actual
-                foreach (var statue in FindObjectsByType<BossStatue>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var statue in HKMultiplayer.Util.Compat.FindObjectsByType<BossStatue>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     var details = statue.bossDetails;
-                    var nameText = !string.IsNullOrEmpty(details.nameKey) && TeamCherry.Localization.Language.Has(details.nameKey, details.nameSheet)
-                        ? TeamCherry.Localization.Language.Get(details.nameKey, details.nameSheet) : "(no existe)";
+                    var nameText = !string.IsNullOrEmpty(details.nameKey) && global::Language.Language.Has(details.nameKey, details.nameSheet)
+                        ? global::Language.Language.Get(details.nameKey, details.nameSheet) : "(no existe)";
                     Log.Info($"{Tag}estatua {statue.bossScene?.sceneName ?? "-"} | {details.nameSheet} | {details.nameKey} | {nameText}");
                     var dreamDetails = statue.dreamBossDetails;
-                    var dreamText = !string.IsNullOrEmpty(dreamDetails.nameKey) && TeamCherry.Localization.Language.Has(dreamDetails.nameKey, dreamDetails.nameSheet)
-                        ? TeamCherry.Localization.Language.Get(dreamDetails.nameKey, dreamDetails.nameSheet) : "(no existe)";
+                    var dreamText = !string.IsNullOrEmpty(dreamDetails.nameKey) && global::Language.Language.Has(dreamDetails.nameKey, dreamDetails.nameSheet)
+                        ? global::Language.Language.Get(dreamDetails.nameKey, dreamDetails.nameSheet) : "(no existe)";
                     Log.Info($"{Tag}estatua {statue.dreamBossScene?.sceneName ?? "-"} | {dreamDetails.nameSheet} | {dreamDetails.nameKey} | {dreamText}");
                 }
 
                 break;
             case "langget":
                 // langget <hoja> <clave>: texto del juego en su idioma (p. ej. "Titles FALSE_KNIGHT_MAIN")
-                Log.Info($"{Tag}texto {args[1]}/{args[2]}=" + (TeamCherry.Localization.Language.Has(args[2], args[1])
-                    ? TeamCherry.Localization.Language.Get(args[2], args[1]) : "(no existe)"));
+                Log.Info($"{Tag}texto {args[1]}/{args[2]}=" + (global::Language.Language.Has(args[2], args[1])
+                    ? global::Language.Language.Get(args[2], args[1]) : "(no existe)"));
                 break;
             case "toggles":
                 // Objetos que el juego enciende o apaga según un sí/no (DeactivateIf*, ActivateIf*): dato, valor y si están encendidos
-                foreach (var toggle in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var toggle in HKMultiplayer.Util.Compat.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     var typeName = toggle.GetType().Name;
                     if (!typeName.StartsWith("DeactivateIfPlayerdata") && !typeName.StartsWith("ActivateIfPlayerdata")) {
                         continue;
@@ -1561,13 +1561,13 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "langset":
                 // langset <código>: cambia el idioma del juego como desde el menú (p. ej. EN, ES, FR)
-                Log.Info($"{Tag}idioma {args[1]}: {TeamCherry.Localization.Language.SwitchLanguage(args[1])}");
+                Log.Info($"{Tag}idioma {args[1]}: {(global::Language.Language.SwitchLanguage(args[1]))}");
                 GameManager.instance.RefreshLocalization();
                 break;
             case "covers":
                 // Lo que se dibuja delante de la cámara y la tapa (grande, sobre su centro): máscaras de zonas ocultas...
                 var view = GameCameras.instance.mainCamera.transform.position;
-                foreach (var drawn in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) {
+                foreach (var drawn in HKMultiplayer.Util.Compat.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) {
                     var area = drawn.bounds;
                     if (!drawn.enabled || area.size.x < 4f || area.size.y < 3f || view.x < area.min.x || view.x > area.max.x ||
                         view.y < area.min.y || view.y > area.max.y) {
@@ -1584,7 +1584,7 @@ internal sealed class TestDriver : MonoBehaviour {
                 break;
             case "transitions":
                 // FSM de la sala con un cambio de sala (BeginSceneTransition): a qué sala, por qué puerta y cómo se ve
-                foreach (var fsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                     foreach (var state in fsm.FsmStates) {
                         foreach (var action in state.Actions) {
                             if (action is HutongGames.PlayMaker.Actions.BeginSceneTransition transition) {
@@ -1828,10 +1828,10 @@ internal sealed class TestDriver : MonoBehaviour {
                              $"capas=[{string.Join(",", layers)}]");
                 }
 
-                var darknessCamera = FindObjectsByType<DarknessCameraEffect>(FindObjectsSortMode.None).FirstOrDefault()
+                var darknessCamera = ((Component) null)
                     ?.GetComponent<Camera>();
                 var darknessShown = 0;
-                foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) {
+                foreach (var renderer in HKMultiplayer.Util.Compat.FindObjectsByType<Renderer>(FindObjectsSortMode.None)) {
                     var inDarkness = darknessCamera != null && (darknessCamera.cullingMask & 1 << renderer.gameObject.layer) != 0;
                     if (!inDarkness && renderer.transform.parent?.name != "Vignette" && renderer.name != "Vignette" ||
                         darknessShown++ >= 30) {
@@ -1960,7 +1960,7 @@ internal sealed class TestDriver : MonoBehaviour {
 
     /// <summary>Menú del mod que se está viendo.</summary>
     private static HKMultiplayer.UI.GameStyledMenu VisibleMenu() =>
-        FindObjectsByType<HKMultiplayer.UI.GameStyledMenu>(FindObjectsSortMode.None).FirstOrDefault(m => m.isActiveAndEnabled);
+        HKMultiplayer.Util.Compat.FindObjectsByType<HKMultiplayer.UI.GameStyledMenu>(FindObjectsSortMode.None).FirstOrDefault(m => m.isActiveAndEnabled);
 
     /// <summary>
     /// Un objeto por nombre o ruta: activo en la sala, o entre todo lo cargado (prefabs del pool, objetos inactivos). Antes
@@ -2022,19 +2022,13 @@ internal sealed class TestDriver : MonoBehaviour {
             return spawned;
         };
         // Quién apaga cada pieza de geo mientras dura el registro
-        On.GeoControl.OnDisable += (orig, self) => {
-            orig(self);
-            if (Time.unscaledTime < _spawnLogUntil) {
-                Log.Info($"{Tag}geo apagado {self.name} en {self.transform.position}: {Environment.StackTrace}");
-            }
-        };
     }
 
     /// <summary>Registra la sala activa, si se está cambiando de sala y la posición del caballero cada 0,2 s (orden scenetrace).</summary>
     private IEnumerator TraceEnemy(float seconds, string name) {
         var until = Time.unscaledTime + seconds;
         while (Time.unscaledTime < until) {
-            foreach (var health in FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
+            foreach (var health in HKMultiplayer.Util.Compat.FindObjectsByType<HealthManager>(FindObjectsSortMode.None)) {
                 if (!health.name.StartsWith(name, StringComparison.Ordinal)) {
                     continue;
                 }
@@ -2230,7 +2224,7 @@ internal sealed class TestDriver : MonoBehaviour {
     private static IEnumerator FindMoving(float seconds) {
         var hero = Knight.Instance;
         var start = new Dictionary<Transform, (Vector3 Position, float Angle)>();
-        foreach (var collider in FindObjectsByType<Collider2D>(FindObjectsSortMode.None)) {
+        foreach (var collider in HKMultiplayer.Util.Compat.FindObjectsByType<Collider2D>(FindObjectsSortMode.None)) {
             var t = collider.transform;
             if (collider.gameObject.scene.buildIndex < 0 || HKMultiplayer.Game.Scene.EnemySync.IsEnemyObject(t) ||
                 hero != null && t.IsChildOf(hero.transform) || start.ContainsKey(t)) {
@@ -2268,7 +2262,7 @@ internal sealed class TestDriver : MonoBehaviour {
 
     private static IEnumerable<string> DescribeArenas() {
         var hero = Knight.Instance;
-        foreach (var fsm in FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             if (fsm.gameObject.scene.buildIndex < 0 || HKMultiplayer.Game.Scene.EnemySync.IsEnemyObject(fsm.transform) ||
                 hero != null && fsm.transform.IsChildOf(hero.transform)) {
                 continue;

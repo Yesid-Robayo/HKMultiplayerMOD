@@ -262,7 +262,7 @@ internal sealed class BossReplay {
             hero.transform.position = ground;
             var body = hero.GetComponent<Rigidbody2D>();
             if (body != null) {
-                body.linearVelocity = Vector2.zero;
+                body.velocity = Vector2.zero;
             }
 
             if (gm.cameraCtrl != null) {
@@ -428,7 +428,7 @@ internal sealed class BossReplay {
     }
 
     private static string _labelRoom;
-    private static TeamCherry.Localization.LanguageCode _labelLanguage;
+    private static global::Language.LanguageCode _labelLanguage;
     private static string _label = string.Empty;
 
     /// <summary>

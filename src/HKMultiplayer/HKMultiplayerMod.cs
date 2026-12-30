@@ -40,6 +40,7 @@ public sealed class HKMultiplayerMod : Mod, IGlobalSettings<GlobalSettings> {
             SaveGlobalSettings();
         }
 
+        Util.Compat.InstallHooks();
         var runner = new GameObject("HKMultiplayer");
         Object.DontDestroyOnLoad(runner);
         runner.AddComponent<MultiplayerRunner>();

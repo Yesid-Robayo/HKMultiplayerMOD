@@ -79,6 +79,7 @@ internal static class WorldOwnership {
             var data = WorldStore.Load(world.Id) ?? throw new InvalidDataException("el mundo no tiene partida legible");
             var owner = CharacterData.Extract(data.playerData, data.sceneData);
             CharacterData.SetSavedName(owner, world.OwnerName);
+            CharacterData.SetFoundItems(owner, ModData.ReadOwnerItems(world.Id));
 
             var character = WorldStore.LoadCharacter(world.Id, key);
             var newData = WithCharacter(world, data, character);
@@ -87,6 +88,7 @@ internal static class WorldOwnership {
             world.OwnerKeyHash = mine;
             world.OwnerName = name;
             world.CopyFrom = null;
+            ModData.WriteOwnerItems(world.Id, CharacterData.FoundItems(character));
             WorldStore.Save(world, newData, ownerChanged: true);
             WorldStore.DeleteCharacter(world.Id, key);
             Log.Info($"Mundo {world.Name}: lo abre su nuevo dueño con su personaje " +
@@ -163,6 +165,7 @@ internal static class WorldOwnership {
                  $"({gameTime / 3600:0.0} h): entra en la partida (copia previa: {backup})");
         try {
             var newData = WithCharacter(world, data, saved);
+            ModData.WriteOwnerItems(world.Id, CharacterData.FoundItems(saved));
             WorldStore.Save(world, newData);
             WorldStore.DeleteCharacter(world.Id, key);
             return true;

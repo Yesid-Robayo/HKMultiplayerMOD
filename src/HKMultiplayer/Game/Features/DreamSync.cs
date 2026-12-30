@@ -257,7 +257,7 @@ internal sealed class DreamSync {
             return;
         }
 
-        foreach (var fsm in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include,
                      FindObjectsSortMode.None)) {
             if (fsm.gameObject.scene.buildIndex < 0 || Contains(fsm) || fsm.gameObject.name == FallCatcherName) {
                 continue;

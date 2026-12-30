@@ -724,7 +724,7 @@ internal sealed class PlayerEffects {
                     effect.Scale = transform.localScale.x;
                     var body = spawned.GetComponent<Rigidbody2D>();
                     if (body != null) {
-                        var velocity = body.linearVelocity;
+                        var velocity = body.velocity;
                         effect.VX = velocity.x;
                         effect.VY = velocity.y;
                         effect.Spin = body.angularVelocity;
@@ -999,9 +999,9 @@ internal sealed class PlayerEffects {
         };
 
         // Sonidos del caballero que no llegan con otro efecto (ver EffectKind.Sound)
-        On.HeroAudioController.PlaySound += (orig, self, sound, vibration) => {
+        On.HeroAudioController.PlaySound += (orig, self, sound) => {
             var wasPlaying = _active != null && _active.LocalSource(self, sound) is { isPlaying: true };
-            orig(self, sound, vibration);
+            orig(self, sound);
             _active?.OnHeroSound(self, sound, wasPlaying);
         };
 

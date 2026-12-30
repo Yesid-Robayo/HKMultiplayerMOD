@@ -206,7 +206,7 @@ internal abstract class GameStyledMenu : MonoBehaviour {
     /// Solo las piezas que se pueden usar: una opción de solo lectura resaltada no deja ni subir ni bajar.
     /// </summary>
     /// <summary>Idioma con el que están rotulados los textos del menú (al cambiarlo se vuelven a rotular).</summary>
-    private TeamCherry.Localization.LanguageCode? _labelledIn;
+    private global::Language.LanguageCode? _labelledIn;
 
     /// <summary>Llamar cada frame desde el Update del menú: si cambió el idioma del juego, rotula el menú de nuevo.</summary>
     protected void FollowLanguage() {
@@ -975,7 +975,6 @@ internal abstract class GameStyledMenu : MonoBehaviour {
         }
 
         option.menuSetting = null;
-        option.refreshListOnChange = null;
         option.localizeText = false;
         option.optionList = values;
         option.selectedOptionIndex = Mathf.Clamp(index, 0, values.Length - 1);

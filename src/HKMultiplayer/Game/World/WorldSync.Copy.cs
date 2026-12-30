@@ -295,6 +295,10 @@ internal sealed partial class WorldSync {
         }
 
         packet.WorldJson = null;
+        if (packet.ModsText != null) {
+            packet.ModsText = ModWorldData.ParseReceived(packet.ModsText, ModData.IsAddon).ToText();
+        }
+
         var result = new CopyResult { Name = packet.Name, Revision = packet.Revision, HostName = hostName, Uid = packet.Uid };
         var worlds = WorldStore.List();
         // Uno de otra versión del juego no se toca (no debería llegar: no se entra en sus partidas)

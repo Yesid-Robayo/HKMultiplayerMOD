@@ -120,12 +120,8 @@ internal sealed partial class Revive {
         "FinishedEnteringScene", BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(bool), typeof(bool) },
         null);
 
-    private static readonly MethodInfo SendHeroInPositionMethod =
-        typeof(HeroController).GetMethod("SendHeroInPosition", BindingFlags.NonPublic | BindingFlags.Instance);
 
     /// <summary>Invulnerable un rato, parpadeando (como tras un golpe).</summary>
-    private static readonly MethodInfo StartInvulnerableMethod =
-        typeof(HeroController).GetMethod("StartInvulnerable", BindingFlags.NonPublic | BindingFlags.Instance);
 
     private static Revive _active;
     private static bool _hooked;
@@ -1723,7 +1719,7 @@ internal sealed partial class Revive {
             hero.AddHealth(_reviveFull || masks <= 0 ? pd.maxHealth : Math.Min(masks, pd.maxHealth));
             _reviveFull = false;
             try {
-                StartInvulnerableMethod?.Invoke(hero, new object[] { HostSettings.Current.ReviveInvulnerable });
+                Util.Compat.StartInvulnerable(hero, HostSettings.Current.ReviveInvulnerable);
             } catch (Exception e) {
                 Log.Warn($"No se pudo poner la invulnerabilidad al revivir: {e.Message}");
             }
@@ -1766,6 +1762,10 @@ internal sealed partial class Revive {
             entry = SceneTravel.DreamGateEntry;
         } else if (!position.HasValue) {
             entry = GateTowards(scene);
+            if (ItemChangerSync.MayMoveDoors && pd != null) {
+                EnterAtSafePoint(entry);
+                entry = SceneTravel.DreamGateEntry;
+            }
         }
 
         Log.Info($"Viajando a {scene} (entrada {(entry.Length > 0 ? entry : "cualquiera")})");
@@ -1855,7 +1855,7 @@ internal sealed partial class Revive {
         }
 
         try {
-            SendHeroInPositionMethod?.Invoke(hero, new object[] { true });
+            Util.Compat.SendHeroInPosition(hero, true);
         } catch (Exception e) {
             Log.Warn($"SendHeroInPosition falló: {e.Message}");
         }
@@ -1875,6 +1875,37 @@ internal sealed partial class Revive {
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Con las puertas sorteadas, entrar por una puerta con nombre llevaba a otra sala: el viaje no acababa, no se veía al
+    /// compañero y al revivir se tardaba hasta 20 s en volver al cuerpo. Se entra en el punto de reaparecer de una puerta de
+    /// la sala, que se busca al cargarla: la de <paramref name="gate"/> o, si no está, cualquiera.
+    /// </summary>
+    private void EnterAtSafePoint(string gate) {
+        var pd = PlayerData.instance;
+        _dreamGate.Use(pd, Knight.Instance != null ? Knight.Instance.transform.position : Vector3.zero);
+        void Place(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to) {
+            UnitySceneManager.activeSceneChanged -= Place;
+            if (_travelTarget != to.name) {
+                return;
+            }
+
+            TransitionPoint best = null;
+            foreach (var point in UnityEngine.Object.FindObjectsOfType<TransitionPoint>()) {
+                if (point.respawnMarker != null && (best == null || point.name == gate)) {
+                    best = point;
+                }
+            }
+
+            if (best != null) {
+                _dreamGate.Use(PlayerData.instance, best.respawnMarker.transform.position);
+            } else {
+                Log.Warn($"{to.name}: ninguna puerta tiene punto de reaparecer");
+            }
+        }
+
+        UnitySceneManager.activeSceneChanged += Place;
     }
 
     /// <summary>Repone el punto de la Puerta de los sueños del jugador.</summary>
@@ -1941,7 +1972,7 @@ internal sealed partial class Revive {
         hero.AffectedByGravity(false);
         var body = hero.GetComponent<Rigidbody2D>();
         if (body != null) {
-            body.linearVelocity = Vector2.zero;
+            body.velocity = Vector2.zero;
             body.bodyType = RigidbodyType2D.Kinematic;
         }
 
@@ -1984,7 +2015,7 @@ internal sealed partial class Revive {
         var body = hero.GetComponent<Rigidbody2D>();
         if (body != null) {
             body.bodyType = RigidbodyType2D.Dynamic;
-            body.linearVelocity = Vector2.zero;
+            body.velocity = Vector2.zero;
         }
 
         var collider = hero.GetComponent<Collider2D>();
@@ -2015,7 +2046,7 @@ internal sealed partial class Revive {
         if (scene != _cameraAreasScene) {
             _cameraAreasScene = scene;
             _insideCameraAreas.Clear();
-            _cameraAreas = UnityEngine.Object.FindObjectsByType<CameraLockArea>(FindObjectsSortMode.None);
+            _cameraAreas = HKMultiplayer.Util.Compat.FindObjectsByType<CameraLockArea>(FindObjectsSortMode.None);
         }
 
         var heroCollider = hero.GetComponent<Collider2D>();

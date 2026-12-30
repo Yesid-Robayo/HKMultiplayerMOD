@@ -102,7 +102,7 @@ internal sealed class PartnerHud {
         public int StatusKey = -1;
 
         /// <summary>Idioma con el que se escribió el estado: al cambiarlo se vuelve a escribir.</summary>
-        public TeamCherry.Localization.LanguageCode StatusLanguage;
+        public global::Language.LanguageCode StatusLanguage;
 
         public int Soul = -1;
     }
@@ -157,7 +157,7 @@ internal sealed class PartnerHud {
     private RectTransform _root;
     private Text _more;
     private int _moreShown = -1;
-    private TeamCherry.Localization.LanguageCode _moreLanguage;
+    private global::Language.LanguageCode _moreLanguage;
     private bool _visible;
     private GameSession _session;
     private PartyState _party;
@@ -572,7 +572,7 @@ internal sealed class PartnerHud {
             return;
         }
 
-        var language = TeamCherry.Localization.Language.CurrentLanguage();
+        var language = global::Language.Language.CurrentLanguage();
         if (hidden != _moreShown || language != _moreLanguage) {
             _moreShown = hidden;
             _moreLanguage = language;
@@ -615,7 +615,7 @@ internal sealed class PartnerHud {
             : vitals != null && vitals.Zone != localZone && elsewhere && vitals.Zone != NoZone ? vitals.Zone : -2;
         // El texto también depende del idioma ("en Bocasucia" / "in Dirtmouth"): antes se quedaba en el de antes del
         // cambio hasta que el compañero cambiara de zona
-        var language = TeamCherry.Localization.Language.CurrentLanguage();
+        var language = global::Language.Language.CurrentLanguage();
         if (statusKey != slot.StatusKey || language != slot.StatusLanguage) {
             slot.StatusKey = statusKey;
             slot.StatusLanguage = language;

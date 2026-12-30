@@ -159,7 +159,7 @@ internal sealed class FinalBossRoom {
         if (!_noted) {
             _noted = true;
             Log.Info($"Cuerpo del Hollow Knight en ({position.x:0.0}, {position.y:0.0}), velocidad " +
-                     $"{(body != null ? body.linearVelocity : Vector2.zero)}, estado {(fsm != null ? fsm.ActiveStateName : "-")}, " +
+                     $"{(body != null ? body.velocity : Vector2.zero)}, estado {(fsm != null ? fsm.ActiveStateName : "-")}, " +
                      $"suelo en y={floor.point.y:0.0}");
         }
 
@@ -173,7 +173,7 @@ internal sealed class FinalBossRoom {
         var target = new Vector3(x, floor.point.y + bottomOffset + 0.05f, position.z);
         _corpse.transform.position = target;
         if (body != null) {
-            body.linearVelocity = Vector2.zero;
+            body.velocity = Vector2.zero;
         }
 
         if (fsm != null) {

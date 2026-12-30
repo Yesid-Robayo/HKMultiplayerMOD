@@ -118,7 +118,7 @@ internal sealed class MenderBugSync {
     }
 
     private static PlayMakerFSM FindBug() {
-        foreach (var fsm in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
             if (fsm.FsmName == BugFsm && fsm.gameObject.scene.name == BugScene) {
                 return fsm;
             }

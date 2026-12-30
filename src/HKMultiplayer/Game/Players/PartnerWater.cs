@@ -203,7 +203,7 @@ internal sealed class PartnerWater {
             if (body != null) {
                 var speed = Random.Range(fling.speedMin.Value, fling.speedMax.Value);
                 var angle = Random.Range(fling.angleMin.Value, fling.angleMax.Value) * Mathf.Deg2Rad;
-                body.linearVelocity = new Vector2(speed * Mathf.Cos(angle), speed * Mathf.Sin(angle));
+                body.velocity = new Vector2(speed * Mathf.Cos(angle), speed * Mathf.Sin(angle));
             }
         }
     }
@@ -236,7 +236,7 @@ internal sealed class PartnerWater {
             _offset = box.offset;
         }
 
-        foreach (var fsm in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) {
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) {
             if (fsm.FsmName != RegionFsm) {
                 continue;
             }

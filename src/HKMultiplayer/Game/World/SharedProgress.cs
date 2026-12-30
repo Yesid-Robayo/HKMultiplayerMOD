@@ -208,7 +208,51 @@ internal sealed partial class SharedProgress {
     // Detección
     // =====================================================================================================
 
-    /// <summary>Llamar cada frame.</summary>
+    /// <summary>
+    /// Lo que cambió desde la última comparación no se envía: lo cambia cada PC por su lado (los objetos de
+    /// <see cref="ItemChangerSync"/>).
+    /// </summary>
+    public static void Rebase() {
+        var progress = _hooked;
+        var playerData = PlayerData.instance;
+        if (progress == null || !progress._active || playerData == null || playerData != progress._snapshotOwner) {
+            return;
+        }
+
+        for (var i = 0; i < BoolGetters.Length; i++) {
+            progress._bools[i] = BoolGetters[i](playerData);
+        }
+
+        for (var i = 0; i < IntGetters.Length; i++) {
+            progress._ints[i] = IntGetters[i](playerData);
+        }
+    }
+
+    /// <summary>
+    /// Hace algo que da un objeto a este personaje sin tocar los datos del mundo, que ya lo tienen contado (una larva, una
+    /// estación): lo que cambie de ellos vuelve a como estaba.
+    /// </summary>
+    public static void KeepWorldFields(Action action) {
+        var playerData = PlayerData.instance;
+        var bools = Array.ConvertAll(BoolGetters, g => g(playerData));
+        var ints = Array.ConvertAll(IntGetters, g => g(playerData));
+        try {
+            action();
+        } finally {
+            for (var i = 0; i < bools.Length; i++) {
+                if (BoolGetters[i](playerData) != bools[i]) {
+                    BoolSetters[i](playerData, bools[i]);
+                }
+            }
+
+            for (var i = 0; i < ints.Length; i++) {
+                if (IntGetters[i](playerData) != ints[i]) {
+                    IntSetters[i](playerData, ints[i]);
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// Compara ya, sin esperar a los 0,2 s (antes de guardar): al salir al menú el juego llama a `TimePasses`, que cambia
     /// datos del mundo que solo este PC puede calcular (el Rey Larva gordo, la flor de la tumba, el cadáver del
@@ -269,7 +313,7 @@ internal sealed partial class SharedProgress {
     private bool IsActive() {
         var session = _session;
         // Volviendo al menú: la partida se vacía en cualquier momento
-        if (session == null || CoopSaves.ActiveWorld == null || QuitToMenu.IsQuitting ||
+        if (session == null || CoopSaves.ActiveWorld == null || Util.Compat.IsQuitting ||
             Knight.Instance == null || PlayerData.instance == null) {
             return false;
         }

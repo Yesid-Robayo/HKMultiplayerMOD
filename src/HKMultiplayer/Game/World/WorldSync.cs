@@ -231,18 +231,37 @@ internal sealed partial class WorldSync {
         JoinStatus = Lang.T("Entrando en el mundo...", "Entering the world...");
         var size = data.Length;
         _worldReceive = Task.Run(() => {
-            var world = JsonConvert.DeserializeObject<SaveGameData>(Decompress(data, MaxWorldChars), WorldStore.NetworkSettings);
+            var text = Decompress(data, MaxWorldChars);
+            var world = JsonConvert.DeserializeObject<SaveGameData>(text, WorldStore.NetworkSettings);
             if (world?.playerData == null || world.sceneData == null) {
                 throw new InvalidDataException("le falta la partida o las salas");
             }
 
             var own = JObject.Parse(JsonConvert.SerializeObject(world.playerData, WorldStore.NetworkSettings));
-            return (world, $"Mundo del host recibido ({size / 1024} KB). Tu personaje: {CharacterSummary.From(own).ToLog()}");
+            // El mundo y lo de los mods van en el mismo texto; lo segundo pasa por su filtro antes de dárselo a nadie
+            var extra = JObject.Parse(text);
+            var mods = new ModData.Pending { Items = extra[FoundItemsKey] as JArray ?? new JArray() };
+            string problem = null;
+            if (extra[ModsKey] is JValue { Type: JTokenType.String } sent) {
+                problem = ModData.Missing(extra[RequiredModsKey] as JObject);
+                if (problem == null) {
+                    mods.Shared = ModWorldData.ParseReceived((string) sent, ModData.IsAddon);
+                    ModData.Prepare(mods.Shared);
+                }
+            }
+
+            return (world, mods, problem, $"Mundo del host recibido ({size / 1024} KB). Tu personaje: {CharacterSummary.From(own).ToLog()}");
         });
     }
 
     /// <summary>El mundo del host que se está leyendo, y lo que se apunta en el registro al acabar.</summary>
-    private Task<(SaveGameData World, string Summary)> _worldReceive;
+    private Task<(SaveGameData World, ModData.Pending Mods, string Problem, string Summary)> _worldReceive;
+
+    /// <summary>Dónde van, dentro del mundo enviado, los datos de otros mods.</summary>
+    private const string ModsKey = "hkmpMods";
+
+    private const string RequiredModsKey = "hkmpRequiredMods";
+    private const string FoundItemsKey = "hkmpFoundItems";
 
     /// <summary>Entra en el mundo recibido cuando ya está leído.</summary>
     private void FinishWorldReceive() {
@@ -264,8 +283,14 @@ internal sealed partial class WorldSync {
             return;
         }
 
+        if (done.Result.Problem != null) {
+            JoinStatus = done.Result.Problem;
+            WorldRejected?.Invoke(done.Result.Problem);
+            return;
+        }
+
         Log.Info(done.Result.Summary);
-        CoopSaves.StartGuest(done.Result.World);
+        CoopSaves.StartGuest(done.Result.World, done.Result.Mods);
     }
 
     /// <summary>El juego del cliente guardó (banco, salir, automático): se envía el personaje al host.</summary>
@@ -275,7 +300,7 @@ internal sealed partial class WorldSync {
         }
 
         // Volviendo al menú el juego vacía la partida: enviada así, el host guardaba un personaje en blanco
-        if (QuitToMenu.IsQuitting) {
+        if (Util.Compat.IsQuitting) {
             Log.Warn("Volviendo al menú: el personaje ya se envió y no se envía otra vez");
             return;
         }
@@ -287,6 +312,7 @@ internal sealed partial class WorldSync {
         }
 
         var character = CharacterData.Extract(playerData, SceneData.instance);
+        CharacterData.SetFoundItems(character, ItemChangerSync.ReceivedItems());
         var json = character.ToString(Formatting.None);
         _session.SendLargeToHost(LargeCharacter, Compress(json));
         Log.Info("Personaje enviado al host");
@@ -415,13 +441,22 @@ internal sealed partial class WorldSync {
         var snapshot = SaveSnapshot.Take(gm.playerData, gm.sceneData);
         // Lo que da el modo Buscador de Dioses pasa por los ganchos de otros mods, y esos solo valen en el hilo del juego
         var freshHere = gm.playerData.bossRushMode ? CharacterData.CreateNew(gm.playerData) : null;
-        FrameCost.Step("copiar la partida", step);
+        step = FrameCost.Step("copiar la partida", step);
+        var mods = ModData.ForGuest();
+        var required = ModData.RequiredMods();
+        FrameCost.Step("datos de otros mods", step);
         _worldSends.Add(new WorldSend {
             Target = target, World = world, IsNew = character == null,
             Task = Task.Run(() => {
                 var json = JObject.Parse(WorldStore.ToText(snapshot));
                 var fresh = freshHere ?? CharacterData.CreateNew(snapshot.playerData);
                 CharacterData.ApplyToWorld(json, character ?? fresh, fresh, sharedMap);
+                if (mods != null) {
+                    json[ModsKey] = mods();
+                    json[RequiredModsKey] = required;
+                    json[FoundItemsKey] = CharacterData.FoundItems(character) ?? new JArray();
+                }
+
                 return (Compress(json.ToString(Formatting.None)), CharacterSummary.From(character ?? fresh));
             })
         });

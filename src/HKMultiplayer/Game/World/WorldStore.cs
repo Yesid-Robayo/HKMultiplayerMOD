@@ -386,7 +386,7 @@ public static partial class WorldStore {
     /// toca (lo jugado en coop no vuelve a ella). El modo sale de la partida (Alma de Acero, Buscador de Dioses). Null si
     /// ya hay el máximo de mundos.
     /// </summary>
-    public static CoopWorldInfo CreateFromSave(string name, SaveGameData data) {
+    public static CoopWorldInfo CreateFromSave(string name, SaveGameData data, int slot) {
         var pd = data.playerData;
         var mode = pd.bossRushMode ? CoopWorldMode.Godseeker
             : pd.permadeathMode == 1 ? CoopWorldMode.SteelSoul
@@ -397,6 +397,7 @@ public static partial class WorldStore {
         }
 
         Save(info, data);
+        ModData.CopySlot(slot, info.Id);
         Log.Info($"Mundo coop {info.Name} creado desde una partida ({mode}, {pd.playTime / 3600f:0.0} h)");
         return info;
     }
@@ -729,6 +730,7 @@ public static partial class WorldStore {
 
         var character = CharacterData.Extract(data.playerData, data.sceneData);
         CharacterData.SetSavedName(character, info.OwnerName);
+        CharacterData.SetFoundItems(character, ModData.ReadOwnerItems(info.Id));
         var known = LoadCharacterByHash(info.Id, info.OwnerKeyHash, out var rawKey);
         if (WorldMerge.MostPlayed(known, character) == character) {
             SaveCharacterByHash(info.Id, info.OwnerKeyHash, rawKey, character);

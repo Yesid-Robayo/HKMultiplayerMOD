@@ -284,6 +284,21 @@ internal sealed partial class SharedItems {
     // =====================================================================================================
 
     /// <summary>Cada frame (barato: compara cada medio segundo).</summary>
+    /// <summary>Compara ya, antes de que otra parte del mod dé un objeto por su lado (<see cref="ItemChangerSync"/>).</summary>
+    public static void FlushNow() {
+        if (_active is { _hasSnapshot: true, _session: not null } items && PlayerData.instance is { } pd && pd == items._snapshotOf) {
+            items.Compare(pd);
+            items.Flush();
+        }
+    }
+
+    /// <summary>Lo ganado desde <see cref="FlushNow"/> ya se compartió: pasa a ser el punto de partida.</summary>
+    public static void Rebase() {
+        if (_active is { _hasSnapshot: true } items && PlayerData.instance is { } pd && pd == items._snapshotOf) {
+            items.TakeSnapshot(pd, items._snapshotWorld);
+        }
+    }
+
     public void Update() {
         var pd = PlayerData.instance;
         if (_session == null || pd == null) {

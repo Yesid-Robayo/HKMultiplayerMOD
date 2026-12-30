@@ -857,7 +857,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             }
 
             var key = $"CHARM_NAME_{entry.Charms[i]}";
-            text.Append(TeamCherry.Localization.Language.Has(key, "UI") ? TeamCherry.Localization.Language.Get(key, "UI")
+            text.Append(global::Language.Language.Has(key, "UI") ? global::Language.Language.Get(key, "UI")
                 : $"#{entry.Charms[i]}");
         }
     }

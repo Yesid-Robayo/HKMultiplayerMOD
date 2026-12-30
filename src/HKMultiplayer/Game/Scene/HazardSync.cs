@@ -232,7 +232,7 @@ internal sealed class HazardSync {
     /// <summary>Animados con algo que daña o que es sólido (lo que se puede tocar), sin enemigos ni el caballero.</summary>
     private void Scan() {
         var hero = Knight.Instance;
-        foreach (var animator in Object.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
+        foreach (var animator in HKMultiplayer.Util.Compat.FindObjectsByType<Animator>(FindObjectsSortMode.None)) {
             var transform = animator.transform;
             if (animator.gameObject.scene.buildIndex < 0 || EnemySync.IsEnemyObject(transform) ||
                 hero != null && transform.IsChildOf(hero.transform) || !Touchable(animator)) {
@@ -248,7 +248,7 @@ internal sealed class HazardSync {
             _byId[id] = animator;
         }
 
-        // Si hay más de los que caben, los mismos en todos los PCs (FindObjectsByType no da un orden fijo: con más de
+        // Si hay más de los que caben, los mismos en todos los PCs (HKMultiplayer.Util.Compat.FindObjectsByType no da un orden fijo: con más de
         // MaxHazards cada PC se quedaba con otros)
         if (_hazards.Count > MaxHazards) {
             _hazards.Sort((a, b) => a.Item1.CompareTo(b.Item1));
@@ -259,7 +259,7 @@ internal sealed class HazardSync {
             _hazards.RemoveRange(MaxHazards, _hazards.Count - MaxHazards);
         }
 
-        foreach (var fsm in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) {
+        foreach (var fsm in HKMultiplayer.Util.Compat.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None)) {
             if (fsm.FsmName == DriftFsm && fsm.gameObject.scene.buildIndex >= 0 && _drifters.Count < MaxHazards) {
                 var driftId = ScenePaths.StableHash(fsm.transform);
                 if (!_drifterById.ContainsKey(driftId)) {
@@ -287,7 +287,7 @@ internal sealed class HazardSync {
             _cyclicById[id] = fsm;
         }
 
-        foreach (var centipede in Object.FindObjectsByType<BigCentipede>(FindObjectsSortMode.None)) {
+        foreach (var centipede in HKMultiplayer.Util.Compat.FindObjectsByType<BigCentipede>(FindObjectsSortMode.None)) {
             if (_burrowers.Count >= MaxHazards || centipede.gameObject.scene.buildIndex < 0) {
                 continue;
             }
