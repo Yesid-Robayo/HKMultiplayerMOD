@@ -14,6 +14,12 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
 - **Nuevo: la versión para Hollow Knight 1.5.78 se puede actualizar desde el juego.** El botón **Actualizar** cambia solo HKMultiplayer y
   deja como están la Modding API y tus otros mods. En la 1.5.78, pasar de la 0.64.0 a la 0.65.0 todavía necesita el
   instalador; desde ahí basta con el botón.
+- **Arreglado: tras vencer al Hollow Knight no se veía tu vida y Focus dejaba al caballero atascado.** Pasaba al volver al banco después
+  de los créditos. Reportado en Discord.
+- **Arreglado: a veces el Hollow Knight no caía al romper sus cadenas.** Pasaba cuando dos jugadores rompían cadenas distintas casi a la
+  vez. Reportado en Discord.
+- **Arreglado: con una skin, la estela de tu propio dash sombrío salía con el dibujo del juego,** aunque tus compañeros sí la veían con la
+  skin. Reportado en Discord.
 
 ## 0.64.0
 

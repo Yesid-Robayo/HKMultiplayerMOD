@@ -963,6 +963,7 @@ internal sealed class PlayerEffects {
             }
 
             if (_poolDepth == 0) {
+                Features.Skins.Current?.OnPoolSpawn(prefab, spawned);
                 _active?.OnPoolSpawn(prefab, spawned);
             }
 

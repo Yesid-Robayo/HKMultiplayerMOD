@@ -12,6 +12,11 @@ namespace HKMultiplayer.Game.Features;
 /// (`Fight Start`: quita al encadenado y la cámara de la presentación) y las cadenas pasan a rotas.
 /// </para>
 /// <para>
+/// Las cadenas: cada PC las cuenta según se rompen, y ese contador viaja también con la presentación. Si los dos rompían
+/// cadenas distintas casi a la vez, el valor del otro llegaba atrasado y deshacía una cuenta: con las cuatro rotas aún
+/// «quedaban» una o dos y el jefe no caía nunca. El contador se saca de las que siguen enteras.
+/// </para>
+/// <para>
 /// Su cuerpo, al vencerlo, tiene que quedar en la arena: es donde el caballero
 /// absorbe el vacío con Focus para ver el final. En el issue #25 aparecía fuera de la sala al morir (desaparecía y nadie
 /// podía acabar el juego): recibía la posición de otra pieza del jefe porque la lista de piezas no era igual en los dos
@@ -39,6 +44,15 @@ internal sealed class FinalBossRoom {
 
     private const string ChainFsm = "Control";
     private const string ChainBroken = "Disable";
+
+    /// <summary>Estado en el que una cadena acaba de romperse a golpes (y se queda).</summary>
+    private const string ChainBreak = "Chain Break";
+
+    private const string ChainsVariable = "Chains";
+    private const string ChainBreakEvent = "CHAIN BREAK";
+
+    /// <summary>Con todas rotas, lo que se espera a que la presentación empiece sola antes de empezarla.</summary>
+    private const float AllBrokenGrace = 0.5f;
 
     /// <summary>
     /// Variables de su FSM que su estado inicial calcula desde su x: la zona en la que el caballero tiene que estar para
@@ -99,6 +113,13 @@ internal sealed class FinalBossRoom {
     /// <summary>Ya se apuntó en el registro cómo apareció el cuerpo en esta sala.</summary>
     private bool _noted;
 
+    private PlayMakerFSM _intro;
+
+    private PlayMakerFSM[] _chains;
+
+    /// <summary>Desde cuándo están todas rotas sin que el jefe caiga; -1 si no es el caso.</summary>
+    private float _allBrokenSince = -1f;
+
     /// <summary>Ya se saltó la presentación en esta visita.</summary>
     private bool _introSkipped;
 
@@ -133,6 +154,8 @@ internal sealed class FinalBossRoom {
         if (!_introSkipped && _boss != null && _boss.activeInHierarchy) {
             SkipIntro();
         }
+
+        KeepChainCount(now);
 
         // Solo existe activo una vez muerto el jefe, ya suelto de él
         if (_corpse == null || !_corpse.activeInHierarchy) {
@@ -192,10 +215,65 @@ internal sealed class FinalBossRoom {
         _arena = null;
         _corpse = null;
         _boss = null;
+        _intro = null;
+        _chains = null;
+        _allBrokenSince = -1f;
         _noted = false;
         _introSkipped = false;
         Rescued = 0;
     }
+
+    /// <summary>Mientras la presentación espera, su contador es el de las cadenas enteras; con todas rotas, empieza.</summary>
+    private void KeepChainCount(float now) {
+        if (_introSkipped || _boss != null && _boss.activeInHierarchy) {
+            return;
+        }
+
+        if (_intro == null) {
+            _intro = PlayMakerFSM.FindFsmOnGameObject(_arena, IntroFsm);
+        }
+
+        _chains ??= System.Array.FindAll(_arena.GetComponentsInChildren<PlayMakerFSM>(true), IsChain);
+        if (_intro == null || _chains.Length == 0 || _intro.ActiveStateName != "Idle") {
+            _allBrokenSince = -1f;
+            return;
+        }
+
+        var left = 0;
+        foreach (var chain in _chains) {
+            if (chain != null && chain.ActiveStateName is not (ChainBreak or ChainBroken)) {
+                left++;
+            }
+        }
+
+        var count = _intro.FsmVariables.FindFsmInt(ChainsVariable);
+        if (count == null) {
+            return;
+        }
+
+        if (left > 0) {
+            _allBrokenSince = -1f;
+            if (count.Value != left) {
+                Log.Info($"Hollow Knight: quedan {left} cadenas y la cuenta decía {count.Value}; se corrige");
+                count.Value = left;
+            }
+
+            return;
+        }
+
+        if (_allBrokenSince < 0f) {
+            _allBrokenSince = now;
+        } else if (now - _allBrokenSince >= AllBrokenGrace) {
+            Log.Info($"Hollow Knight: todas las cadenas rotas y la cuenta decía {count.Value}; cae ahora");
+            _allBrokenSince = -1f;
+            // Como la última cadena al romperse: la presentación sigue por su camino
+            count.Value = 1;
+            _intro.SendEvent(ChainBreakEvent);
+        }
+    }
+
+    private static bool IsChain(PlayMakerFSM fsm) =>
+        fsm.FsmName == ChainFsm && fsm.gameObject.name.StartsWith(ChainPrefix, System.StringComparison.Ordinal);
 
     /// <summary>
     /// El jefe ya pelea aquí: si la presentación no ha empezado (se entró con el combate en marcha en otro PC), se salta a
@@ -222,8 +300,7 @@ internal sealed class FinalBossRoom {
         }
 
         foreach (var fsm in arena.GetComponentsInChildren<PlayMakerFSM>(true)) {
-            if (fsm.FsmName == ChainFsm && fsm.gameObject.name.StartsWith(ChainPrefix, System.StringComparison.Ordinal) &&
-                fsm.ActiveStateName != ChainBroken) {
+            if (IsChain(fsm) && fsm.ActiveStateName != ChainBroken) {
                 fsm.SetState(ChainBroken);
             }
         }

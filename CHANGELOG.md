@@ -14,6 +14,11 @@ release notes.
 - **New: the version for Hollow Knight 1.5.78 can be updated from the game.** The **Update** button changes only HKMultiplayer and leaves
   the Modding API and your other mods as they are. On 1.5.78, going from 0.64.0 to 0.65.0 still needs the installer; after
   that, the button is enough.
+- **Fixed: after beating the Hollow Knight, your health wasn't shown and Focus left the knight stuck.** It happened when going back to the
+  bench after the credits. Reported on Discord.
+- **Fixed: sometimes the Hollow Knight didn't fall after breaking his chains.** It happened when two players broke different chains at
+  nearly the same time. Reported on Discord.
+- **Fixed: with a skin, your own Shade Cloak dash trail kept the game's look** while your partners saw it with the skin. Reported on Discord.
 
 ## 0.64.0
 
