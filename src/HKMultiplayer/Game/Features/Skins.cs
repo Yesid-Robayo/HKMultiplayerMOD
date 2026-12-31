@@ -1255,6 +1255,51 @@ internal sealed class Skins {
         }
     }
 
+    /// <summary>
+    /// Lo que sale suelto en la sala con la colección del caballero (la estela del dash sombrío, los cristales del Corazón de
+    /// cristal): no cuelga de él, así que en el propio PC salía con el dibujo del juego (la estela negra) y el compañero sí la
+    /// veía con la skin. Lleva la skin propia desde que sale; al quitarla, la siguiente vez vuelve a la del juego.
+    /// </summary>
+    public void OnPoolSpawn(GameObject prefab, GameObject spawned) {
+        if (prefab == null || spawned == null || !IsLooseHeroEffect(prefab)) {
+            return;
+        }
+
+        var sprite = spawned.GetComponent<tk2dSprite>();
+        var renderer = spawned.GetComponent<MeshRenderer>();
+        if (sprite == null || renderer == null) {
+            return;
+        }
+
+        if (_local != null) {
+            ApplyTo(renderer, sprite, _local);
+            _looseSkinned.Add(renderer);
+        } else if (_looseSkinned.Remove(renderer)) {
+            renderer.SetPropertyBlock(null);
+        }
+    }
+
+    /// <summary>Si ese prefab se dibuja con una colección del caballero que no va en material compartido (se mira una vez).</summary>
+    private bool IsLooseHeroEffect(GameObject prefab) {
+        if (_looseEffects.TryGetValue(prefab, out var known)) {
+            return known;
+        }
+
+        var sprite = prefab.GetComponent<tk2dSprite>();
+        var collection = sprite != null ? sprite.Collection : null;
+        known = collection != null && CollectionFiles.ContainsKey(collection.spriteCollectionName) &&
+                !SharedCollectionFiles.ContainsKey(collection.spriteCollectionName);
+        _looseEffects[prefab] = known;
+        if (_looseSkinned.Count > 0) {
+            _looseSkinned.RemoveWhere(renderer => renderer == null);
+        }
+
+        return known;
+    }
+
+    private readonly Dictionary<GameObject, bool> _looseEffects = new();
+    private readonly HashSet<MeshRenderer> _looseSkinned = new();
+
     private GameObject _heroEffectsRoot;
     private string _heroEffectsScene;
     private readonly List<tk2dSprite> _heroEffectSprites = new();

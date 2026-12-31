@@ -369,6 +369,7 @@ internal sealed class SharedCutscenes {
                 _leaving = true;
                 _pulled = false;
                 _returnScene = null;
+                ForcedTravelLeftovers.MarkEndingReturn();
                 gm.ContinueGame();
                 return true;
         }

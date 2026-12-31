@@ -101,6 +101,36 @@ internal static class HudCanvas {
         return state == "Out" || state == "Go Out" || state == "Go Out Instant";
     }
 
+    /// <summary>Lo que sube el HUD del juego al esconderse (su FSM le suma 50 a la altura).</summary>
+    private const float GameHudOffset = 50f;
+
+    /// <summary>
+    /// El HUD del juego que cree estar en su sitio pero sigue arriba, fuera de la pantalla. Las cinemáticas apagan su cámara y,
+    /// al encenderse, su FSM empieza de nuevo y toma por buena la altura que tiene: si estaba escondido, se queda escondido y
+    /// ya no atiende a IN. Se le devuelve su altura y entra como siempre. Devuelve si hizo falta.
+    /// </summary>
+    public static bool BringBackMisplacedGameHud() {
+        if (GameHudHidden() || _gameHudSlide == null || _gameHudSlide.transform.localPosition.y < GameHudOffset / 2f) {
+            return false;
+        }
+
+        var start = _gameHudSlide.FsmVariables.FindFsmVector3("Start Position");
+        var off = _gameHudSlide.FsmVariables.FindFsmVector3("Off position");
+        if (start == null || off == null) {
+            return false;
+        }
+
+        var home = _gameHudSlide.transform.localPosition;
+        while (home.y >= GameHudOffset / 2f) {
+            home.y -= GameHudOffset;
+        }
+
+        start.Value = home;
+        off.Value = home + new Vector3(0f, GameHudOffset, 0f);
+        _gameHudSlide.SetState("Come In");
+        return true;
+    }
+
     public static void Sync() {
         if (_root == null) {
             return;

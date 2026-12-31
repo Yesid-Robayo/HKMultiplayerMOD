@@ -1,3 +1,4 @@
+using System;
 using HKMultiplayer.Util;
 using UnityEngine;
 
@@ -24,10 +25,16 @@ internal static class ForcedTravelLeftovers {
     /// <summary>Lo mismo para la vuelta de una revancha: el jugador puede tardar en levantarse.</summary>
     private const float ReturnTimeout = 300f;
 
+    /// <summary>Lo que el cuerpo del Hollow Knight pone en la FSM de hechizos del caballero, y sus estados sin salida.</summary>
+    private static readonly string[] EndingFocusVariables = { "Dream Focus", "Dream End", "Is In Dream Focus" };
+
+    private static readonly string[] EndingFocusStates = { "Focus D", "Focus Cancel D", "Keep Focus", "Dream Focus End" };
+
     private static string _origin;
     private static float _markedAt;
     private static bool _heroHidden;
     private static bool _hudOut;
+    private static bool _ending;
     private static float _controlSince = -1f;
     private static float _timeout = Timeout;
 
@@ -44,10 +51,55 @@ internal static class ForcedTravelLeftovers {
 
         _heroHidden = false;
         _hudOut = true;
+        _ending = false;
         _origin = gm.sceneName;
         _markedAt = Time.unscaledTime;
         _controlSince = -1f;
         _timeout = ReturnTimeout;
+    }
+
+    /// <summary>
+    /// Llamar justo antes de volver al banco tras un final. En el juego se pasa por el menú, que hace un caballero y un HUD
+    /// nuevos; aquí siguen siendo los mismos, y los finales sacan el HUD, esconden al caballero y (el cuerpo del Hollow
+    /// Knight) le cambian el Focus por el que absorbe el vacío, que no se suelta: ninguno veía su vida y el primer Focus
+    /// dejaba al caballero quieto para siempre.
+    /// </summary>
+    public static void MarkEndingReturn() {
+        MarkHudReturn();
+        _heroHidden = true;
+        _ending = _origin != null;
+        if (_ending) {
+            ReleaseEndingFocus();
+        }
+    }
+
+    /// <summary>El Focus vuelve a ser el de siempre; si el caballero se quedó en el del final, lo suelta.</summary>
+    private static void ReleaseEndingFocus() {
+        var hero = Knight.Instance;
+        var spells = hero != null ? PlayMakerFSM.FindFsmOnGameObject(hero.gameObject, "Spell Control") : null;
+        if (spells == null) {
+            return;
+        }
+
+        var changed = false;
+        foreach (var name in EndingFocusVariables) {
+            var variable = spells.FsmVariables.FindFsmBool(name);
+            if (variable != null && variable.Value) {
+                variable.Value = false;
+                changed = true;
+            }
+        }
+
+        var state = spells.ActiveStateName;
+        if (Array.IndexOf(EndingFocusStates, state) >= 0) {
+            // Como al cambiar de sala: cancela lo que estuviera haciendo y vuelve a esperar el botón
+            spells.SendEvent("LEAVING SCENE");
+            changed = true;
+        }
+
+        if (changed) {
+            Log.Info($"El Focus del final se quita ({state} → {spells.ActiveStateName})");
+        }
     }
 
     /// <summary>Llamar justo antes de un cambio de sala que fuerza el mod.</summary>
@@ -61,6 +113,7 @@ internal static class ForcedTravelLeftovers {
         var mesh = hero.GetComponent<MeshRenderer>();
         _heroHidden = mesh != null && !mesh.enabled;
         _hudOut = UI.HudCanvas.GameHudHidden();
+        _ending = false;
         _origin = _heroHidden || _hudOut ? gm.sceneName : null;
         _markedAt = Time.unscaledTime;
         _controlSince = -1f;
@@ -100,6 +153,11 @@ internal static class ForcedTravelLeftovers {
             return;
         }
 
+        if (_ending) {
+            // Otra vez al llegar: lo que se puso durante la cinemática también se quita
+            ReleaseEndingFocus();
+        }
+
         var mesh = hero.GetComponent<MeshRenderer>();
         if (_heroHidden && mesh != null && !mesh.enabled) {
             mesh.enabled = true;
@@ -116,6 +174,10 @@ internal static class ForcedTravelLeftovers {
 
                 Log.Warn($"El HUD llegó a {scene} fuera por algo de {_origin}: se vuelve a mostrar");
             }
+        }
+
+        if (_ending && UI.HudCanvas.BringBackMisplacedGameHud()) {
+            Log.Info($"El HUD seguía fuera de la pantalla en {scene} tras {_origin}: vuelve a su sitio");
         }
 
         _origin = null;
