@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.66.0 (not released yet)
+## 0.66.0
 
 - **Fixed: in the Trial of the Fool, sometimes no enemies came out after the two Soul Twisters** and the trial couldn't go on. It could
   happen when a player fell in an earlier wave. Reported on Discord.

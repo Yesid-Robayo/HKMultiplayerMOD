@@ -9,7 +9,7 @@ versión**: dos versiones distintas no pueden jugar juntas.
 
 Al publicar una versión nueva, se añade aquí arriba con lo mismo que su sección *Novedades* de las notas de la release.
 
-## 0.66.0 (sin publicar todavía)
+## 0.66.0
 
 - **Arreglado: en la tercera prueba del Coliseo, a veces no salía ningún enemigo tras los dos Retorcedores de Almas** y no se
   podía seguir. Podía pasar si un jugador caía en una oleada anterior. Reportado en Discord.
