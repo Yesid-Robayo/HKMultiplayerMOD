@@ -445,11 +445,8 @@ internal sealed partial class FsmStateSync {
         /// <summary>Tapa de la ranura del suelo de la reja mientras el caballero de este PC la cruza (ver <c>AddSlotPlug</c>).</summary>
         public GameObject SlotPlug;
 
-        /// <summary>Pared invisible que la batalla activa por fuera de la reja, apagada mientras se cruza (ver <c>OpenOuterWall</c>).</summary>
-        public BoxCollider2D OuterWall;
-
-        /// <summary>La copia de <see cref="OuterWall"/> que solo frena a los enemigos.</summary>
-        public GameObject OuterWallBlocker;
+        /// <summary>Pared invisible que la batalla activa por fuera de la reja, abierta mientras se cruza (ver <c>OpenOuterWall</c>).</summary>
+        public BattleWall OuterWall;
 
         /// <summary>Cuándo se vuelve a buscar <see cref="OuterWall"/> (la batalla puede activarla después de cerrar la reja).</summary>
         public float OuterWallRetryAt;
@@ -755,6 +752,7 @@ internal sealed partial class FsmStateSync {
         }
 
         _tracked.Clear();
+        _battleWalls.Clear();
         _byId.Clear();
         _byFsm.Clear();
         ClearWeaponHits();
@@ -1272,6 +1270,7 @@ internal sealed partial class FsmStateSync {
         }
 
         AddBattleListeners();
+        WatchBattleWalls();
     }
 
     private void Add(Tracked item) {
@@ -3202,7 +3201,7 @@ internal sealed partial class FsmStateSync {
             item.Passing = true;
             if (item.OuterWall == null && Time.unscaledTime >= item.OuterWallRetryAt) {
                 item.OuterWallRetryAt = Time.unscaledTime + 0.25f;
-                OpenOuterWall(item, center, width, height, vertical, hero.gameObject.layer);
+                OpenOuterWall(item, center, vertical);
             }
         }
     }
@@ -3295,7 +3294,7 @@ internal sealed partial class FsmStateSync {
     /// Desleal): solo con su escala se tomaban por verticales, el caballero de dentro contaba como de fuera y la trampilla
     /// le dejaba de frenar, así que se veía cerrada y se podía salir por ella.
     /// </summary>
-    private static void GateExtent(BoxCollider2D gate, out float width, out float height) {
+    internal static void GateExtent(BoxCollider2D gate, out float width, out float height) {
         var across = gate.transform.TransformVector(new Vector3(gate.size.x, 0f, 0f));
         var up = gate.transform.TransformVector(new Vector3(0f, gate.size.y, 0f));
         width = Mathf.Abs(across.x) + Mathf.Abs(up.x);
@@ -3396,7 +3395,7 @@ internal sealed partial class FsmStateSync {
     /// Una capa con nombre que choca con los enemigos y no con el caballero (ni con la del terreno, la de sus rayos): la
     /// de la pared para los enemigos mientras el caballero de este PC cruza la reja. -1 si el juego no tiene ninguna.
     /// </summary>
-    private static int EnemyOnlyLayer(int heroLayer) {
+    internal static int EnemyOnlyLayer(int heroLayer) {
         if (_enemyOnlyLayer != -2) {
             return _enemyOnlyLayer;
         }
@@ -3430,7 +3429,7 @@ internal sealed partial class FsmStateSync {
     }
 
     /// <summary>Una caja igual que <paramref name="source"/>, colgada de ella, en la capa que solo frena a los enemigos.</summary>
-    private static GameObject CopyForEnemies(BoxCollider2D source, int layer) {
+    internal static GameObject CopyForEnemies(BoxCollider2D source, int layer) {
         var blocker = new GameObject("HKMP Gate Enemy Blocker") { layer = layer };
         blocker.transform.SetParent(source.transform, false);
         var box = blocker.AddComponent<BoxCollider2D>();
@@ -3439,7 +3438,8 @@ internal sealed partial class FsmStateSync {
         return blocker;
     }
 
-    private static readonly Collider2D[] OuterWallHits = new Collider2D[32];
+    /// <summary>Las paredes invisibles de la sala que una batalla enciende junto a una reja (ver <c>WatchBattleWalls</c>).</summary>
+    private readonly List<BattleWall> _battleWalls = new();
 
     /// <summary>
     /// Apaga para el caballero de este PC la pared invisible que algunas batallas activan por fuera de su reja. La segunda
@@ -3448,36 +3448,63 @@ internal sealed partial class FsmStateSync {
     /// de terreno sin dibujo, activada por la FSM de la batalla, que toca la reja y queda hacia fuera de la arena. Los
     /// enemigos siguen chocando con una copia suya.
     /// </summary>
-    private static void OpenOuterWall(Tracked item, Vector3 center, float width, float height, bool vertical, int heroLayer) {
-        if (_terrainMask < 0) {
-            _terrainMask = LayerMask.GetMask("Terrain");
-        }
-
-        var count = Physics2D.OverlapBoxNonAlloc(center, new Vector2(width + 0.5f, height + 0.5f), 0f, OuterWallHits, _terrainMask);
-        for (var i = 0; i < count; i++) {
-            var hit = OuterWallHits[i];
-            OuterWallHits[i] = null;
-            if (item.OuterWall != null || hit is not BoxCollider2D wall || wall == item.Gate || wall.isTrigger ||
-                wall.gameObject == item.SlotPlug || wall.GetComponent<Renderer>() != null) {
+    private void OpenOuterWall(Tracked item, Vector3 center, bool vertical) {
+        foreach (var wall in _battleWalls) {
+            if (wall == null || !wall.isActiveAndEnabled || !BesideGate(wall.Box, item.Gate)) {
                 continue;
             }
 
-            var bounds = wall.bounds;
-            var outside = vertical ? bounds.center.x - center.x : bounds.center.y - center.y;
-            if (outside * item.InsideSign >= 0f || !IsActivatedByBattle(wall.transform)) {
+            var middle = wall.transform.TransformPoint(wall.Box.offset);
+            var outside = vertical ? middle.x - center.x : middle.y - center.y;
+            if (outside * item.InsideSign >= 0f) {
                 continue;
             }
 
-            Log.Info($"Reja {item.Fsm.gameObject.name}: la pared invisible de fuera ({wall.name}, x de {bounds.min.x:0.0} a " +
-                     $"{bounds.max.x:0.0}, y de {bounds.min.y:0.0} a {bounds.max.y:0.0}) no frena a este caballero");
+            Log.Info($"Reja {item.Fsm.gameObject.name}: la pared invisible de fuera ({wall.Describe()}) no frena a este caballero");
             item.OuterWall = wall;
-            var layer = EnemyOnlyLayer(heroLayer);
-            if (layer >= 0) {
-                item.OuterWallBlocker = CopyForEnemies(wall, layer);
+            wall.OpenForGate(true);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Vigila desde que se carga la sala las paredes invisibles de <see cref="OpenOuterWall"/>. La batalla las enciende al
+    /// despertar el jefe, y en el PC que no lo mueve la reja se cierra un momento después: hasta entonces nadie las abría, y
+    /// a quien bajaba por el pozo de la segunda Hornet lo echaban bajo el suelo, de donde no podía salir.
+    /// </summary>
+    private void WatchBattleWalls() {
+        if (!_tracked.Exists(item => item.Gate != null)) {
+            return;
+        }
+
+        var terrain = LayerMask.NameToLayer("Terrain");
+        foreach (var wall in UnityEngine.Object.FindObjectsByType<BoxCollider2D>(FindObjectsInactive.Include,
+                     FindObjectsSortMode.None)) {
+            if (wall.gameObject.layer != terrain || wall.isTrigger || wall.gameObject.scene.buildIndex < 0 ||
+                wall.GetComponent<Renderer>() != null || _battleWalls.Exists(known => known != null && known.Box == wall) ||
+                !_tracked.Exists(item => item.Gate != null && item.Gate != wall && BesideGate(wall, item.Gate)) ||
+                !IsActivatedByBattle(wall.transform)) {
+                continue;
             }
 
-            wall.enabled = false;
+            var watched = BattleWall.On(wall);
+            _battleWalls.Add(watched);
+            Log.Info($"Pared invisible de la batalla junto a una reja ({watched.Describe()}): no frena a este caballero si lo pilla dentro");
         }
+    }
+
+    /// <summary>
+    /// Si la pared toca la reja (o casi) y queda a su lado: el suelo o el techo que la batalla enciende a la vez no cuentan (la
+    /// segunda Hornet rellena también el hueco de debajo de la arena). Con sus formas: apagada, <c>bounds</c> queda en cero.
+    /// </summary>
+    private static bool BesideGate(BoxCollider2D wall, BoxCollider2D gate) {
+        GateExtent(wall, out var wallWidth, out var wallHeight);
+        GateExtent(gate, out var width, out var height);
+        var apart = wall.transform.TransformPoint(wall.offset) - gate.transform.TransformPoint(gate.offset);
+        var (along, across) = height >= width ? (Mathf.Abs(apart.y), Mathf.Abs(apart.x)) : (Mathf.Abs(apart.x), Mathf.Abs(apart.y));
+        return height >= width
+            ? along < wallHeight * 0.5f && across <= (wallWidth + width + 0.5f) * 0.5f
+            : along < wallWidth * 0.5f && across <= (wallHeight + height + 0.5f) * 0.5f;
     }
 
     /// <summary>Si el objeto es hijo de uno cuya FSM activa a todos sus hijos (`ActivateAllChildren`) al empezar la batalla.</summary>
@@ -3499,18 +3526,13 @@ internal sealed partial class FsmStateSync {
         return false;
     }
 
-    /// <summary>La pared de fuera vuelve a ser sólida: este caballero ya entró o la reja se abrió.</summary>
+    /// <summary>La pared de fuera vuelve a ser sólida (si no lo tiene dentro): este caballero ya entró o la reja se abrió.</summary>
     private static void CloseOuterWall(Tracked item) {
         if (item.OuterWall != null) {
-            item.OuterWall.enabled = true;
-        }
-
-        if (item.OuterWallBlocker != null) {
-            UnityEngine.Object.Destroy(item.OuterWallBlocker);
+            item.OuterWall.OpenForGate(false);
         }
 
         item.OuterWall = null;
-        item.OuterWallBlocker = null;
     }
 
     private static void RemoveEnemyBlocker(Tracked item) {
