@@ -9,7 +9,7 @@ page. **All players need the same version**: two different versions can't play t
 When a new version is published, it is added at the top with the same content as the *What's new* section of its
 release notes.
 
-## 0.65.0 (not released yet)
+## 0.65.0
 
 - **New: the version for Hollow Knight 1.5.78 can be updated from the game.** The **Update** button changes only HKMultiplayer and leaves
   the Modding API and your other mods as they are. On 1.5.78, going from 0.64.0 to 0.65.0 still needs the installer; after
