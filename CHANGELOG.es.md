@@ -20,6 +20,8 @@ Al publicar una versión nueva, se añade aquí arriba con lo mismo que su secci
   vez. Reportado en Discord.
 - **Arreglado: con una skin, la estela de tu propio dash sombrío salía con el dibujo del juego,** aunque tus compañeros sí la veían con la
   skin. Reportado en Discord.
+- **Arreglado: al entrar en la pelea de Hornet Centinela detrás de tu compañero podías caer bajo el suelo** y quedarte ahí atrapado.
+  Pasaba si la pelea empezaba mientras seguías en el pozo de entrada. Reportado en Discord.
 
 ## 0.64.0
 

@@ -19,6 +19,8 @@ release notes.
 - **Fixed: sometimes the Hollow Knight didn't fall after breaking his chains.** It happened when two players broke different chains at
   nearly the same time. Reported on Discord.
 - **Fixed: with a skin, your own Shade Cloak dash trail kept the game's look** while your partners saw it with the skin. Reported on Discord.
+- **Fixed: following your partner into the Hornet Sentinel fight could drop you under the floor** and leave you trapped there. It
+  happened if the fight started while you were still in the entrance shaft. Reported on Discord.
 
 ## 0.64.0
 
