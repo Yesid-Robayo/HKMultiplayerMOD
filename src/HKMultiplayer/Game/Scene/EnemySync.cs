@@ -6387,16 +6387,31 @@ internal sealed partial class EnemySync {
             }
 
             var found = 0;
+            // Lo que va detrás de una pregunta que ya cambia de estado no lo hace su lógica
+            HutongGames.PlayMaker.FsmState leftState = null;
+            var leftChain = false;
             foreach (var start in chain)
             foreach (var action in start.Actions) {
                 if (action == null || !action.Enabled) {
                     continue;
                 }
 
+                if (LeavingEvent(start, action) is { } leaving) {
+                    leftState = start;
+                    leftChain |= leaving != "FINISHED";
+                }
+
                 // Las piezas que su lógica suelta al empezar (la hoja y el fondo de las Gulkas, `Cover` y `Under`): sin
                 // soltarlas aquí seguían colgando de la marioneta y se apagaban con su cuerpo al morir, mientras en el PC
                 // que la movía seguían en la sala (la sala no quedaba igual en los dos, issue #8)
                 if (action is HutongGames.PlayMaker.Actions.SetParent { parent.Value: null } setParent) {
+                    // Las zonas de los enemigos llevan un «Deparent?» que casi siempre está en no. Soltadas igual, se
+                    // quedaban donde estaba el enemigo y sin saber a quién avisar: si les pasaba a los dos PCs, los Mage
+                    // Blob de la oleada 23 de Oro no salían nunca
+                    if (leftChain || leftState == start) {
+                        continue;
+                    }
+
                     var piece = fsm.Fsm.GetOwnerDefaultTarget(setParent.gameObject);
                     if (piece != null && piece != enemy.Root && piece.transform.IsChildOf(enemy.Transform)) {
                         // Lo que lleva dentro algo suyo que sigue apagado (la espada del cadáver del Guerrero del Alma) lo
@@ -6441,6 +6456,21 @@ internal sealed partial class EnemySync {
                          string.Join(" → ", chain.ConvertAll(state => state.Name)));
             }
         }
+    }
+
+    /// <summary>
+    /// El evento con el que una pregunta sí/no cambia de estado nada más entrar, con el valor que tiene ahora (null: sigue
+    /// con la siguiente acción del mismo estado).
+    /// </summary>
+    private static string LeavingEvent(HutongGames.PlayMaker.FsmState state, HutongGames.PlayMaker.FsmStateAction action) {
+        if (action is not HutongGames.PlayMaker.Actions.BoolTest { boolVariable: not null } test) {
+            return null;
+        }
+
+        var name = (test.boolVariable.Value ? test.isTrue : test.isFalse)?.Name;
+        return !string.IsNullOrEmpty(name) && Array.Exists(state.Transitions, transition => transition.EventName == name)
+            ? name
+            : null;
     }
 
     /// <summary>Si cuelga de una pieza apagada del enemigo (no cuenta que el enemigo entero esté apagado).</summary>
